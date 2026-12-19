@@ -37,6 +37,7 @@ func setup(m: Node) -> void:
 		DirAccess.make_dir_recursive_absolute(shots_dir)
 	_started_at = Time.get_ticks_msec() / 1000.0
 	Net.message.connect(_on_message)
+	Net.disconnected.connect(_on_disconnected)
 	await get_tree().create_timer(0.6).timeout
 	_shot("01_login")
 	var login: LoginScreen = m.login
@@ -65,6 +66,14 @@ func _on_message(channel: String, data: Variant) -> void:
 			_log("我的回合（第 %d 个）" % (battle.turn_count + 1))
 		"target":
 			_log("服务端要求选择目标")
+
+
+## 连接被服务端断开（例如数据库不可用、用户名冲突）时直接以失败退出，不再等到超时
+func _on_disconnected(reason: String) -> void:
+	if _result_handled and games_done >= games_target:
+		return
+	_log("连接断开：" + reason)
+	get_tree().quit(3)
 
 
 func _shot(name: String) -> void:

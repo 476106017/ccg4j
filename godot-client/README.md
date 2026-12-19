@@ -6,7 +6,7 @@
 
 1. 安装 [Godot 4.3](https://godotengine.org/download)（标准版即可，不需要 .NET 版）。
 2. 用 Godot 打开本目录（`godot-client/project.godot`），按 F5 运行。
-3. 登录界面填服务器地址（本地默认 `http://localhost:8080`），用网页版的账号登录，或点“游客进入”。
+3. 登录界面填服务器地址（本地服务端默认端口是 80，即 `http://localhost`），用网页版的账号登录，或点“游客进入”。
 4. 菜单里选：
    - **练习对战（AI）**：和 AI 打，不需要签证，不计天梯积分（服务端 `joinRoom::practice`）；
    - **天梯匹配（真人）**：和网页版玩家互通，结算天梯积分；
@@ -55,7 +55,7 @@ shaders/                背景星云、程序化卡面插画、金卡流光、�
 ## 自动对战测试
 
 ```bash
-godot --path godot-client -- --autoplay --server=http://localhost:8080 --user=bot1 --mode=practice --games=2 --shots=/tmp/shots
+godot --path godot-client -- --autoplay --server=http://localhost --user=bot1 --mode=practice --games=2 --shots=/tmp/shots
 ```
 
-不带 `--pass` 时以游客身份进入；`--shots` 会在关键时刻截图；退出码 0 表示全部对局正常结束。
+不带 `--pass` 时以游客身份进入；`--shots` 会在关键时刻截图；退出码 0 表示全部对局正常结束，2 表示超时，3 表示连接被服务端断开（例如数据库不可用）。

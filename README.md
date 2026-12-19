@@ -13,8 +13,16 @@ git config --global http.postBuffer 524288000
 git config --global http.proxy 127.0.0.1:33210(端口改下你懂的)
 
 
-1. 配置好jdk17、gradle
-2. 不需要数据库、不需要中间件，直接启动Ccg4jApplication.main()
+1. 配置好 JDK 21（用仓库自带的 `gradlew` 即可，不需要另装 Gradle）
+2. 配置数据库（PostgreSQL / Supabase）。密码不再写在 `application.yml` 里，二选一：
+   - 环境变量：`DB_PASSWORD`（必填），`DB_URL`、`DB_USERNAME`（可选，默认是 Supabase 的 IPv4 连接池地址）；
+   - 或在项目根目录新建 `application-local.yml`（已加入 .gitignore，不会被提交）：
+     ```yaml
+     spring:
+       datasource:
+         password: 你的数据库密码
+     ```
+   然后 `./gradlew bootRun`，或在 IDE 里启动 Ccg4jApplication.main()（工作目录设为项目根目录）
 3. 在idea或者vscode里面选择用浏览器打开test.html。在localhost域名上跑起来。
 4. 拿这个域名，换个浏览器，再开一个页面（相同浏览器只能玩一个号）
 5. 两个页面左右互搏吧！

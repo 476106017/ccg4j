@@ -94,8 +94,19 @@ public class ApiServerEndpoint {
                 userId = null;
             }
         }
-        if (userId == null && Strings.isNotBlank(name)
-            && userAccountService.findByUsername(name).isPresent()) {
+        boolean nameRegistered;
+        try {
+            nameRegistered = userId == null && Strings.isNotBlank(name)
+                && userAccountService.findByUsername(name).isPresent();
+        } catch (RuntimeException e) {
+            // 数据库连不上时，原来这里直接抛异常，连接停在“半初始化”状态（没有卡组），
+            // 之后的 deck / joinRoom 指令全部空指针，客户端一直转圈。现在直接告诉玩家并断开。
+            log.error("WebSocket连接时查询用户失败（数据库不可用？）- Username: {}", name, e);
+            Msg.send(session, "服务器数据库暂不可用，请稍后再试");
+            session.close();
+            return;
+        }
+        if (nameRegistered) {
             // 未登录却使用已注册的用户名
             log.warn("未登录连接尝试使用已注册用户名: {}", name);
             Msg.send(session,"该用户名已注册，请先登录！");
@@ -180,6 +191,11 @@ public class ApiServerEndpoint {
     public void onMessage(String msg, Session session) {
         // handle message event
         try {
+            if (!userDecks.containsKey(session)) {
+                // 连接没有完成初始化（例如 onOpen 中途失败），不处理任何指令
+                Msg.warn(session, "连接未完成初始化，请重新登录");
+                return;
+            }
 
             String trimmed = msg.trim();
             String param = "";
@@ -238,7 +254,14 @@ public class ApiServerEndpoint {
                 default -> Msg.send(session,"不存在的指令！");
             }
         }catch (Exception e){
-            if (!"Game Set".equals(e.getMessage())) e.printStackTrace();
+            if (!"Game Set".equals(e.getMessage())) {
+                log.error("处理指令异常: msg={}", msg, e);
+                try {
+                    Msg.warn(session, "服务器处理该指令时出错");
+                } catch (Exception ignored) {
+                    // 连接可能已经关闭
+                }
+            }
         }
 
     }

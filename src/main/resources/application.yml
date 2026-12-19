@@ -6,6 +6,9 @@ server:
       timeout: 30m  # session超时时间30分钟
 
 spring:
+  config:
+    # 本地私有配置（数据库密码等），不提交到仓库
+    import: optional:file:./application-local.yml
   session:
     store-type: jdbc
     jdbc:
@@ -14,9 +17,11 @@ spring:
       flush-mode: on-save  # 在请求结束时才保存session
       save-mode: on-set-attribute  # 只在属性变更时保存
   datasource:
-    url: jdbc:postgresql://db.paiznwpfgrjegswduyot.supabase.co:5432/postgres
-    username: postgres
-    password: Wk9kf265wch
+    # 连接信息从环境变量读取，也可以写在项目根目录的 application-local.yml（已加入 .gitignore）。
+    # 默认用 Supabase 的 IPv4 连接池（Session Pooler）；直连地址 db.<ref>.supabase.co 只有 IPv6，很多网络连不上。
+    url: ${DB_URL:jdbc:postgresql://aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres}
+    username: ${DB_USERNAME:postgres.paiznwpfgrjegswduyot}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     # HikariCP 连接池配置
     hikari:

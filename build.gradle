@@ -1,15 +1,22 @@
 plugins {
   id 'java'
-  id 'org.springframework.boot' version '3.0.5'
-  id 'io.spring.dependency-management' version '1.1.0'
+  id 'org.springframework.boot' version '3.2.5'
+  id 'io.spring.dependency-management' version '1.1.5'
 }
 
 group = 'com.example'
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = '17'
+sourceCompatibility = '21'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
 
 tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
+    options.compilerArgs << "-parameters"
 }
 repositories {
     mavenLocal()
@@ -22,14 +29,13 @@ repositories {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter'
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
-    implementation 'jakarta.websocket:jakarta.websocket-api:2.1.1'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-devtools'
     
     // Database
-    implementation 'com.baomidou:mybatis-plus-boot-starter:3.5.3.1'
-    implementation 'org.postgresql:postgresql:42.5.4'
+    implementation 'com.baomidou:mybatis-plus-spring-boot3-starter:3.5.5'
+    implementation 'org.postgresql:postgresql:42.7.3'
     
     // Spring Session JDBC
     implementation 'org.springframework.session:spring-session-jdbc'
@@ -39,8 +45,8 @@ dependencies {
     implementation 'org.springframework.security:spring-security-crypto'
 
     // Lombok
-    implementation 'org.projectlombok:lombok:1.18.24'
-    annotationProcessor 'org.projectlombok:lombok:1.18.24'
+    implementation 'org.projectlombok:lombok:1.18.30'
+    annotationProcessor 'org.projectlombok:lombok:1.18.30'
     
     // Other
     implementation group: 'com.google.code.gson', name: 'gson', version: '2.10'

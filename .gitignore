@@ -1,4 +1,3 @@
-/gradle/wrapper/*.jar
 build/
 bin/
 target/
@@ -7,3 +6,5 @@ target/
 .vscode
 .history
 .yml
+# 本地私有配置（数据库密码等）
+application-local.yml
