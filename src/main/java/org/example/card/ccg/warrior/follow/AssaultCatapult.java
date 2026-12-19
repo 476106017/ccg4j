@@ -32,6 +32,7 @@ public class AssaultCatapult extends FollowCard {
 
         addEffects(new Effect(this,this, EffectTiming.EndTurn,()->{
             FollowCard deckRandomFollow = ownerPlayer().getDeckRandomFollow();
+            if (deckRandomFollow == null) return;// 牌库里没有随从时原来空指针
             deckRandomFollow.removeWhenNotAtArea();
             info.damageEffect(this,enemyLeader(),deckRandomFollow.getAtk());
         }));

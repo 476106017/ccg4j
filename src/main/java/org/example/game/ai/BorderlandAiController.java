@@ -192,6 +192,12 @@ public class BorderlandAiController implements AiController {
     }
 
     private boolean attackOnce(PlayerInfo ai) {
+        // 【反战之战】：主战者带着“随从攻击时：输掉游戏”时绝不攻击（实测 AI 因此第 2 回合自杀）
+        boolean attackLoses = ai.getLeader().getEffectsWhen(org.example.constant.EffectTiming.WhenAttack).stream()
+            .anyMatch(e -> e.getParent() instanceof org.example.card.ccg.neutral.spell.PacifistsWar);
+        if (attackLoses) {
+            return false;
+        }
         List<AreaCard> area = new ArrayList<>(ai.getArea());
         for (AreaCard areaCard : area) {
             if (!(areaCard instanceof FollowCard follow)) {

@@ -29,6 +29,7 @@ public class MeatGrinder extends FollowCard {
         setMaxHp(getHp());
         setPlay(new Play(()->{
             FollowCard deckRandomFollow = ownerPlayer().getDeckRandomFollow();
+            if(deckRandomFollow==null) return;// 牌库没有随从时原来空指针
             deckRandomFollow.removeWhenNotAtArea();
             ownerPlayer().addGraveyard(deckRandomFollow);
 

@@ -33,7 +33,7 @@ public class CallingOtaku extends FollowCard {
         setMaxHp(getHp());
         setPlay(new Play(()->{
             FollowCard followCard = (FollowCard)ownerPlayer().getAreaRandomFollow();
-            followCard.addStatus(1,0);
+            if(followCard!=null) followCard.addStatus(1,0);// 场上没有随从时原来空指针
         }));
         addEffects((new Effect(this,this, EffectTiming.DeathRattle, obj->{
             removeWhenNotAtArea();

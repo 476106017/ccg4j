@@ -33,6 +33,7 @@ public class Shiva extends FollowCard {
         战吼：将1张牌洗入牌堆
         """;
     public String subMark = "X等于{}";
+    private transient int lastTriggerTurn = -1;
     public String getSubMark() {
         return subMark.replaceAll("\\{}",getCount()+"");
     }
@@ -41,6 +42,11 @@ public class Shiva extends FollowCard {
         setMaxHp(getHp());
         count();
         addEffects((new Effect(this,this, EffectTiming.WhenAddDeck, obj->{
+            // 每只湿婆每回合最多触发一次：它自己“洗入1张湿婆”又会触发“我方洗入牌堆时”，
+            // 原来无限连锁（实测一局刷出 7GB 日志、服务器卡死）
+            final int turnKey = info.getTurn() * 2 + info.getTurnPlayer();
+            if (lastTriggerTurn == turnKey) return;
+            lastTriggerTurn = turnKey;
             final Integer x = getCount();
             for (int i = 0; i < x; i++) {
                 if(!atArea()) break;
@@ -51,6 +57,7 @@ public class Shiva extends FollowCard {
                 ownerPlayer().addDeck(createCard(Shiva.class));
                 ownerPlayer().draw(1);
             }
+            count();// 描述中的“然后使X+1”，原来没有实现
         })));
         setPlay(new Play(
             ()->ownerPlayer().getHandAsGameObjBy(card -> card!=this ),

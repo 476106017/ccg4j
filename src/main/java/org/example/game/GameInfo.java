@@ -139,8 +139,7 @@ public class GameInfo implements Serializable {
             Msg.send(thisPlayer().getSession(),msg);
             Msg.send(oppositePlayer().getSession(),msg);
             // 同时记录到对战日志
-            addBattleLog(msg);
-            System.out.println(msg);
+            addBattleLog(msg);// 内部已经 log.info，原来又 System.out.println 一遍，日志量翻倍
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -594,9 +593,19 @@ public class GameInfo implements Serializable {
             consumeEffectChain(deep - 1);
         }
     }
+    /** 单次结算最多处理的效果数，防止卡牌效果互相触发形成死循环把服务器拖垮 */
+    private static final int MAX_EFFECTS_PER_SETTLE = 1000;
+
     public void consumeEffect(){
         // 按队列（FIFO）依次处理效果实例，处理过程中若有新效果加入队列则继续处理
+        int processed = 0;
         while(!effectInstances.isEmpty()){
+            if (++processed > MAX_EFFECTS_PER_SETTLE) {
+                msg("效果连锁次数过多，已强制停止结算！");
+                log.warn("效果连锁超过{}次，强制清空队列 room={}", MAX_EFFECTS_PER_SETTLE, room);
+                effectInstances.clear();
+                break;
+            }
             Effect.EffectInstance instance = effectInstances.poll();
             try{
                 instance.consume();
