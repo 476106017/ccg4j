@@ -267,6 +267,9 @@ public abstract class Card extends GameObj implements Serializable {
         card.setParent(player.getLeader());
         card.setInfo(player.getInfo());
         card.setOwner(player.getInfo().getPlayerInfos()[0]==player?0:1);
+        // 和 createCard 一样要执行 init()：出牌效果、亡语、各种时机效果都是在 init() 里注册的。
+        // 原来漏了这一步，所有“复制”出来的卡（如月光指引发现的复制品）打出后都没有任何效果
+        card.init();
 
         card.setKeywords(new ArrayList<>(getKeywords()));
         if(this instanceof FollowCard followCard && card instanceof FollowCard followCardCopy){

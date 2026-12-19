@@ -1,5 +1,6 @@
 package org.example.card.ccg.shaman.spell;
 
+import static org.example.constant.CounterKey.BLOCK;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -37,7 +38,7 @@ public class EscapeFromDeath extends SpellCard {
             }else {
                 final int heal = ownerPlayer().getHpMax() - ownerPlayer().getHp();
                 ownerPlayer().heal(heal);
-                ownerPlayer().count("格挡",heal);
+                ownerPlayer().count(BLOCK,heal);
             }
         }));
     }

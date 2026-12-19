@@ -5,6 +5,7 @@ extends Control
 signal portrait_input(event: InputEvent)
 signal portrait_hover(on: bool)
 signal skill_pressed
+signal effects_hover(on: bool, statuses: Array)   ## 鼠标移到“状态与效果”上：显示来源卡牌
 
 var is_enemy := false
 var player: Dictionary = {}
@@ -23,6 +24,7 @@ var _pp_label: Label
 var _gems: HBoxContainer
 var _stats: Label
 var _status: Label
+var statuses: Array = []      ## 服务端 leaderStatuses：status（计数类状态）/ effect（某张卡给主战者挂的效果，带 card）
 var _t := 0.0
 
 
@@ -109,6 +111,9 @@ func _build() -> void:
 	_status = UI.label("", 14, Color(1, 0.8, 0.3), true)
 	_status.position = Vector2(156, 134)
 	_status.mouse_filter = Control.MOUSE_FILTER_STOP
+	_status.mouse_default_cursor_shape = Control.CURSOR_HELP
+	_status.mouse_entered.connect(func(): effects_hover.emit(true, statuses))
+	_status.mouse_exited.connect(func(): effects_hover.emit(false, statuses))
 	add_child(_status)
 
 
@@ -160,20 +165,20 @@ func set_player(p: Dictionary) -> void:
 	var over := str(leader.get("overDrawMark", "")) if leader.get("overDrawMark") != null else ""
 	_stats.tooltip_text = "牌库抽空时：" + (over if over != "" else "无特殊效果")
 
-	var statuses: Array = p.get("leaderStatuses", []) if p.get("leaderStatuses") is Array else []
+	statuses = p.get("leaderStatuses", []) if p.get("leaderStatuses") is Array else []
 	if statuses.is_empty():
 		_status.text = ""
-		_status.tooltip_text = ""
 	else:
-		_status.text = "◆ 状态与效果 ×%d" % statuses.size()
-		var lines := []
-		for s in statuses:
-			if s is Dictionary:
-				if s.get("type") == "status":
-					lines.append("%s(%s)：%s" % [s.get("label", ""), str(s.get("value", "")), s.get("description", "")])
-				else:
-					lines.append("效果：" + str(s.get("label", "")))
-		_status.tooltip_text = "\n".join(lines)
+		var effect_n := 0
+		for st in statuses:
+			if st is Dictionary and st.get("type") != "status":
+				effect_n += 1
+		var parts := []
+		if statuses.size() > effect_n:
+			parts.append("状态 ×%d" % (statuses.size() - effect_n))
+		if effect_n > 0:
+			parts.append("效果 ×%d" % effect_n)
+		_status.text = "◆ " + " · ".join(parts) + "（悬停查看）"
 
 
 ## 头像中心的全局坐标（用于箭头、攻击动画）

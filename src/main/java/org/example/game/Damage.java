@@ -132,7 +132,7 @@ public class Damage{
                     int parryReduce = Math.min(getDamage(), parry);
                     setDamage(getDamage() - parryReduce);
                     toFollow.removeKeyword(BLOCK,parryReduce);
-                    toFollow.getInfo().msg(toFollow.getNameWithOwner() + "格挡了" + parryReduce + "点伤害（还剩"+toFollow.countKeyword("格挡")+"点格挡）");
+                    toFollow.getInfo().msg(toFollow.getNameWithOwner() + "格挡了" + parryReduce + "点伤害（还剩"+toFollow.countKeyword(BLOCK)+"点格挡）");
                 }
             }
         } else if (to instanceof Leader leader && !(from instanceof Card card && card.hasKeyword("穿透"))) {
@@ -155,8 +155,8 @@ public class Damage{
             if(getDamage()>0 && parry>0){
                 int parryReduce = Math.min(getDamage(), parry);
                 setDamage(getDamage() - parryReduce);
-                playerInfo.count("格挡",-parryReduce);
-                leader.getInfo().msg(leader.getNameWithOwner() + "格挡了" + parryReduce + "点伤害（还剩"+playerInfo.getCount("格挡")+"点格挡）");
+                playerInfo.count(BLOCK,-parryReduce);// 原来写成 "格挡"，和计数键 BLOCK（"🛡️格挡"）对不上，主战者格挡永远扣不掉
+                leader.getInfo().msg(leader.getNameWithOwner() + "格挡了" + parryReduce + "点伤害（还剩"+playerInfo.getCount(BLOCK)+"点格挡）");
             }
         }
     }

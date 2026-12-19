@@ -32,6 +32,8 @@ var _hp: Panel
 var _extra: Panel
 var _chips: HBoxContainer
 var _mark: Panel
+var _equip: Panel            ## 战场紧凑版：挂在随从下沿的装备签条
+var _equip_label: Label
 var _glow_style: StyleBoxFlat
 var _t := 0.0
 
@@ -44,6 +46,8 @@ func _init(card: Dictionary = {}, is_compact := false, back := false) -> void:
 	pivot_offset = size / 2.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
+	if not compact:
+		gui_input.connect(_on_self_wheel)
 	if back:
 		_show_back()
 	else:
@@ -62,6 +66,22 @@ func _build() -> void:
 	_glow.add_theme_stylebox_override("panel", _glow_style)
 	_glow.visible = false
 	add_child(_glow)
+
+	if compact:
+		# 装备签条加在卡框之前，压在卡框下面，只从卡牌下沿露出一截，看起来像挂在随从身上
+		_equip = Panel.new()
+		_equip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_equip.position = Vector2(4, h - 10)
+		_equip.size = Vector2(w - 8, 36)
+		_equip.add_theme_stylebox_override("panel", UI.box(Color(0.24, 0.14, 0.38, 0.97), 7, Color(0.78, 0.62, 1.0), 2, 6, Color(0.5, 0.3, 0.9, 0.5)))
+		_equip.visible = false
+		add_child(_equip)
+		_equip_label = UI.label("", 11, Color(0.93, 0.88, 1.0), true)
+		_equip_label.position = Vector2(4, 12)
+		_equip_label.size = Vector2(w - 16, 20)
+		_equip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_equip_label.clip_text = true
+		_equip.add_child(_equip_label)
 
 	_frame = Panel.new()
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,8 +126,21 @@ func _build() -> void:
 		_desc = RichTextLabel.new()
 		_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_desc.bbcode_enabled = true
-		_desc.scroll_active = false
+		# 描述放不下时可以用滚轮滚动（见 wheel_over_desc / scroll_desc），右侧显示一条细滚动条提示还有内容
+		_desc.scroll_active = true
 		_desc.fit_content = false
+		var vs := _desc.get_v_scroll_bar()
+		var grab := UI.box(Color(0.96, 0.78, 0.38, 0.75), 2)
+		grab.content_margin_left = 1.5
+		grab.content_margin_right = 1.5
+		var track := UI.box(Color(0, 0, 0, 0.25), 2)
+		track.content_margin_left = 1.5
+		track.content_margin_right = 1.5
+		for k in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			vs.add_theme_stylebox_override(k, grab)
+		vs.add_theme_stylebox_override("scroll", track)
+		vs.add_theme_stylebox_override("scroll_focus", track)
+		vs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_desc.position = Vector2(9, 125)
 		_desc.size = Vector2(w - 18, h - 125 - 24)
 		_desc.add_theme_font_override("normal_font", UI.font())
@@ -253,6 +286,7 @@ func set_card(card: Dictionary) -> void:
 			fs = 9
 		_desc.add_theme_font_size_override("normal_font_size", fs)
 		_desc.add_theme_font_size_override("bold_font_size", fs)
+		_desc.scroll_to_line(0)
 
 	if compact:
 		for c in _chips.get_children():
@@ -263,10 +297,71 @@ func set_card(card: Dictionary) -> void:
 				break
 			_chips.add_child(_chip(str(k)))
 			shown += 1
-		# 装备中的随从加一个“装”标记
-		if data.get("equipment") is Dictionary:
-			_chips.add_child(_chip("装备"))
+		var eq := equipment()
+		_equip.visible = not eq.is_empty()
+		if not eq.is_empty():
+			var t := "装·" + str(eq.get("name", ""))
+			var cd := int(eq.get("countdown", -1)) if eq.get("countdown") != null else -1
+			if cd > 0:
+				t += "（%d）" % cd
+			_equip_label.text = t
 	set_highlight(highlight)
+
+
+# region 描述滚动
+## 描述文字是否超出了显示区域
+func desc_overflows() -> bool:
+	if _desc == null or not _desc.visible or is_back:
+		return false
+	var vs := _desc.get_v_scroll_bar()
+	return vs.max_value - vs.page > 1.0
+
+
+## 滚动描述；dir 为 1 向下、-1 向上。返回是否真的滚动了
+func scroll_desc(dir: int) -> bool:
+	if not desc_overflows():
+		return false
+	var vs := _desc.get_v_scroll_bar()
+	var old := vs.value
+	vs.value = clampf(vs.value + dir * 22.0, 0.0, vs.max_value - vs.page)
+	return not is_equal_approx(old, vs.value)
+
+
+## 这个滚轮事件是否发生在可滚动的描述区上（考虑了卡牌缩放）
+func wheel_over_desc(event: InputEvent) -> bool:
+	if not (event is InputEventMouseButton) or not desc_overflows():
+		return false
+	var b: int = event.button_index
+	if b != MOUSE_BUTTON_WHEEL_UP and b != MOUSE_BUTTON_WHEEL_DOWN:
+		return false
+	var local := _desc.get_global_transform().affine_inverse() * get_global_mouse_position()
+	return Rect2(Vector2.ZERO, _desc.size).has_point(local)
+
+
+static func wheel_dir(event: InputEvent) -> int:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			return 1
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			return -1
+	return 0
+
+
+func _on_self_wheel(event: InputEvent) -> void:
+	var d := wheel_dir(event)
+	if d != 0 and wheel_over_desc(event):
+		scroll_desc(d)
+		accept_event()
+# endregion
+
+
+## 随从挂着的装备（服务端字段 equipmentInfo），没有时返回空字典
+func equipment() -> Dictionary:
+	var e = data.get("equipmentInfo")
+	if e is Dictionary:
+		return e
+	e = data.get("equipment")
+	return e if e is Dictionary else {}
 
 
 func _chip(text: String) -> Control:

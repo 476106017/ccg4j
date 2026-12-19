@@ -63,6 +63,10 @@ var enemy_leader: LeaderView
 var end_btn: Button
 var hint: Label
 var preview: CardView
+var equip_preview: CardView          ## 悬停装备中的随从时，在大图旁边显示装备卡
+var effects_panel: PanelContainer    ## 悬停主战者“状态与效果”时显示：状态说明 + 提供效果的卡牌
+var _effects_text: Label
+var _effects_row: HBoxContainer
 var keyword_panel: PanelContainer
 var keyword_label: RichTextLabel
 var ticker: VBoxContainer
@@ -125,6 +129,8 @@ func _build() -> void:
 	enemy_leader.portrait_input.connect(_on_leader_input.bind(true))
 	my_leader.portrait_input.connect(_on_leader_input.bind(false))
 	my_leader.skill_pressed.connect(_on_skill_pressed)
+	enemy_leader.effects_hover.connect(_on_leader_effects_hover.bind(true))
+	my_leader.effects_hover.connect(_on_leader_effects_hover.bind(false))
 
 	layer_fx = Control.new()
 	layer_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -205,6 +211,12 @@ func _build() -> void:
 	preview.visible = false
 	preview.z_index = 95
 	layer_ui.add_child(preview)
+	equip_preview = CardView.new({"name": ""}, false)
+	equip_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	equip_preview.visible = false
+	equip_preview.z_index = 95
+	layer_ui.add_child(equip_preview)
+	_build_effects_panel()
 	keyword_panel = PanelContainer.new()
 	keyword_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	keyword_panel.add_theme_stylebox_override("panel", _panel_box())
@@ -434,6 +446,7 @@ func _relayout_all() -> void:
 	log_panel.size = Vector2(400, _h() * 0.46 - 100)
 	preview.position = Vector2(30, _h() * 0.5 - 142)
 	keyword_panel.position = Vector2(240, _h() * 0.5 - 142)
+	equip_preview.position = Vector2(240, _h() * 0.5 - 142)
 	var band := banner.get_node("Band") as Panel
 	banner.position = Vector2(0, _h() * 0.46 - 60)
 	banner.size = Vector2(_w(), 120)
@@ -535,6 +548,7 @@ func reset() -> void:
 	result_overlay.visible = false
 	confirm_overlay.visible = false
 	preview.visible = false
+	equip_preview.visible = false
 	keyword_panel.visible = false
 	_hide_arrow()
 	hint.text = ""
@@ -1121,7 +1135,9 @@ func _on_card_hover(v: CardView, on: bool) -> void:
 		_show_preview(v.data)
 	else:
 		preview.visible = false
+		equip_preview.visible = false
 		keyword_panel.visible = false
+		equip_preview.visible = false
 	if v.get_meta("zone", "") == "hand":
 		if on and not _dragging:
 			_hover_hand = v
@@ -1146,9 +1162,16 @@ func _show_preview(card: Dictionary) -> void:
 		seen[key] = true
 		if Net.keywords.has(key):
 			lines.append("[color=#f5c862][b]%s[/b][/color]：%s" % [key, Net.keywords[key]])
-	var eq = card.get("equipment")
-	if eq is Dictionary:
-		lines.append("[color=#c8b6ff][b]装备：%s[/b][/color] %s" % [str(eq.get("name", "")), str(eq.get("mark", "")).strip_edges()])
+	# 装备中的随从：大图右边并排显示装备卡，关键词说明再往右挪
+	var eq: Dictionary = preview.equipment()
+	equip_preview.visible = not eq.is_empty()
+	var kw_x := 240.0
+	if not eq.is_empty():
+		equip_preview.set_card(eq)
+		equip_preview.set_highlight("")
+		kw_x += CardView.FULL_SIZE.x + 12
+		lines.push_front("[color=#c8b6ff][b]装备中：%s[/b][/color]（攻击 +%d，生命 +%d）" % [str(eq.get("name", "")), int(eq.get("addAtk", 0)), int(eq.get("addHp", 0))])
+	keyword_panel.position.x = kw_x
 	if lines.is_empty():
 		keyword_panel.visible = false
 	else:
@@ -1157,10 +1180,84 @@ func _show_preview(card: Dictionary) -> void:
 		keyword_panel.reset_size()
 
 
+func _build_effects_panel() -> void:
+	effects_panel = PanelContainer.new()
+	effects_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effects_panel.add_theme_stylebox_override("panel", _panel_box())
+	effects_panel.visible = false
+	effects_panel.z_index = 96
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 8)
+	effects_panel.add_child(box)
+	_effects_text = Label.new()
+	_effects_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_effects_text.custom_minimum_size = Vector2(320, 0)
+	_effects_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_effects_text.add_theme_font_override("font", UI.font())
+	_effects_text.add_theme_font_size_override("font_size", 14)
+	_effects_text.add_theme_color_override("font_color", UI.TEXT)
+	box.add_child(_effects_text)
+	_effects_row = HBoxContainer.new()
+	_effects_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_effects_row.add_theme_constant_override("separation", 10)
+	box.add_child(_effects_row)
+	layer_ui.add_child(effects_panel)
+
+
+## 悬停主战者的“状态与效果”：列出计数类状态，并把给主战者挂效果的卡牌原样画出来
+func _on_leader_effects_hover(on: bool, statuses: Array, enemy: bool) -> void:
+	if not on or statuses.is_empty():
+		effects_panel.visible = false
+		return
+	for c in _effects_row.get_children():
+		c.queue_free()
+	var lines := ["【%s主战者的状态与效果】" % ("对方" if enemy else "我方")]
+	var cards := []
+	for st in statuses:
+		if not (st is Dictionary):
+			continue
+		if st.get("type") == "status":
+			lines.append("%s ×%s：%s" % [str(st.get("label", "")), str(int(st.get("value", 0))), str(st.get("description", ""))])
+		elif st.get("card") is Dictionary:
+			cards.append(st.get("card"))
+		else:
+			lines.append("效果：" + str(st.get("label", "")))
+	if not cards.is_empty():
+		lines.append("下列卡牌给主战者附加了效果：")
+	_effects_text.text = "\n".join(lines)
+	var s := 0.72
+	for i in mini(cards.size(), 6):
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.custom_minimum_size = CardView.FULL_SIZE * s
+		var v := CardView.new(cards[i], false)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.pivot_offset = Vector2.ZERO
+		v.scale = Vector2(s, s)
+		holder.add_child(v)
+		_effects_row.add_child(holder)
+	if cards.size() > 6:
+		_effects_row.add_child(UI.label("…等 %d 张" % cards.size(), 14, UI.TEXT_DIM))
+	effects_panel.visible = true
+	effects_panel.reset_size()
+	var lv: LeaderView = enemy_leader if enemy else my_leader
+	var x := lv.position.x + 150
+	var y := lv.position.y + 170 if enemy else lv.position.y - effects_panel.size.y - 8
+	effects_panel.position = Vector2(clampf(x, 10, _w() - effects_panel.size.x - 10), clampf(y, 10, _h() - effects_panel.size.y - 10))
+
+
 func _on_card_input(event: InputEvent, v: CardView) -> void:
 	if game_over or not is_instance_valid(v):
 		return
 	var zone: String = v.get_meta("zone", "")
+	# 滚轮：滚动左侧放大卡图的描述（战场上的紧凑卡牌没有描述，只能看放大图）
+	var wd := CardView.wheel_dir(event)
+	if wd != 0:
+		if preview.visible:
+			preview.scroll_desc(wd)
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_cancel_mode()
 		return
@@ -1171,6 +1268,7 @@ func _on_card_input(event: InputEvent, v: CardView) -> void:
 				v.z_index = 70
 				_selected_hand = null
 				preview.visible = false
+				equip_preview.visible = false
 				keyword_panel.visible = false
 		return
 	if event.pressed:
@@ -1536,6 +1634,7 @@ func confirm_swap() -> void:
 	swap_confirm.visible = false
 	swap_wait.visible = true
 	preview.visible = false
+	equip_preview.visible = false
 	keyword_panel.visible = false
 	Net.send("swap::" + " ".join(picks))
 

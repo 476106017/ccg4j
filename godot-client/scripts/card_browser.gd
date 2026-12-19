@@ -280,7 +280,8 @@ func _make_cell(card: Dictionary) -> Control:
 	view.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and (e.button_index == MOUSE_BUTTON_LEFT or e.button_index == MOUSE_BUTTON_RIGHT):
 			card_pressed.emit(card, e.button_index)
-		elif e is InputEventMouseButton and e.pressed:
+		elif e is InputEventMouseButton and e.pressed and not view.wheel_over_desc(e):
+			# 鼠标停在可滚动的描述上时滚轮滚描述（CardView 自己处理），其他位置滚轮翻页
 			_on_grid_input(e))
 	view.mouse_entered.connect(func():
 		view.modulate = Color(1.15, 1.15, 1.15) if not (dim_unowned and show_counts and n <= 0) else Color(0.75, 0.75, 0.8)

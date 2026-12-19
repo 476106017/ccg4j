@@ -26,6 +26,29 @@ public abstract class FollowCard extends AreaCard{
     private transient int turnAttackMax = 1;
     private transient int turnAttack = 0;
     private transient EquipmentCard equipment;
+    // equipment 是 transient（避免循环引用），Gson 不会下发；推送棋盘前在 GameInfo.pushInfo 里填这份摘要给前端显示
+    private java.util.Map<String, Object> equipmentInfo = null;
+
+    public void refreshEquipmentInfo(){
+        EquipmentCard e = getEquipment();
+        if(e == null){
+            equipmentInfo = null;
+            return;
+        }
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("name", e.getName());
+        m.put("TYPE", e.TYPE.name());// 和卡牌对象下发的 TYPE 一致（EQUIP）
+        m.put("cost", e.getCost());
+        m.put("mark", e.getMark());
+        m.put("job", e.getJob());
+        m.put("rarity", e.getRarity());
+        m.put("race", e.getRace());
+        m.put("keywords", e.getKeywords());
+        m.put("addAtk", e.getAddAtk());
+        m.put("addHp", e.getAddHp());
+        m.put("countdown", e.getCountdown());
+        equipmentInfo = m;
+    }
     private transient Damage incommingDamage = null;
 
     public void setIncommingDamage(Damage incommingDamage) {
