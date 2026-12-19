@@ -107,7 +107,7 @@ var initBoard = function(){
     $('#my-info').removeClass("selected");
     $('#my-info').unbind();
     $(".end-button").html("结束<br/>回合");
-    $(".end-button").css("background","radial-gradient(blue, #2f4f4f9f)");
+    $(".end-button").attr("data-state","mine");
     drawBoard();
 }
 var clearBoard = function(){
@@ -152,14 +152,38 @@ var drawBoard = function(){
     }, 100);
 
     
-    // 显示卡组计数与坟场，并用小红圈显示主战者当前生命值（不显示百分比/分子分母）
-    $('#enemy-info').html('<span class="leader-health" title="'+boardInfo.enemy.hp+'/'+boardInfo.enemy.hpMax+'">'+boardInfo.enemy.hp+'</span>'
-         + enemyStatusWarning + "<p title='超抽效果："+boardInfo.enemy.leader.overDrawMark+"'>🗃️"+ boardInfo.enemy.deckCount+"</p>💀"+ boardInfo.enemy.graveyardCount);
-    $('#my-info').html("💀"+ boardInfo.me.graveyardCount + "<br/><p title='超抽效果："+boardInfo.me.leader.overDrawMark+"'>🗃️"+ boardInfo.me.deckCount+"</p>"
-         + '<span class="leader-health" title="'+boardInfo.me.hp+'/'+boardInfo.me.hpMax+'">'+boardInfo.me.hp+'</span>' + myStatusWarning);
+    // ---- 右侧面板：主战者信息 ----
+    // 用于 title 属性的转义，避免技能/效果描述里的引号把 HTML 截断
+    function attr(text){
+        return String(text == null ? '' : text)
+            .replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')
+            .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+    // 生命值 + 牌库/墓地统计（.leader-health 供受击动画使用，勿改类名）
+    function leaderInfoHtml(p, statusWarning){
+        return '<div class="leader-hp">'
+             +   '<span class="leader-health" title="'+attr(p.hp+'/'+p.hpMax)+'">'+p.hp+'</span>'
+             +   '<span class="leader-hp-max">/ '+p.hpMax+'</span>'
+             +   statusWarning
+             + '</div>'
+             + '<div class="leader-stats">'
+             +   '<span class="stat" title="'+attr('牌库剩余（超抽效果：'+(p.leader.overDrawMark||'无')+'）')+'"><i class="bi bi-stack"></i>'+p.deckCount+'</span>'
+             +   '<span class="stat" title="墓地"><i class="bi bi-hourglass-bottom"></i>'+p.graveyardCount+'</span>'
+             +   '<span class="stat" title="手牌"><i class="bi bi-hand-index"></i>'+(p.hand ? p.hand.length : 0)+'</span>'
+             + '</div>';
+    }
+    // 主战者名称 + 技能按钮（.skill 供点击绑定与选择高亮使用，勿改类名）
+    function leaderDetailHtml(p){
+        return '<div class="leader-name" title="'+attr(p.leader.mark)+'">'+p.name+' · '+p.leader.name+'</div>'
+             + '<p class="skill" title="'+attr(p.leader.skillMark)+'">'
+             +   '<span class="skill-cost">'+p.leader.skillCost+'</span>'+p.leader.skillName
+             + '</p>';
+    }
 
-    $('#enemy-info-detail').html("<p class='skill' title='"+boardInfo.enemy.leader.skillMark+"'>"+ boardInfo.enemy.leader.skillName + "(" + boardInfo.enemy.leader.skillCost + ")</p>" +
-    "<p title='"+boardInfo.enemy.leader.mark+"'>主战者："+ boardInfo.enemy.leader.name + "</p>" );
+    $('#enemy-info').html(leaderInfoHtml(boardInfo.enemy, enemyStatusWarning));
+    $('#my-info').html(leaderInfoHtml(boardInfo.me, myStatusWarning));
+
+    $('#enemy-info-detail').html(leaderDetailHtml(boardInfo.enemy));
     if(boardInfo.enemy.leader.canUseSkill){
         $('#enemy-info-detail .skill').addClass("canUse");
     }else{
@@ -167,8 +191,7 @@ var drawBoard = function(){
     }
     $('.enemy-pp-num').attr("title",dictShow(boardInfo.enemy.counter));
 
-    $('#my-info-detail').html("<p title='"+boardInfo.me.leader.mark+"'>主战者："+ boardInfo.me.leader.name + "</p>" +
-        "<p class='skill' title='"+boardInfo.me.leader.skillMark+"'>"+ boardInfo.me.leader.skillName + "(" + boardInfo.me.leader.skillCost + ")</p>");
+    $('#my-info-detail').html(leaderDetailHtml(boardInfo.me));
     if(boardInfo.me.leader.canUseSkill){
         $('#my-info-detail .skill').addClass("canUse");
         $('#my-info-detail .skill').unbind().click(function(){setTimeout("websocket.send('skill')",500);})
@@ -177,45 +200,24 @@ var drawBoard = function(){
     }
     $('.my-pp-num').attr("title",dictShow(boardInfo.me.counter));
 
-    // 使用宝石（Gem）显示 PP：显示 ppMax 个槽，未使用为 💎，已使用为 🪨（Rock）
-    // isEnemy: true表示敌方（从下往上），false表示我方（从上往下）
-    function renderGems(ppNum, ppMax, isEnemy){
-        var perRow = 5;
-        var rows = Math.ceil(ppMax / perRow);
-        var html = '';
-        var rowsArray = [];
-        
-        for(var r=0;r<rows;r++){
-            var start = r*perRow;
-            var end = Math.min(ppMax, start+perRow);
-            var rowHtml = '';
-            for(var i=start;i<end;i++){
-                if(i < ppNum) rowHtml += '<span class="gem">💎</span>';
-                else rowHtml += '<span class="gem used">🪨</span>';
-            }
-            rowsArray.push('<div class="pp-gems-row">'+rowHtml+'</div>');
+    // PP 显示：ppMax 个槽位，前 ppNum 个点亮
+    function renderGems(ppNum, ppMax){
+        var gems = '';
+        for(var i=0;i<ppMax;i++){
+            gems += '<span class="gem'+(i < ppNum ? '' : ' used')+'"></span>';
         }
-        
-        // 敌方从下往上排列，需要反转行顺序
-        if(isEnemy) {
-            rowsArray.reverse();
-        }
-        
-        html = rowsArray.join('');
-        var directionClass = isEnemy ? 'pp-gems-enemy' : 'pp-gems-player';
-        return '<div class="pp-gems '+directionClass+'">'+html+'</div>';
+        return '<div class="pp-label"><span>PP</span><strong>'+ppNum+'</strong>/'+ppMax+'</div>'
+             + '<div class="pp-gems">'+gems+'</div>';
     }
 
-    $('.enemy-pp-num').html(renderGems(boardInfo.enemy.ppNum, boardInfo.enemy.ppMax, true));
-    $('.my-pp-num').html(renderGems(boardInfo.me.ppNum, boardInfo.me.ppMax, false));
+    $('.enemy-pp-num').html(renderGems(boardInfo.enemy.ppNum, boardInfo.enemy.ppMax));
+    $('.my-pp-num').html(renderGems(boardInfo.me.ppNum, boardInfo.me.ppMax));
 
     boardInfo.enemy.area.forEach(card => {
         $('#enemy-battlefield').append(cardHtml(card));
     });
     boardInfo.enemy.hand.forEach(card => {
-        $('#enemy-hand').append(`
-            <div class="card-back col-sm-6 col-md-4 col-lg-2"></div>
-        `);
+        $('#enemy-hand').append('<div class="card-back"></div>');
     });
 
     boardInfo.me.area.forEach(card => {
@@ -304,7 +306,7 @@ var drawBoard = function(){
             targetMsg = select;
             
             $(".end-button").html("发起<br/>攻击");
-            $(".end-button").css("background","radial-gradient(grey, #2f4f4f9f)");
+            $(".end-button").attr("data-state","select");
 
             $('#my-battlefield .card').unbind();
             $(this).addClass("selected");
@@ -523,7 +525,7 @@ function swap(){
 
 function endTurn(){
     $(".end-button").html("对方<br/>回合");
-    $(".end-button").css("background","radial-gradient(red, #2f4f4f9f)");
+    $(".end-button").attr("data-state","enemy");
     
     setTimeout("websocket.send('end')",500);
 }
@@ -851,11 +853,11 @@ if ($.trim(userName)) {
                 break;
             case "enemyTurn":
                 $(".end-button").html("对方<br/>回合");
-                $(".end-button").css("background","radial-gradient(red, #2f4f4f9f)");
+                $(".end-button").attr("data-state","enemy");
                 break;
             case "yourTurn":
                 $(".end-button").html("结束<br/>回合");
-                $(".end-button").css("background","radial-gradient(blue, #2f4f4f9f)");
+                $(".end-button").attr("data-state","mine");
                 break;
             case "battleInfo":
                 // 比较上一帧与当前帧，播放受击动画
@@ -920,7 +922,7 @@ if ($.trim(userName)) {
                 break;
             case "skill":
                 $(".end-button").html("技能<br/>目标");
-                $(".end-button").css("background","radial-gradient(grey, #2f4f4f9f)");
+                $(".end-button").attr("data-state","select");
                 $('#my-hand .card').unbind();
                 targetLists = obj;// 加载待选择项
                 $('#my-battlefield .card').unbind();// 禁止攻击事件
@@ -942,7 +944,7 @@ if ($.trim(userName)) {
                 break;
             case "target":
                 $(".end-button").html("效果<br/>目标");
-                $(".end-button").css("background","radial-gradient(grey, #2f4f4f9f)");
+                $(".end-button").attr("data-state","select");
                 $('#my-hand .card').unbind();
                 targetMsg = obj.pref+' ';
                 targetLists = obj.targetLists;// 加载待选择项
@@ -968,7 +970,7 @@ if ($.trim(userName)) {
                                 });
                             });
                             $(".end-button").html("第二<br/>目标");
-                            $(".end-button").css("background","radial-gradient(grey, #2f4f4f9f)");
+                            $(".end-button").attr("data-state","select");
                         }else{
                             // 选择结束
                             initBoard();// 先还原棋盘

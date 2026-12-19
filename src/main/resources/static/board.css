@@ -1,241 +1,567 @@
+/*
+ * 对战棋盘样式（#senjou-modal 内）
+ *
+ * 布局：.board 为两列网格
+ *   左列上半 .enemy  ：敌方手牌（卡背） + 敌方战场
+ *   左列下半 .player ：我方战场 + 我方手牌
+ *   右列     .right-panel ：敌方信息 / 结束回合按钮 / 我方信息
+ *
+ * 卡牌本体固定为 220×356（见 style.css），棋盘内用 zoom 缩放，
+ * zoom 会同时缩小布局尺寸，不需要再用负 margin 抵消 transform 留下的空白。
+ */
+
+/* ---------- 弹窗外壳 ---------- */
 #senjou-modal .modal-header {
-  height: 0;
-  background-color: green;
-  border: none;
-}
-#senjou-modal .modal-content {
-  overflow: hidden;
-}
-#senjou-modal .modal-body {
-  padding: 0;
-  overflow: visible;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 30;
+  height: auto;
+  padding: 10px 12px;
+  background: transparent;
   border: none;
 }
 
+#senjou-modal .modal-header .btn-close {
+  filter: invert(1) grayscale(1);
+  opacity: 0.6;
+}
+
+#senjou-modal .modal-header .btn-close:hover {
+  opacity: 1;
+}
+
+#senjou-modal .modal-content {
+  overflow: hidden;
+  border-radius: 0;
+}
+
+#senjou-modal .modal-body {
+  padding: 0;
+  overflow: hidden;
+  border: none;
+}
+
+/* ---------- 棋盘 ---------- */
 .board {
-  background-color: green;
-  margin: 0;
+  --board-card-zoom: 0.62;
+  --hand-card-zoom: 0.62;
+  --hand-height: 104px;
+  --enemy-hand-height: 56px;
+  --panel-width: 220px;
+
+  position: relative;
   height: 100%;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(ellipse 70% 55% at 45% 50%, rgba(255, 255, 255, 0.07), transparent 70%),
+    radial-gradient(ellipse at 45% 0%, #1d5a49 0%, transparent 60%),
+    radial-gradient(ellipse at 45% 100%, #1d5a49 0%, transparent 60%),
+    #0f3a30;
+}
+
+/* 根据屏幕高度放大战场卡牌 */
+@media (min-height: 780px) {
+  .board { --board-card-zoom: 0.7; --hand-height: 112px; }
+}
+@media (min-height: 880px) {
+  .board { --board-card-zoom: 0.8; --hand-card-zoom: 0.68; --hand-height: 120px; }
+}
+@media (min-height: 1050px) {
+  .board { --board-card-zoom: 0.92; --hand-card-zoom: 0.75; --hand-height: 136px; --enemy-hand-height: 64px; }
+}
+
+.enemy,
+.player {
+  grid-column: 1;
   position: relative;
   display: flex;
   flex-direction: column;
-  backdrop-filter: blur(10px);
+  min-height: 0;
 }
 
 .enemy {
-  display: flex;
-  height: 45%;
-  flex-direction: column;
-}
-
-.pp-num {
-  z-index: 5;
-  position: absolute;
-  right: 0;
-  width: auto; /* 改为自动宽度 */
-  min-width: 70px; /* 最小宽度 */
-  max-width: 140px; /* 最大宽度 */
-  min-height: 30px;
-  height: auto;
-  font-size: 0.6rem;
-  color: #fff;
-  text-shadow: 0px 0px 3px #000080;
-  text-align: center;
-  border: 2px solid #ffffff;
-  border: 1px solid #4b4b4b;
-  font-weight: bold;
-  line-height: 30px;
-  padding: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: translateX(0); /* 默认位置 */
-  transition: transform 0.2s ease; /* 平滑移动动画 */
-}
-
-/* 当内容变成两行时，向右移动避免遮挡UI */
-.pp-num:has(br),
-.pp-num[style*="flex-wrap"] {
-  transform: translateX(10px);
-}
-.enemy-pp-num{
-  top: -80px; /* 向上移动，远离中间按钮 */
-  width: 110px;
-  background: linear-gradient(to bottom, green, #ffd700,#fffacd );
-}
-.my-pp-num{
-  bottom: -80px; /* 向下移动，远离中间按钮 */
-  width: 110px;
-  background: linear-gradient(to bottom, #fffacd, #ffd700, green);
-}
-.right-panel{
-  position: absolute;
-  top: 30%;
-  right: 5px;
-  background: radial-gradient(white, #fffacd);
-}
-.right-panel p{
-  margin: 0;
-}
-.end-button {
-  z-index: 5;
-  width: 100px;
-  height: 100px;
-  color: #fff;
-  border-radius: 50%;
-  font-size: 1.7rem;
-  text-shadow: 0px 0px 4px #000000;
-  text-align: center;
-  border: 2px solid #000000;
-  background: radial-gradient(red, #2f4f4f9f);
-  transition: color 0.3s ease-in-out;
-  padding-top: 16px;
-  line-height: 30px;
-}
-.end-button:hover {
-  z-index: 9;
-  animation: tiktok 1s infinite;
-}
-@keyframes tiktok {
-  0% {
-      text-shadow: -1px -1px 0 #0ff,
-                  1px 1px 0 #f00 ;
-  }
-  25% {
-      text-shadow: 1px -1px 0 #0ff,
-                  -1px 1px 0 #f00 ;
-  }
-  50% {
-      text-shadow: 1px 1px 0 #0ff,
-                  -1px -1px 0 #f00 ;
-  }
-  75% {
-      text-shadow: -1px 1px 0 #0ff,
-                  1px -1px 0 #f00 ;
-  }
-  100% {
-      text-shadow: -1px -1px 0 #0ff,
-                  1px 1px 0 #f00 ;
-  }
+  grid-row: 1;
 }
 
 .player {
-  display: flex;
-  height: 55%;
-  flex-direction: column;
-  overflow: visible;
+  grid-row: 2;
 }
 
+/* 中线 */
+.player::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6%;
+  right: 6%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  pointer-events: none;
+}
+
+.hero:empty {
+  display: none;
+}
+
+/* Bootstrap .row 自带的负边距和 flex-wrap 在棋盘里不需要 */
+.board .row {
+  margin: 0;
+  --bs-gutter-x: 0;
+  --bs-gutter-y: 0;
+}
+
+.board .row > * {
+  width: auto;
+  max-width: none;
+  padding: 0;
+  margin-top: 0;
+}
+
+/* ---------- 战场 ---------- */
 .battlefield {
-  background-color: green;
-  height: 100%;
-  margin-bottom: -20px;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
+  flex-wrap: nowrap;
   justify-content: center;
-  align-items: flex-start; /* 改为顶部对齐，避免重叠 */
-  flex-wrap: wrap;
-  gap: 15px; /* 进一步增大间距 */
-}
-
-/* 双方场上的卡牌适当缩小，避免重叠 */
-.battlefield .card {
-  transform: scale(0.85) !important;
-  margin: 0 -18px !important; /* 增加左右间距 */
-  flex-shrink: 0 !important; /* 防止卡牌被压缩 */
-}
-
-.canUse {
-  color: rgb(64, 255, 64);
-  border: 3px solid aquamarine;
-}
-.battlefield .canAttack {
-  border: 2px solid rgb(64, 255, 64);
-  box-shadow: 0 0 50px rgb(64, 255, 64);
-}
-.battlefield .canDash {
-  border: 2px solid rgb(255, 255, 0);
-  box-shadow: 0 0 50px rgb(255, 255, 0);
-}
-.enemy-hand {
-  background-color: green;
+  align-items: center;
+  gap: 0;
+  padding: 4px 8px;
 }
 
 .board .card {
-  transform: scale(0.8);
-  margin: -60px -60px -60px -40px;
-}
-.board .card:hover{
-  z-index: 999;
-  transform: scale(1) ;
+  transform: none;
+  margin: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.card-back{
-  position: relative;
-  width: 61.8px !important;
-  height: 100px !important;
-  background-size: 100% 100%;
-  background-image: url('yugioh.webp');
-  background-repeat: no-repeat;
-  margin-left: -10px;
-  margin-top: -50px !important;
-}
-.card-back:hover{
-  z-index: 999;
-  transform: scale(1.5) ;
+.board .battlefield .card {
+  zoom: var(--board-card-zoom);
+  margin: 0 12px !important;
+  flex-shrink: 0 !important;
 }
 
-.hand {
-  background-color: green;
-  padding-left: 80px;
-  position: relative;
-  overflow: visible;
-  height: 60px; /* 只显示卡牌顶部（费用部分），约60px */
+.board .battlefield .card:hover {
+  z-index: 20;
+  transform: translateY(-6px);
+}
+
+.battlefield .canAttack {
+  border: 2px solid #4dff88;
+  box-shadow: 0 0 0 3px rgba(77, 255, 136, 0.35), 0 0 30px rgba(77, 255, 136, 0.55);
+}
+
+.battlefield .canDash {
+  border: 2px solid #ffe14d;
+  box-shadow: 0 0 0 3px rgba(255, 225, 77, 0.35), 0 0 30px rgba(255, 225, 77, 0.55);
+}
+
+.canUse {
+  color: #4dff88;
+  border: 2px solid #4dff88;
+}
+
+/* ---------- 敌方手牌（卡背） ---------- */
+.enemy-hand {
+  flex: 0 0 var(--enemy-hand-height);
+  height: var(--enemy-hand-height);
+  min-height: 0;
   display: flex;
-  align-items: flex-end; /* 卡牌从底部对齐 */
+  justify-content: center;
+  align-items: flex-start;
+  padding-right: 40px;
 }
 
-/* 手牌区域整体hover - 让所有手牌略微展开 */
-.hand:hover .card{
-  margin-bottom: -150px !important;
-}
-
-/* 单张卡牌默认状态 */
-.hand .card{
-  margin-bottom: -296px !important; /* 卡牌高度356px - 显示60px = -296px */
-  transform: rotate(-15deg);
-  transition: all 0.2s ease;
+.board .card-back {
   position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 70px;
+  margin: -18px -6px 0;
+  border-radius: 6px;
+  border: 2px solid #d9b86c;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 4px, transparent 4px 8px),
+    radial-gradient(circle at 50% 50%, #6b2d5c 0%, #2b1033 75%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
 }
 
-/* 单张卡牌hover - 完全展开并放大，向上凸出 */
-.hand .card:hover{
-  z-index: 9999 !important;
-  transform: scale(1.2) rotate(0deg) translateY(-340px) !important;
-  margin-bottom: -296px !important;
+.board .card-back::after {
+  content: "";
+  position: absolute;
+  inset: 22px 12px;
+  border: 1px solid rgba(217, 184, 108, 0.7);
+  transform: rotate(45deg);
+}
+
+.board .card-back:hover {
+  z-index: 5;
+  transform: translateY(8px);
+}
+
+/* ---------- 我方手牌 ---------- */
+.hand {
+  flex: 0 0 var(--hand-height);
+  height: var(--hand-height);
+  min-height: 0; /* 不让卡牌内容撑高手牌区，超出部分由 .board 裁掉 */
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10px 40px 0;
+  overflow: visible;
+  z-index: 10;
+}
+
+/* 默认只露出卡牌上部，超出棋盘底部的部分被 .board 裁掉 */
+.hand .card {
+  zoom: var(--hand-card-zoom);
+  flex-shrink: 0;
+  margin: 0 -26px !important;
+  transform: none;
+  transition: transform 0.18s ease, margin 0.18s ease;
+}
+
+.hand:hover .card {
+  margin: 0 -10px !important;
+}
+
+/* 悬停的手牌完整抬起并放大 */
+.hand .card:hover {
+  z-index: 50 !important;
+  transform: translateY(-62%) scale(1.15) !important;
+}
+
+.hand .card.can-play {
+  box-shadow: 0 0 0 3px rgba(124, 252, 0, 0.55), 0 0 22px rgba(124, 252, 0, 0.5);
+}
+
+/* ---------- 右侧面板 ---------- */
+.right-panel {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 12px;
+  padding: 48px 12px 14px;
+  background: rgba(6, 22, 18, 0.55);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+  z-index: 15;
+}
+
+.side-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.right-panel p {
+  margin: 0;
+}
+
+.leader-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.enemy-side .leader-name {
+  color: #ffb3b3;
+}
+
+.my-side .leader-name {
+  color: #b3e5ff;
+}
+
+/* 技能按钮 */
+.right-panel .skill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.right-panel .skill-cost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: radial-gradient(#5aa9ff, #1b4f9c);
+}
+
+.right-panel .skill.canUse {
+  color: #fff;
+  border-color: #4dff88;
+  box-shadow: 0 0 12px rgba(77, 255, 136, 0.35);
+}
+
+#my-info-detail .skill.canUse {
+  cursor: pointer;
+}
+
+#my-info-detail .skill.canUse:hover {
+  background: rgba(77, 255, 136, 0.12);
+}
+
+/* 主战者生命值 */
+.leader-hp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.right-panel .leader-health {
+  width: 44px;
+  height: 44px;
+  margin-left: 0;
+  font-size: 1.15rem;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 12px rgba(255, 60, 60, 0.45);
+}
+
+.leader-hp-max {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.85rem;
+}
+
+.right-panel .leader-status-warning {
+  position: static;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.leader-stats {
+  display: flex;
+  gap: 6px;
+}
+
+.leader-stats .stat {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 0;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.leader-stats .stat .bi {
+  opacity: 0.6;
+}
+
+/* 主战者信息区可作为攻击/指定目标 */
+#enemy-info,
+#my-info {
+  border-radius: 10px;
+  transition: box-shadow 0.15s ease;
+}
+
+#enemy-info.selected,
+#my-info.selected {
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 0 0 2px #ff4d4d, 0 0 18px rgba(255, 77, 77, 0.6);
+}
+
+/* PP */
+.pp-num {
+  position: static;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: none;
+}
+
+.pp-label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.pp-label span {
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+}
+
+.pp-label strong {
+  font-size: 1.05rem;
+  color: #8fd3ff;
+}
+
+.pp-num .pp-gems {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+
+.pp-num .gem {
+  width: 13px;
+  height: 13px;
+  transform: rotate(45deg);
+  border-radius: 3px;
+  background: linear-gradient(135deg, #bfe9ff, #3b9dff);
+  box-shadow: 0 0 6px rgba(80, 170, 255, 0.8);
+}
+
+.pp-num .gem.used {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+}
+
+/* ---------- 结束回合按钮 ---------- */
+.end-button {
+  align-self: center;
+  z-index: 5;
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+/* 我方回合：可结束回合 */
+.end-button[data-state="mine"] {
+  background: radial-gradient(circle at 35% 30%, #6fd0ff, #1565c0 70%);
+  box-shadow: 0 0 0 4px rgba(111, 208, 255, 0.25), 0 0 28px rgba(60, 160, 255, 0.6);
+  animation: end-button-ready 2s ease-in-out infinite;
+}
+
+.end-button[data-state="mine"]:hover {
+  transform: scale(1.06);
+}
+
+/* 对方回合：不可操作 */
+.end-button[data-state="enemy"] {
+  background: radial-gradient(circle at 35% 30%, #a94a4a, #4a1414 75%);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.7);
+  cursor: not-allowed;
+}
+
+/* 选择目标中：点击按钮会取消选择 */
+.end-button[data-state="select"] {
+  background: radial-gradient(circle at 35% 30%, #ffd36b, #b9770e 75%);
+  box-shadow: 0 0 24px rgba(255, 190, 60, 0.55);
+}
+
+@keyframes end-button-ready {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(111, 208, 255, 0.25), 0 0 22px rgba(60, 160, 255, 0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(111, 208, 255, 0.12), 0 0 36px rgba(60, 160, 255, 0.8); }
+}
+
+@keyframes tiktok {
+  0% { text-shadow: -1px -1px 0 #0ff, 1px 1px 0 #f00; }
+  25% { text-shadow: 1px -1px 0 #0ff, -1px 1px 0 #f00; }
+  50% { text-shadow: 1px 1px 0 #0ff, -1px -1px 0 #f00; }
+  75% { text-shadow: -1px 1px 0 #0ff, 1px -1px 0 #f00; }
+  100% { text-shadow: -1px -1px 0 #0ff, 1px 1px 0 #f00; }
+}
+
+/* ---------- 日志 ---------- */
+#msg-log {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 25;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+}
+
+#msg-log:hover {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+#msg-log-div {
+  position: absolute;
+  top: 48px;
+  left: 12px;
+  z-index: 25;
+  width: min(360px, 40vw);
+  max-height: 60%;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
 }
 
 .hero-power {
   background-color: #555;
 }
 
-#msg-log{
-  z-index: 999;
-  overflow: auto;
-  position: absolute;
-  right: 10px;
-  top: 50px;
+/* ---------- 窄屏：右侧面板收窄 ---------- */
+@media (max-width: 1100px) {
+  .board {
+    --panel-width: 176px;
+  }
 
-}
-
-#msg-log-div{
-  z-index: 999;
-  overflow: auto;
-  max-height: 70%;
-  position: absolute;
-  right: 10px;
-  top: 80px;
-  color: white;
-  backdrop-filter: blur(3px);
-  background-color: rgba(0, 0, 0, 0.382);
-  padding: 5px;
+  .end-button {
+    width: 88px;
+    height: 88px;
+    font-size: 1.1rem;
+  }
 }

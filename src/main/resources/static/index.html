@@ -368,13 +368,17 @@
 							<div class="battlefield row" id="enemy-battlefield"></div>
 						</div>
 						<div class="right-panel">
-							<div class="pp-num enemy-pp-num">0/0</div>
-							<div id="enemy-info-detail"></div>
-							<div id="enemy-info"></div>
-							<div class="end-button" onclick="endTurn();" disabled="disabled">对方<br/>回合</div>
-							<div id="my-info"></div>
-							<div id="my-info-detail"></div>
-							<div class="pp-num my-pp-num">0/0</div>
+							<div class="side-block enemy-side">
+								<div id="enemy-info-detail"></div>
+								<div id="enemy-info"></div>
+								<div class="pp-num enemy-pp-num"></div>
+							</div>
+							<div class="end-button" data-state="enemy" onclick="endTurn();" role="button">对方<br/>回合</div>
+							<div class="side-block my-side">
+								<div class="pp-num my-pp-num"></div>
+								<div id="my-info"></div>
+								<div id="my-info-detail"></div>
+							</div>
 						</div>
 						<div class="player">
 							<div class="battlefield row" id="my-battlefield"></div>
@@ -383,7 +387,7 @@
 						</div>
 
 						<div id="msg-log-div" style="display: none;"></div>
-						<button type="button" id="msg-log" class="btn btn-sm btn-secondary" onclick="showMsg();">日志</button>
+						<button type="button" id="msg-log" class="btn btn-sm" onclick="showMsg();"><i class="bi bi-journal-text me-1"></i>日志</button>
 
 					  </div>
 				</div>
