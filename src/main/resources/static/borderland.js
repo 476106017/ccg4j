@@ -37,6 +37,7 @@
         // 按钮已在HTML中默认禁用
         loadVisaStatus();
         loadBattleLog();
+        loadUserName();
         // 每30秒检查一次惩罚期状态
         setInterval(checkPunishment, 30000);
         // 每10秒刷新一次战斗记录
@@ -51,6 +52,15 @@
             });
         });
     });
+
+    // 显示当前用户名
+    function loadUserName() {
+        $.get('/api/auth/session', function(data) {
+            if (data && data.username) {
+                $('#user-display-name').text(data.username);
+            }
+        });
+    }
 
     // 加载签证状态
     window.loadVisaStatus = function() {

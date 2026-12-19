@@ -1,0 +1,373 @@
+/*
+ * 弥留之国页面样式（在 Bootstrap 之后加载）
+ * 深色“死亡游戏”主题，主色沿用大厅弥留之国卡片的粉红渐变。
+ */
+
+body.borderland-page {
+  --bl-bg: #15131d;
+  --bl-surface: #1f1c2b;
+  --bl-surface-2: #282437;
+  --bl-border: rgba(255, 255, 255, 0.08);
+  --bl-text: #ecebf3;
+  --bl-muted: rgba(236, 235, 243, 0.55);
+  --bl-accent: #f5576c;
+  --bl-accent-2: #f093fb;
+
+  min-height: 100vh;
+  color: var(--bl-text);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 87, 108, 0.28), transparent 70%),
+    var(--bl-bg);
+  background-attachment: fixed;
+}
+
+/* ---------- 导航栏 ---------- */
+body.borderland-page > .navbar {
+  background: rgba(15, 13, 22, 0.75) !important;
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bl-border);
+}
+
+body.borderland-page .user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+body.borderland-page .user-chip:has(strong:empty) {
+  display: none;
+}
+
+/* ---------- 页头 ---------- */
+.borderland-header {
+  padding: 3rem 0 2rem;
+  text-align: center;
+}
+
+.borderland-header .container {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.borderland-eyebrow {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid rgba(245, 87, 108, 0.5);
+  border-radius: 999px;
+  color: #ff9aa8;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+}
+
+.borderland-title {
+  margin: 0 0 0.25rem;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em; /* 抵消字距带来的右偏 */
+  background: linear-gradient(135deg, #fff 0%, #ffc2cc 60%, var(--bl-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 40px rgba(245, 87, 108, 0.25);
+}
+
+.borderland-subtitle {
+  margin-bottom: 1rem;
+  color: var(--bl-muted);
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+}
+
+.borderland-header .rules-btn {
+  color: var(--bl-text);
+  border: 1px solid var(--bl-border);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+}
+
+.borderland-header .rules-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* ---------- 签证卡片 ---------- */
+body.borderland-page .visa-card {
+  height: 100%;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 2rem;
+  background: linear-gradient(135deg, var(--bl-accent-2) 0%, var(--bl-accent) 100%);
+  box-shadow: 0 20px 50px rgba(245, 87, 108, 0.25);
+}
+
+body.borderland-page .visa-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 15% 0%, rgba(255, 255, 255, 0.3), transparent 50%);
+  pointer-events: none;
+}
+
+body.borderland-page .visa-card > * {
+  position: relative;
+}
+
+/* 每个数据（天数 / 卡组数量 / 不同卡牌）做成半透明小卡片，DOM 结构不变 */
+body.borderland-page .visa-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+/* 背景画在伪元素上并按栅格间距内缩，块与块之间留出空隙 */
+body.borderland-page .visa-stats > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--bs-gutter-x) * 0.5);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+body.borderland-page .visa-stats > div > * {
+  position: relative;
+}
+
+body.borderland-page .visa-stats > div > .visa-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  opacity: 0.9;
+}
+
+body.borderland-page .visa-stats .days-remaining {
+  font-size: 2.75rem;
+  line-height: 1.15;
+}
+
+body.borderland-page .visa-stats .days-remaining small {
+  opacity: 0.85;
+}
+
+body.borderland-page #visa-expiry-date {
+  color: rgba(255, 255, 255, 0.8) !important;
+  margin-top: 0.15rem !important;
+  text-shadow: none;
+}
+
+body.borderland-page .visa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+body.borderland-page .visa-actions .btn {
+  border-radius: 12px;
+  font-weight: 600;
+  min-width: 140px;
+}
+
+body.borderland-page .visa-actions .btn-danger {
+  background: #2a1020;
+  border-color: #2a1020;
+}
+
+body.borderland-page .visa-actions .btn-danger:hover {
+  background: #3b1530;
+  border-color: #3b1530;
+}
+
+body.borderland-page .visa-actions .btn-outline-light {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+body.borderland-page #no-visa-state h3 {
+  font-weight: 700;
+}
+
+body.borderland-page #apply-visa-btn {
+  border-radius: 12px;
+  font-weight: 600;
+  padding-left: 2rem;
+  padding-right: 2rem;
+  color: var(--bl-accent);
+}
+
+body.borderland-page .punishment-warning {
+  background: rgba(20, 8, 16, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+body.borderland-page .achievement-badge {
+  background: linear-gradient(135deg, #ffe58a, #ffc93c);
+  box-shadow: 0 6px 18px rgba(255, 201, 60, 0.35);
+}
+
+/* ---------- 战斗记录（侧栏） ---------- */
+body.borderland-page .battle-log {
+  height: 100%;
+  min-height: 300px;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border);
+  color: var(--bl-text);
+}
+
+body.borderland-page .battle-log-header {
+  display: flex;
+  align-items: center;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--bl-surface-2);
+  border-bottom: 1px solid var(--bl-border);
+  text-align: left;
+}
+
+body.borderland-page .live-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #3ddc84;
+  box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6);
+  animation: bl-live 2s infinite;
+}
+
+@keyframes bl-live {
+  0% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(61, 220, 132, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); }
+}
+
+body.borderland-page .battle-log-content {
+  flex: 1 1 auto;
+  max-height: none;
+  padding: 0.6rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+body.borderland-page .battle-log-item {
+  padding: 0.5rem 0.65rem;
+  margin-bottom: 0.35rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+body.borderland-page .battle-log-time {
+  color: var(--bl-muted);
+}
+
+/* ---------- 卡组视图 ---------- */
+body.borderland-page #deck-view {
+  padding: 1.5rem;
+  border-radius: 20px;
+  background: var(--bl-surface);
+  border: 1px solid var(--bl-border);
+}
+
+body.borderland-page #deck-view h3 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+body.borderland-page #deck-view .badge {
+  font-weight: 500;
+  padding: 0.5em 0.8em;
+}
+
+body.borderland-page .deck-warning {
+  background: rgba(255, 193, 7, 0.1);
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  color: #ffd76a;
+}
+
+/* 自适应列数，避免 5 列固定宽度时卡牌溢出 */
+body.borderland-page .card-deck-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+body.borderland-page .borderland-card .card {
+  margin: 10px;
+}
+
+/* ---------- 弹窗（保持浅色，便于阅读） ---------- */
+body.borderland-page .modal-content {
+  color: #212529;
+  border: none;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* ---------- 小屏 ---------- */
+@media (max-width: 991.98px) {
+  body.borderland-page .battle-log {
+    min-height: 0;
+    max-height: 320px;
+  }
+}
+
+@media (max-width: 576px) {
+  .borderland-header {
+    padding: 2rem 0 1.25rem;
+  }
+
+  body.borderland-page .visa-card {
+    padding: 1.25rem;
+  }
+
+  body.borderland-page .visa-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  body.borderland-page .visa-stats {
+    --bs-gutter-x: 0.5rem;
+  }
+
+  body.borderland-page .visa-stats > div {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  body.borderland-page .visa-stats .days-remaining {
+    font-size: 2rem;
+  }
+
+  body.borderland-page .visa-stats .visa-status {
+    font-size: 0.75rem;
+  }
+
+  body.borderland-page #visa-expiry-date {
+    font-size: 0.65rem !important;
+  }
+
+  body.borderland-page #deck-view {
+    padding: 1rem;
+  }
+}
