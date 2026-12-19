@@ -81,28 +81,29 @@ public class ShadowShaman extends FollowCard {
         public String job = "dota";
         private List<String> race = Lists.ofStr("灵魂绑定");
         public String mark = """
-        到下回合开始前，将1个敌方随从变成小动物
+        将1个敌方随从变成1/1的绵羊；
+        如果绵羊存活，你的下回合开始时变回原随从（被击杀则原随从一起消失）
         """;
         public String subMark = "";
 
-        public FollowCard target = null;
-        public Sheep sheep = null;
-
         public void init() {
             setPlay(new Play(()->enemyPlayer().getAreaFollowsAsGameObj(),true,obj->{
-                if(obj instanceof FollowCard followCard){
-                    Sheep sheep = createEnemyCard(Sheep.class);
-                    sheep.setHp(followCard.getHp());
-                    sheep.setMaxHp(followCard.getMaxHp());
-                    target = followCard;
-                    this.sheep = sheep;
-                    getInfo().transform(followCard,sheep);
+                if(!(obj instanceof FollowCard original)) return;
+                Sheep sheep = createEnemyCard(Sheep.class);
+                getInfo().transform(original, sheep);
+                if(!sheep.atArea()) return;   // 被魔法免疫/魔法护盾挡下，没变成羊
 
-                    Leader leader = ownerLeader();
-                    leader.addEffect(new Effect(this,leader,EffectTiming.BeginTurn,3,()->{
-                        getInfo().transform(this.sheep,target);
-                    }), false);
-                }
+                // 只触发一次：我方下回合开始时，绵羊还活着就变回原随从
+                Leader leader = ownerLeader();
+                Effect[] revert = new Effect[1];
+                revert[0] = new Effect(this, leader, EffectTiming.BeginTurn, () -> {
+                    leader.getEffects().remove(revert[0]);
+                    if(sheep.atArea()){
+                        info.msg(sheep.getNameWithOwner() + "的妖术结束，变回了" + original.getName());
+                        getInfo().transform(sheep, original);
+                    }
+                });
+                leader.addEffect(revert[0], false);
             }));
         }
         @Getter
@@ -112,12 +113,18 @@ public class ShadowShaman extends FollowCard {
             private CardRarity rarity = CardRarity.BRONZE;
             private String name = "绵羊";
             private Integer cost = 1;
+            private int atk = 1;
+            private int hp = 1;
             private String job = "dota";
             private List<String> race = Lists.ofStr("动物");
             private String mark = """
             看起来人畜无害的样子
             """;
             private String subMark = "";
+
+            public void init() {
+                setMaxHp(getHp());
+            }
         }
     }
     @Getter

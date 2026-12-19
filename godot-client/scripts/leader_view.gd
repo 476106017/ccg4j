@@ -5,6 +5,7 @@ extends Control
 signal portrait_input(event: InputEvent)
 signal portrait_hover(on: bool)
 signal skill_pressed
+signal skill_drag(started: bool, global_pos: Vector2)   ## 从技能按钮拖出去：开始 / 松手（松手位置）
 signal effects_hover(on: bool, statuses: Array)   ## 鼠标移到“状态与效果”上：显示来源卡牌
 
 var is_enemy := false
@@ -19,6 +20,8 @@ var _hp: Panel
 var _name: Label
 var _leader_name: Label
 var _skill: Button
+var _skill_press := Vector2.ZERO
+var _skill_dragging := false
 var _portrait_icon: TextureRect   ## 头像中间的主战者图标（game-icons）
 var _skill_cost: Label
 var _pp_label: Label
@@ -106,6 +109,22 @@ func _build() -> void:
 	_skill.add_theme_constant_override("h_separation", 0)
 	_skill.clip_text = true
 	_skill.pressed.connect(func(): skill_pressed.emit())
+	# 拖动技能：按下后移出按钮就算拖动，松手时把位置告诉战场（落在目标上直接指向）
+	_skill.button_down.connect(func():
+		_skill_press = get_global_mouse_position()
+		_skill_dragging = false)
+	_skill.gui_input.connect(func(e):
+		if e is InputEventMouseMotion and _skill.button_pressed and not _skill_dragging \
+				and get_global_mouse_position().distance_to(_skill_press) > 24 and not _skill.disabled:
+			_skill_dragging = true
+			skill_drag.emit(true, get_global_mouse_position()))
+	_skill.button_up.connect(func():
+		if _skill_dragging:
+			_skill_dragging = false
+			if not _skill.get_global_rect().has_point(get_global_mouse_position()):
+				skill_drag.emit(false, get_global_mouse_position())
+			else:
+				skill_drag.emit(false, Vector2.INF))
 	add_child(_skill)
 	_skill_cost = UI.label("", 15, Color.WHITE, true)
 	_skill_cost.position = Vector2(124, 6)

@@ -7,6 +7,8 @@ import org.example.card.FollowCard;
 import org.example.card.anime.deathnote.equipment.DeathNote;
 import org.example.card.ccg.druid.spell.MiracleGrowth;
 import org.example.card.ccg.fairy.spell.ForestGenesis;
+import org.example.card.dota.follow.ShadowShaman;
+import org.example.constant.EffectTiming;
 import org.example.card.ccg.neutral.ThePlayer;
 import org.example.card.ccg.shaman.follow.Shiva;
 import org.example.system.GsonConfig;
@@ -104,5 +106,53 @@ class CardBugRegressionTest {
         assertDoesNotThrow(info::startEffect, "对手场上没有随从时永恒之花离场效果不应越界");
         assertFalse(seedling.atArea(), "场上的植物应当被摧毁");
         assertTrue(me.getHand().size() > hand, "每摧毁1张植物抽1张牌");
+    }
+
+    /** 妖术：目标变成 1/1 绵羊；绵羊活到施法者下回合开始就变回原随从 */
+    @Test
+    void voodooSheepRevertsIfAlive() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        PlayerInfo enemy = info.getPlayerInfos()[1];
+        FollowCard big = enemy.getLeader().createCard(Shiva.class);
+        enemy.summon(big);
+        Card voodoo = me.getLeader().createCard(ShadowShaman.Voodoo.class);
+        voodoo.getPlay().effect().accept(0, List.of(big));
+        FollowCard sheep = enemy.getAreaFollowsAsFollow().get(0);
+        assertEquals("绵羊", sheep.getName());
+        assertEquals(1, sheep.getAtk());
+        assertEquals(1, sheep.getHp(), "绵羊应当是 1/1，不继承原随从的生命值");
+        me.getLeader().useEffects(EffectTiming.BeginTurn);
+        info.startEffect();
+        assertTrue(big.atArea(), "绵羊存活：回合开始时变回原随从");
+        assertFalse(sheep.atArea());
+        // 只触发一次
+        assertTrue(me.getLeader().getEffects().stream().noneMatch(e -> e.getParent() == voodoo));
+    }
+
+    @Test
+    void voodooSheepKilledDoesNotRevert() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        PlayerInfo enemy = info.getPlayerInfos()[1];
+        FollowCard big = enemy.getLeader().createCard(Shiva.class);
+        enemy.summon(big);
+        Card voodoo = me.getLeader().createCard(ShadowShaman.Voodoo.class);
+        voodoo.getPlay().effect().accept(0, List.of(big));
+        FollowCard sheep = enemy.getAreaFollowsAsFollow().get(0);
+        new Damage(me.getLeader(), sheep, 1).apply();
+        assertFalse(sheep.atArea(), "1 点伤害就能击杀绵羊");
+        me.getLeader().useEffects(EffectTiming.BeginTurn);
+        info.startEffect();
+        assertFalse(big.atArea(), "绵羊被击杀后原随从不应回来");
+        assertTrue(enemy.getAreaFollowsAsFollow().isEmpty());
+    }
+
+    @Test
+    void transformMissingCardDoesNotThrow() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        FollowCard ghost = me.getLeader().createCard(Shiva.class);   // 不在任何区域
+        assertDoesNotThrow(() -> info.transform(ghost, me.getLeader().createCard(Shiva.class)));
     }
 }

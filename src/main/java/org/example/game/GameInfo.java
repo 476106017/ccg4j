@@ -678,6 +678,11 @@ public class GameInfo implements Serializable {
 
         }else {
             List<Card> where = fromCard.where();
+            if (where == null) {
+                // 目标已经不在任何区域（例如选定后被破坏/除外），变身落空；原来这里会空指针
+                msg(fromCard.getNameWithOwner() + "已经不在了，变身落空");
+                return;
+            }
             int index = where.indexOf(fromCard);
             where.remove(index);
             where.add(index,toCard);

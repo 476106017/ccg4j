@@ -52,6 +52,19 @@ var _selected_hand: CardView = null
 var _pending_play: CardView = null
 var _hover_hand: CardView = null
 var _arrow_from := Vector2.ZERO
+# 框选群攻：在空白处拖出选框选中多张可攻击的随从，再点一个目标，依次攻击
+var _box_start := Vector2.ZERO
+var _boxing := false
+var _box_rect: Panel
+var _group: Array = []            ## 选中的攻击者 card_id
+var _group_queue: Array = []      ## 待攻击的 card_id
+var _group_target := 0            ## 目标随从 card_id；-1 表示对方主战者
+var _group_waiting := false
+# 拖出去直接指向：记下手牌/技能松手的位置，服务端要目标时如果这里正好是可选目标就直接选它
+var _drop_pos := Vector2.INF
+var _drop_ms := 0
+var _skill_dragging := false
+var auto_drop_picks := 0          ## 统计：拖到目标上直接指向的次数（自动测试用）
 
 # 界面节点
 var bg: ColorRect
@@ -162,6 +175,7 @@ func _build() -> void:
 	enemy_leader.portrait_input.connect(_on_leader_input.bind(true))
 	my_leader.portrait_input.connect(_on_leader_input.bind(false))
 	my_leader.skill_pressed.connect(_on_skill_pressed)
+	my_leader.skill_drag.connect(_on_skill_drag)
 	enemy_leader.effects_hover.connect(_on_leader_effects_hover.bind(true))
 	my_leader.effects_hover.connect(_on_leader_effects_hover.bind(false))
 
@@ -654,6 +668,8 @@ func _apply_board(new_board: Dictionary) -> void:
 	_leftover_moves()
 	_leader_hp_fx(old, new_board)
 	_update_highlights()
+	_group_after_board()
+	_drop_pos = Vector2.INF   # 已经结算完了，松手位置作废
 
 
 ## 牌库为 0：右下角牌库卡背换成“超抽效果”卡，写明再抽牌会发生什么（主战者的 overDrawMark，如疲劳伤害）
@@ -1557,7 +1573,7 @@ func _update_highlights() -> void:
 			any_action = true
 	for v in my_area_views.values():
 		if mode != Mode.IDLE:
-			if v == attacker_view:
+			if v == attacker_view or _group.has(v.card_id):
 				v.set_highlight("selected")
 			else:
 				v.set_highlight("target" if target_ids.has(v.card_id) else "")
@@ -1834,6 +1850,7 @@ func _on_card_input(event: InputEvent, v: CardView) -> void:
 			_press_view = null
 			if was_drag:
 				if get_local_mouse_position().y < _h() - HAND_CARD.y - 20:
+					_remember_drop(get_global_mouse_position())
 					play_hand(v)
 				else:
 					_layout_hand(true)
@@ -1849,9 +1866,16 @@ func _on_card_input(event: InputEvent, v: CardView) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	# 点空白处：取消选择 / 退出选目标
+	# 点空白处：取消选择 / 退出选目标；在空白处按住拖动：框选多个随从一起攻击
+	if event is InputEventMouseMotion and _boxing:
+		_box_update(get_local_mouse_position())
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
+			_group_queue = []
+			_boxing = false
+			if _box_rect != null:
+				_box_rect.visible = false
 			_cancel_mode()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if mode == Mode.ATTACK:
@@ -1861,7 +1885,12 @@ func _gui_input(event: InputEvent) -> void:
 				hint.text = ""
 				_update_highlights()
 				_layout_hand(true)
+			if mode == Mode.IDLE and my_turn and not game_over and _group_queue.is_empty():
+				_box_begin(get_local_mouse_position())
 	elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if _boxing:
+			_box_end(get_local_mouse_position())
+			return
 		if mode == Mode.ATTACK and attacker_view != null:
 			var t := _attack_target_under_mouse()
 			if t != null:
@@ -1871,6 +1900,7 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
+			_group_queue = []
 			_cancel_mode()
 		elif event.keycode == KEY_SPACE and visible:
 			_on_end_pressed()
@@ -1927,11 +1957,9 @@ func _restore_pending() -> void:
 		_pending_play = null
 
 
-func _begin_attack(v: CardView) -> void:
-	mode = Mode.ATTACK
-	attacker_view = v
-	target_ids = []
-	# 守护规则（与服务端 GameHandler 一致）：对方场上有守护时只能攻击守护随从，攻击者有“无视守护”除外
+## 某个随从当前能攻击的目标（守护规则与服务端 GameHandler 一致：对方有守护时只能打守护，“无视守护”除外）
+func _attack_targets(v: CardView) -> Array:
+	var out := []
 	var guards := []
 	for e in enemy_area_views.values():
 		if _has_kw(e.data, "守护"):
@@ -1939,9 +1967,17 @@ func _begin_attack(v: CardView) -> void:
 	var must_guard := not guards.is_empty() and not _has_kw(v.data, "无视守护")
 	for e in enemy_area_views.values():
 		if str(e.data.get("TYPE", "")) == "FOLLOW" and (not must_guard or guards.has(e.card_id)):
-			target_ids.append(e.card_id)
+			out.append(e.card_id)
 	if v.data.get("canAttack") == true and not must_guard:
-		target_ids.append(enemy_leader.leader_id)
+		out.append(enemy_leader.leader_id)
+	return out
+
+
+func _begin_attack(v: CardView) -> void:
+	mode = Mode.ATTACK
+	attacker_view = v
+	_group = []
+	target_ids = _attack_targets(v)
 	_arrow_from = v.position + v.size / 2.0
 	_show_arrow()
 	hint.text = "选择攻击目标（右键取消）"
@@ -1975,7 +2011,144 @@ func _attack_target_under_mouse() -> Control:
 	return null
 
 
+# region 框选群攻
+func _can_attack(v: CardView) -> bool:
+	return v.data.get("canAttack") == true or v.data.get("canDash") == true
+
+
+func _box_begin(pos: Vector2) -> void:
+	_box_start = pos
+	_boxing = true
+
+
+func _box_update(pos: Vector2) -> void:
+	if not _boxing:
+		return
+	var r := Rect2(_box_start, Vector2.ZERO).expand(pos)
+	if r.size.length() < 10.0:
+		return
+	if _box_rect == null:
+		_box_rect = Panel.new()
+		_box_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_box_rect.add_theme_stylebox_override("panel", UI.box(Color(0.45, 0.85, 1.0, 0.12), 4, Color(0.55, 0.9, 1.0, 0.9), 2))
+		_box_rect.z_index = 90
+		layer_fx.add_child(_box_rect)
+	_box_rect.visible = true
+	_box_rect.position = r.position
+	_box_rect.size = r.size
+	# 预览：框住的可攻击随从先亮起来
+	for v in my_area_views.values():
+		if _can_attack(v):
+			v.set_highlight("selected" if r.intersects(Rect2(v.position, v.size)) else "attack")
+
+
+func _box_end(pos: Vector2) -> void:
+	if not _boxing:
+		return
+	_boxing = false
+	var r := Rect2(_box_start, Vector2.ZERO).expand(pos)
+	if _box_rect != null:
+		_box_rect.visible = false
+	if r.size.length() < 10.0:
+		return
+	var picked: Array = []
+	for id in _ids(board.get("me", {}).get("area", [])):   # 按场上从左到右的顺序
+		var v: CardView = my_area_views.get(id)
+		if v != null and _can_attack(v) and r.intersects(Rect2(v.position, v.size)):
+			picked.append(v)
+	if picked.is_empty():
+		_update_highlights()
+	elif picked.size() == 1:
+		_begin_attack(picked[0])
+	else:
+		_begin_group_attack(picked)
+
+
+## 多个攻击者：目标取它们共同能打的（有的只有突进不能打脸，就只能选随从）
+func _begin_group_attack(views: Array) -> void:
+	mode = Mode.ATTACK
+	attacker_view = views[0]
+	_group = []
+	var common: Array = _attack_targets(views[0])
+	var c := Vector2.ZERO
+	for v in views:
+		_group.append(v.card_id)
+		c += v.position + v.size / 2.0
+		var mine := _attack_targets(v)
+		common = common.filter(func(id): return mine.has(id))
+	target_ids = common
+	_arrow_from = c / views.size()
+	_show_arrow()
+	hint.text = "已选 %d 个随从，选择共同的攻击目标（右键取消）" % views.size()
+	if target_ids.is_empty():
+		hint.text = "选中的随从没有共同可攻击的目标"
+	if has_pacifist():
+		hint.text = "注意：反战之战生效中，攻击会直接判负！"
+	_set_end_button()
+	_update_highlights()
+
+
+## 选定目标后开始依次攻击；每次攻击后等服务端刷新棋盘再打下一个
+func _start_group_attack(t: Control) -> void:
+	var tid := -1 if t == enemy_leader else (t as CardView).card_id
+	if not target_ids.has(enemy_leader.leader_id if tid == -1 else tid):
+		_toast("选中的随从不能一起攻击这个目标")
+		return
+	_group_target = tid
+	_group_queue = _group.duplicate()
+	_group = []
+	_group_next()
+
+
+func _group_next() -> void:
+	_group_waiting = false
+	if game_over or not my_turn:
+		_group_queue = []   # 对局结束或回合已经过去，剩下的不再攻击
+		return
+	while not _group_queue.is_empty():
+		var id: int = _group_queue.pop_front()
+		var v: CardView = my_area_views.get(id)
+		if v == null or not is_instance_valid(v) or not _can_attack(v):
+			continue   # 已经阵亡或不能再攻击
+		var target: Control = enemy_leader
+		if _group_target != -1:
+			target = enemy_area_views.get(_group_target)
+			if target == null or not is_instance_valid(target):
+				_toast("目标已被消灭，停止群攻")
+				_group_queue = []
+				return
+		var ts := _attack_targets(v)
+		if not ts.has(enemy_leader.leader_id if _group_target == -1 else _group_target):
+			continue
+		attacker_view = v
+		target_ids = ts
+		mode = Mode.ATTACK
+		_group_waiting = true
+		_try_attack_target(target)
+		# 兜底：服务端没回应时 2.5 秒后继续下一个
+		var q_len := _group_queue.size()
+		get_tree().create_timer(2.5).timeout.connect(func():
+			if _group_waiting and _group_queue.size() == q_len:
+				_group_next())
+		return
+
+
+## 棋盘刷新后（_apply_board 末尾调用）：如果在群攻中，稍等动画再打下一个
+func _group_after_board() -> void:
+	if _group_waiting:
+		_group_waiting = false
+		get_tree().create_timer(0.45).timeout.connect(func():
+			if not game_over and my_turn:
+				_group_next()
+			else:
+				_group_queue = [])
+# endregion
+
+
 func _try_attack_target(t: Control) -> void:
+	if _group.size() > 1:
+		_start_group_attack(t)
+		return
 	if attacker_view == null or not is_instance_valid(attacker_view):
 		_cancel_mode()
 		return
@@ -2002,7 +2175,9 @@ func _try_attack_target(t: Control) -> void:
 	var cmd := "attack::%d %d" % [a_idx + 1, t_idx]
 	_cancel_mode()
 	_actions_this_turn += 1
-	_lunge(a, target_pos, func(): Net.send(cmd))
+	_lunge(a, target_pos, func():
+		if not game_over:
+			Net.send(cmd))
 
 
 ## 冲撞动画：后摆 → 冲向目标 → 撞击（回调发送指令）→ 回位
@@ -2041,6 +2216,55 @@ func _enter_target_mode(pref: String, lists: Variant, m: Mode) -> void:
 		_arrow_from = Vector2(_board_cx(), _h() * 0.8)
 	_show_arrow()
 	_set_end_button()
+	_auto_drop_target()
+
+
+func _remember_drop(global_pos: Vector2) -> void:
+	_drop_pos = global_pos
+	_drop_ms = Time.get_ticks_msec()
+
+
+## 松手的位置正好在可选目标上：直接以它为目标（只处理第一个目标，后面的步骤照常点选）
+func _auto_drop_target() -> void:
+	var pos := _drop_pos
+	_drop_pos = Vector2.INF
+	if pos == Vector2.INF or Time.get_ticks_msec() - _drop_ms > 3000 or target_ids.is_empty():
+		return
+	var id := _target_at(pos)
+	if id != 0:
+		auto_drop_picks += 1
+		_pick_target(id)
+
+
+func _target_at(global_pos: Vector2) -> int:
+	for views in [enemy_area_views, my_area_views]:
+		for v in views.values():
+			if is_instance_valid(v) and target_ids.has(v.card_id) and v.get_global_rect().has_point(global_pos):
+				return v.card_id
+	for lv in [enemy_leader, my_leader]:
+		if target_ids.has(lv.leader_id) and lv.portrait.get_global_rect().grow(6).has_point(global_pos):
+			return lv.leader_id
+	return 0
+
+
+func _on_skill_drag(started: bool, global_pos: Vector2) -> void:
+	if started:
+		if not my_turn or game_over or mode != Mode.IDLE:
+			return
+		_skill_dragging = true
+		_arrow_from = my_leader.portrait_center()
+		_show_arrow()
+		hint.text = "拖到目标上松手使用技能"
+		return
+	if not _skill_dragging:
+		return
+	_skill_dragging = false
+	_hide_arrow()
+	hint.text = ""
+	if global_pos == Vector2.INF:
+		return   # 拖回按钮上松手：取消
+	_remember_drop(global_pos)
+	_on_skill_pressed()
 
 
 func _load_target_step() -> void:
@@ -2079,6 +2303,7 @@ func _pick_target(id: int) -> void:
 func _cancel_mode(keep_pending := false) -> void:
 	mode = Mode.IDLE
 	attacker_view = null
+	_group = []
 	target_ids = []
 	target_lists = []
 	target_picks = []

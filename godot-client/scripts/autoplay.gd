@@ -23,6 +23,7 @@ var _started_at := 0.0
 var _warns := 0
 var _plays := 0
 var _attacks := 0
+var _group_attacks := 0
 var _result_handled := false
 var _tour_done := false
 var _starting := false
@@ -244,8 +245,8 @@ func _step_battle() -> void:
 			return
 		_result_handled = true
 		games_done += 1
-		_log("对局结束：%s（已完成 %d/%d，出牌 %d 次，攻击 %d 次，警告 %d 条）" % [
-			battle.result_title.text, games_done, games_target, _plays, _attacks, _warns])
+		_log("对局结束：%s（已完成 %d/%d，出牌 %d 次，攻击 %d 次，群攻 %d 次，拖拽直接指向 %d 次，警告 %d 条）" % [
+			battle.result_title.text, games_done, games_target, _plays, _attacks, _group_attacks, battle.auto_drop_picks, _warns])
 		await get_tree().create_timer(1.2).timeout
 		await _shot("09_result_%d" % games_done)
 		if games_done >= games_target:
@@ -315,9 +316,43 @@ func _step_battle() -> void:
 			_tried[key] = true
 			_log("出牌 %s（%d费）" % [v.data.get("name", "?"), cost])
 			_plays += 1
+			# 一半的出牌模拟“拖到某个目标上松手”，测试直接指向
+			if randf() < 0.5:
+				var cands: Array = battle.enemy_area_views.values() + [battle.enemy_leader.portrait]
+				var c: Control = cands[randi() % cands.size()]
+				battle._remember_drop(c.get_global_rect().get_center())
 			battle.play_hand(v)
 			_busy_until = _now() + 1.3
 			return
+	# 2a. 框选群攻：有 2 个以上能攻击的随从时，大多数时候用框选一起打同一个目标（测试群攻流程）
+	if not battle._group_queue.is_empty() or battle._group_waiting:
+		return   # 群攻还在依次进行
+	var ready_views: Array = []
+	if not battle.has_pacifist():
+		for v in battle.my_area_views.values():
+			if not _tried.has("a%d" % v.card_id) and battle._can_attack(v):
+				ready_views.append(v)
+	if ready_views.size() >= 2 and randf() < 0.7:
+		var r := Rect2(ready_views[0].position, ready_views[0].size)
+		for v in ready_views:
+			r = r.merge(Rect2(v.position, v.size))
+			_tried["a%d" % v.card_id] = true
+		battle._box_begin(r.position - Vector2(6, 6))
+		battle._box_update(r.end + Vector2(6, 6))
+		battle._box_end(r.end + Vector2(6, 6))
+		if battle.target_ids.is_empty():
+			battle._cancel_mode()
+			return
+		var gt: Control = battle.enemy_leader
+		var gid: int = battle.target_ids[randi() % battle.target_ids.size()]
+		if gid != battle.enemy_leader.leader_id:
+			gt = battle.enemy_area_views.get(gid)
+		_log("群攻 %d 个随从 -> %s" % [battle._group.size(), (gt as CardView).data.get("name", "?") if gt is CardView else "主战者"])
+		_attacks += battle._group.size()
+		_group_attacks += 1
+		battle._try_attack_target(gt)
+		_busy_until = _now() + 1.0
+		return
 	# 2. 攻击（反战之战生效时不攻击，否则直接判负）
 	for v in ([] if battle.has_pacifist() else battle.my_area_views.values()):
 		var key2 := "a%d" % v.card_id
