@@ -73,9 +73,36 @@ public class UserCollectionController {
             .build();
     }
 
+    /**
+     * 每个用户一把锁：开包/分解都是“读数量 → 计算 → 写回”，同一用户并发请求（连点、脚本）
+     * 原来会出现一张券开多包、同一批卡被重复分解刷尘的问题。
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Object> USER_LOCKS =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Object lockOf(Long userId) {
+        return USER_LOCKS.computeIfAbsent(userId, k -> new Object());
+    }
+
+    /** 只更新奥术之尘一列（原子加），避免 updateById 用旧对象覆盖整行（如期间变化的积分、抽奖券） */
+    private void addDust(Long userId, int dust) {
+        userAccountService.lambdaUpdate()
+            .eq(UserAccount::getId, userId)
+            .setSql("arcane_dust = COALESCE(arcane_dust, 0) + " + dust)
+            .set(UserAccount::getUpdatedAt, java.time.OffsetDateTime.now())
+            .update();
+    }
+
     @PostMapping("/open-pack")
     public OpenPackResponse openPack(@Valid @RequestBody OpenPackRequest request, HttpSession session) {
         UserAccount user = requireUser(session);
+        synchronized (lockOf(user.getId())) {
+            return openPackLocked(request, user.getId());
+        }
+    }
+
+    private OpenPackResponse openPackLocked(OpenPackRequest request, Long userId) {
+        UserAccount user = userAccountService.getById(userId);
         if (user.getTickets() == null || user.getTickets() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "抽奖券不足");
         }
@@ -90,10 +117,18 @@ public class UserCollectionController {
         Map<String, Integer> updatedQuantities = new HashMap<>(currentQuantities);
         additionCounts.forEach((code, count) -> updatedQuantities.merge(code, count, Integer::sum));
 
+        // 原子扣券：只有 tickets > 0 时才扣，扣失败说明券已经被别的请求用掉了
+        boolean consumed = userAccountService.lambdaUpdate()
+            .eq(UserAccount::getId, user.getId())
+            .gt(UserAccount::getTickets, 0)
+            .setSql("tickets = tickets - 1")
+            .set(UserAccount::getUpdatedAt, java.time.OffsetDateTime.now())
+            .update();
+        if (!consumed) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "抽奖券不足");
+        }
         userCardCollectionService.addCards(user.getId(), additionCounts);
         user.setTickets(user.getTickets() - 1);
-        user.setUpdatedAt(java.time.OffsetDateTime.now());
-        userAccountService.updateById(user);
 
         List<CollectionCardResponse> cardResponses = draws.stream()
             .map(summary -> toCollectionCard(summary, updatedQuantities.getOrDefault(summary.getCode(), 0)))
@@ -107,7 +142,14 @@ public class UserCollectionController {
 
     @PostMapping("/disenchant")
     public Map<String, Object> disenchantCard(@RequestParam String cardCode, HttpSession session) {
-        UserAccount user = requireUser(session);
+        UserAccount sessionUser = requireUser(session);
+        synchronized (lockOf(sessionUser.getId())) {
+            return disenchantCardLocked(cardCode, sessionUser.getId());
+        }
+    }
+
+    private Map<String, Object> disenchantCardLocked(String cardCode, Long userId) {
+        UserAccount user = userAccountService.getById(userId);
         
         // 查找卡牌信息
         CardSummary card = cardCatalogService.getAllCards().stream()
@@ -137,8 +179,7 @@ public class UserCollectionController {
         // 更新用户奥术之尘
         int currentDust = user.getArcaneDust() == null ? 0 : user.getArcaneDust();
         user.setArcaneDust(currentDust + totalDust);
-        user.setUpdatedAt(java.time.OffsetDateTime.now());
-        userAccountService.updateById(user);
+        addDust(user.getId(), totalDust);
         
         Map<String, Object> result = new HashMap<>();
         result.put("disenchantCount", disenchantCount);
@@ -151,7 +192,14 @@ public class UserCollectionController {
     
     @PostMapping("/disenchant-all")
     public Map<String, Object> disenchantAllExcess(HttpSession session) {
-        UserAccount user = requireUser(session);
+        UserAccount sessionUser = requireUser(session);
+        synchronized (lockOf(sessionUser.getId())) {
+            return disenchantAllLocked(sessionUser.getId());
+        }
+    }
+
+    private Map<String, Object> disenchantAllLocked(Long userId) {
+        UserAccount user = userAccountService.getById(userId);
         
         // 获取所有卡牌数量
         Map<String, Integer> quantities = getUserCardQuantities(user.getId());
@@ -194,8 +242,7 @@ public class UserCollectionController {
         // 更新用户奥术之尘
         int currentDust = user.getArcaneDust() == null ? 0 : user.getArcaneDust();
         user.setArcaneDust(currentDust + totalDustGained);
-        user.setUpdatedAt(java.time.OffsetDateTime.now());
-        userAccountService.updateById(user);
+        addDust(user.getId(), totalDustGained);
         
         Map<String, Object> result = new HashMap<>();
         result.put("totalCardsDisenchanted", totalCardsDisenchanted);

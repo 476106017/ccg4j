@@ -359,10 +359,16 @@ public abstract class Card extends GameObj implements Serializable {
             if(getPlay().targetNum()>0 && targets.isEmpty()){
                 info.msg(getNameWithOwner() + "因为没有目标而无法发动效果！");
             }else {
-                if (this instanceof AreaCard && ownerPlayer().isCanFanfare()){
-                    info.msg(getNameWithOwner() + "发动战吼");
-                    getPlay().effect().accept(choice,targets);
-                }else
+                if (this instanceof AreaCard) {
+                    // 驻场卡的使用效果就是战吼；被封印战吼（如萨贝里安）时不发动。
+                    // 原来两个分支都会执行效果，封印战吼形同虚设
+                    if (ownerPlayer().isCanFanfare()) {
+                        info.msg(getNameWithOwner() + "发动战吼");
+                        getPlay().effect().accept(choice,targets);
+                    } else {
+                        info.msg(getNameWithOwner() + "的战吼被封印，无法发动！");
+                    }
+                } else
                     getPlay().effect().accept(choice,targets);
             }
         }

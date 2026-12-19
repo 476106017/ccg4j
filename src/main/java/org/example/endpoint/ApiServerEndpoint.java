@@ -46,68 +46,91 @@ public class ApiServerEndpoint {
     @Autowired MatchHandler matchHandler;
     @Autowired CardSearchHandler cardSearchHandler;
     @Autowired Gson gson;
+    @Autowired org.example.user.service.UserAccountService userAccountService;
+
+    /** 可用于随机卡组的卡牌类（扫描一次后缓存；原来每个连接都要做一次全包反射扫描，很慢） */
+    private static volatile List<Class<? extends Card>> randomDeckPool;
+
+    private static List<Class<? extends Card>> randomDeckPool() {
+        if (randomDeckPool == null) {
+            synchronized (ApiServerEndpoint.class) {
+                if (randomDeckPool == null) {
+                    Set<Class<? extends Card>> subTypesOf =
+                        new Reflections(new ConfigurationBuilder()
+                            .filterInputsBy(s -> !s.contains("morecard"))
+                            .forPackage("org.example.card"))
+                            .getSubTypesOf(Card.class);
+                    // 移除不符合的卡牌类型
+                    subTypesOf.removeIf(aClass ->{
+                        int modifiers = aClass.getModifiers();
+                        return Modifier.isAbstract(modifiers) || Modifier.isStatic(modifiers);
+                    });
+                    randomDeckPool = List.copyOf(subTypesOf);
+                }
+            }
+        }
+        return randomDeckPool;
+    }
 
     @OnOpen
     public void onOpen(Session session, EndpointConfig config) throws IOException {
         // handle open event
-        final String name = session.getPathParameters().get("name");
+        String name = session.getPathParameters().get("name");
         log.info("=== WebSocket连接开始 ===");
         log.info("Session ID: {}, Username: {}", session.getId(), name);
-        
+
+        // 先确定身份：已登录时以登录账号为准，不信任 URL 里的名字（否则谁都能冒充别人上线/占用别人的名字）
+        Long userId = null;
+        HttpSession httpSession = (HttpSession) config.getUserProperties().get(HttpSession.class.getName());
+        if (httpSession != null) {
+            try {
+                userId = (Long) httpSession.getAttribute(SessionConstants.SESSION_USER_ID);
+                String loginName = (String) httpSession.getAttribute(SessionConstants.SESSION_USERNAME);
+                if (userId != null && Strings.isNotBlank(loginName)) {
+                    name = loginName;
+                }
+            } catch (IllegalStateException e) {
+                log.warn("HttpSession已失效 - Username: {}", name);
+                userId = null;
+            }
+        }
+        if (userId == null && Strings.isNotBlank(name)
+            && userAccountService.findByUsername(name).isPresent()) {
+            // 未登录却使用已注册的用户名
+            log.warn("未登录连接尝试使用已注册用户名: {}", name);
+            Msg.send(session,"该用户名已注册，请先登录！");
+            session.close();
+            return;
+        }
+
         if(Strings.isBlank(name) || userNames.containsValue(name)){
-            log.warn("用户名无效或已被使用 - Name: {}, IsBlank: {}, AlreadyExists: {}", 
+            log.warn("用户名无效或已被使用 - Name: {}, IsBlank: {}, AlreadyExists: {}",
                 name, Strings.isBlank(name), userNames.containsValue(name));
-            Msg.send(session,"用户名无法使用！");
+            Msg.send(session,"用户名无法使用！（可能已在其他页面登录）");
             session.close();
             return;
         }
         session.getUserProperties().put("name",name);
         userNames.put(session,name);
-        log.info("用户名已注册 - Session: {}, Name: {}", session.getId(), name);
-
-        HttpSession httpSession = (HttpSession) config.getUserProperties().get(HttpSession.class.getName());
-        log.info("HttpSession检查 - IsNull: {}", httpSession == null);
-        
-        if (httpSession != null) {
-            Long userId = (Long) httpSession.getAttribute(SessionConstants.SESSION_USER_ID);
-            log.info("从HttpSession获取UserId - SessionId: {}, UserId: {}", httpSession.getId(), userId);
-            
-            if (userId != null) {
-                sessionUserIds.put(session, userId);
-                log.info("用户认证成功 - WebSocketSession: {}, UserId: {}, Username: {}", 
-                    session.getId(), userId, name);
-            } else {
-                log.warn("HttpSession中没有UserId - HttpSessionId: {}, Username: {}", 
-                    httpSession.getId(), name);
-            }
+        if (userId != null) {
+            sessionUserIds.put(session, userId);
+            log.info("用户认证成功 - WebSocketSession: {}, UserId: {}, Username: {}", session.getId(), userId, name);
         } else {
-            log.warn("无法获取HttpSession - Username: {}, 用户未登录或Session已过期", name);
+            log.info("游客连接 - WebSocketSession: {}, Username: {}", session.getId(), name);
         }
 
-        // region
+        // region 默认给一副随机 30 张的卡组（之后可用 usedeck/setdeck 换成自己的卡组）
         PlayerDeck playerDeck = new PlayerDeck();
         playerDeck.setLeaderClass(ThePlayer.class);
-
-        Set<Class<? extends Card>> subTypesOf =
-            new Reflections(new ConfigurationBuilder()
-                .filterInputsBy(s -> !s.contains("morecard"))
-                .forPackage("org.example.card"))
-                .getSubTypesOf(Card.class);
-        // 移除不符合的卡牌类型
-        subTypesOf.removeIf(aClass ->{
-            int modifiers = aClass.getModifiers();
-            return Modifier.isAbstract(modifiers) || Modifier.isStatic(modifiers);
-        });
-        // 随机取30张
-        List<Class<? extends Card>> classes = new ArrayList<>(subTypesOf.stream().toList());
+        List<Class<? extends Card>> classes = new ArrayList<>(randomDeckPool());
         Collections.shuffle(classes);
-        playerDeck.getActiveDeck().addAll(classes.subList(0,30));
+        playerDeck.getActiveDeck().addAll(classes.subList(0, Math.min(30, classes.size())));
         userDecks.put(session, playerDeck);
         // endregion
-Msg.send(session,name + "登录成功！");
+        Msg.send(session,name + "登录成功！");
         final int size = userNames.size();
         WebSocketConfig.broadcast("【全体】有玩家登陆了游戏！当前在线："+ size +"人");
-        
+
         log.info("=== WebSocket连接完成 ===");
         log.info("当前在线人数: {}, 已认证用户数: {}", userNames.size(), sessionUserIds.size());
     }
@@ -115,29 +138,41 @@ Msg.send(session,name + "登录成功！");
     @OnClose
     public void onClose(Session session) {
         // handle close event
-        String name = userNames.get(session);
-        userNames.remove(session);
-        sessionUserIds.remove(session);
-        final int size = userNames.size();
-        WebSocketConfig.broadcast("【全体】有玩家退出了游戏！当前在线："+ size +"人");
-        String room = userRoom.get(session);
-        if(room==null)return;
+        // 注意：userNames / sessionUserIds 要等对局结算完再移除（见 finally），
+        // 否则断线判负时查不到名字和 userId，弥留之国结算会漏掉
+        userDecks.remove(session);// 原来没移除，每个连接都会留下一副卡组（内存泄漏）
+        matchHandler.onDisconnect(session);// 从弥留之国 AI 等待池移除
+        try {
+            String room = userRoom.get(session);
+            if(room==null)return;
 
-        GameInfo info = roomGame.get(room);
-        if(info!=null){
-            PlayerInfo player = info.playerBySession(session);
-            PlayerInfo enemy = info.anotherPlayerBySession(session);
-            info.msg(player.getName() + "已断开连接！");
-            info.gameset(enemy);
-            return;
-        }
-        // 释放资源
-        roomGame.remove(room);
-        userRoom.remove(session);
-        if(session==waitUser || room.equals(waitRoom) ){
-            waitRoom = "";
-            waitUser = null;
-            WebSocketConfig.broadcast("【全体】匹配中的玩家已经退出了！");
+            GameInfo info = roomGame.get(room);
+            if(info!=null){
+                // 断线判负：在锁内结算，避免和对手/计时器的操作交错
+                synchronized (info) {
+                    if (!info.isGameset()) {
+                        PlayerInfo player = info.playerBySession(session);
+                        PlayerInfo enemy = info.anotherPlayerBySession(session);
+                        info.msg(player.getName() + "已断开连接！");
+                        try {
+                            info.setEndReason("disconnect");
+                            info.gameset(enemy);
+                        } catch (RuntimeException e) {
+                            if (!"Game Set".equals(e.getMessage())) log.error("断线结算异常", e);
+                        }
+                    }
+                }
+                userRoom.remove(session);
+                return;
+            }
+            // 释放资源
+            roomGame.remove(room);
+            userRoom.remove(session);
+            matchHandler.clearWaitingIfMatches(session, room);
+        } finally {
+            sessionUserIds.remove(session);
+            userNames.remove(session);
+            WebSocketConfig.broadcast("【全体】有玩家退出了游戏！当前在线："+ userNames.size() +"人");
         }
     }
 
@@ -197,20 +232,51 @@ Msg.send(session,name + "登录成功！");
                 case "setdeck" -> deckEditHandler.setdeck(session, param);
                 case "chat" -> chatHandler.chat(session, param);
 
-                case "swap" -> gameHandler.swap(session, param);
-                case "play" -> gameHandler.play(session, param);
-                case "attack" -> gameHandler.attack(session, param);
-                case "discover" -> gameHandler.discover(session, param);
-                case "skill" -> gameHandler.skill(session, param);
-
-                case "end" -> gameHandler.end(session, param);
-                case "test" -> gameHandler.test(session);
+                // 对局内指令统一走 handleGameCommand：串行化 + 统一的空对局检查
+                case "swap", "play", "attack", "discover", "skill", "end", "test" ->
+                    handleGameCommand(session, command, param);
                 default -> Msg.send(session,"不存在的指令！");
             }
         }catch (Exception e){
-            e.printStackTrace();
+            if (!"Game Set".equals(e.getMessage())) e.printStackTrace();
         }
 
+    }
+
+    /**
+     * 执行对局内指令。
+     * <p>
+     * 同一局游戏的状态（GameInfo）会被多个线程同时访问：两名玩家各自的 WebSocket 线程、
+     * 房间的回合超时计时器线程、AI 行动。这里对 GameInfo 加锁，保证同一时刻只有一个指令在改动对局，
+     * 避免“双方同时换牌导致游戏开始两次”“结束回合与超时同时触发导致跳过对手回合”等问题。
+     */
+    private void handleGameCommand(Session session, String command, String param) {
+        String room = userRoom.get(session);
+        GameInfo info = room == null ? null : roomGame.get(room);
+        if (info == null) {
+            Msg.warn(session, "当前不在对局中！");
+            return;
+        }
+        synchronized (info) {
+            if (info.isGameset()) return;
+            try {
+                switch (command) {
+                    case "swap" -> gameHandler.swap(session, param);
+                    case "play" -> gameHandler.play(session, param);
+                    case "attack" -> gameHandler.attack(session, param);
+                    case "discover" -> gameHandler.discover(session, param);
+                    case "skill" -> gameHandler.skill(session, param);
+                    case "end" -> gameHandler.end(session, param);
+                    case "test" -> gameHandler.test(session);
+                    default -> { }
+                }
+            } catch (RuntimeException e) {
+                // gameset() 通过抛出 "Game Set" 结束调用栈，属于正常流程
+                if (!"Game Set".equals(e.getMessage())) {
+                    log.error("处理对局指令异常: command={}, param={}", command, param, e);
+                }
+            }
+        }
     }
 
     @OnError

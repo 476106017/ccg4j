@@ -31,6 +31,9 @@ public class RatingServiceImpl implements RatingService {
     public int[] settleBattle(Long winnerId, Long loserId) {
         UserAccount winner = userAccountMapper.selectById(winnerId);
         UserAccount loser = userAccountMapper.selectById(loserId);
+        if (winner == null || loser == null) {
+            throw new IllegalArgumentException("对局双方账号不存在");
+        }
         
         int winnerRating = winner.getMatchRating() != null ? winner.getMatchRating() : 1000;
         int loserRating = loser.getMatchRating() != null ? loser.getMatchRating() : 1000;
@@ -54,14 +57,23 @@ public class RatingServiceImpl implements RatingService {
             transferPoints = Math.max(10, basePoints + (ratingDiff / 100) * 5);
         }
         
-        // 更新分数
-        winner.setMatchRating(winnerRating + transferPoints);
-        winner.setUpdatedAt(OffsetDateTime.now());
-        userAccountMapper.updateById(winner);
-        
-        loser.setMatchRating(Math.max(0, loserRating - transferPoints));
-        loser.setUpdatedAt(OffsetDateTime.now());
-        userAccountMapper.updateById(loser);
+        // 更新分数：只写积分和更新时间两列（MyBatis-Plus 默认跳过 null 字段）。
+        // 原来用查出来的整行对象 updateById，会把这期间别的请求改过的抽奖券/奥术之尘覆盖回旧值
+        int newWinnerRating = winnerRating + transferPoints;
+        int newLoserRating = Math.max(0, loserRating - transferPoints);
+        UserAccount winnerPatch = new UserAccount();
+        winnerPatch.setId(winnerId);
+        winnerPatch.setMatchRating(newWinnerRating);
+        winnerPatch.setUpdatedAt(OffsetDateTime.now());
+        userAccountMapper.updateById(winnerPatch);
+
+        UserAccount loserPatch = new UserAccount();
+        loserPatch.setId(loserId);
+        loserPatch.setMatchRating(newLoserRating);
+        loserPatch.setUpdatedAt(OffsetDateTime.now());
+        userAccountMapper.updateById(loserPatch);
+        winner.setMatchRating(newWinnerRating);
+        loser.setMatchRating(newLoserRating);
         
         log.info("常规匹配结算: 胜者 {} ({} -> {}), 败者 {} ({} -> {})", 
             winnerId, winnerRating, winner.getMatchRating(),

@@ -101,13 +101,28 @@ var showLeaderStatusModal = function(leaderStatuses, playerName) {
 }
 
 // 进入某个模式（选择/攻击）后用这个
+// 是否轮到我行动：由服务端的 yourTurn / enemyTurn 消息维护
+var isMyTurn = false;
+
+// 根据回合归属刷新“结束回合”按钮的文字和状态
+function setEndButtonByTurn(){
+    if(isMyTurn){
+        $(".end-button").html("结束<br/>回合");
+        $(".end-button").attr("data-state","mine");
+    }else{
+        $(".end-button").html("对方<br/>回合");
+        $(".end-button").attr("data-state","enemy");
+    }
+}
+
+// 还原棋盘（取消选目标状态）。
+// 原来这里总把按钮设成“结束回合”，在对方回合打出速攻牌选完目标后，按钮会错误地变成可点的“结束回合”
 var initBoard = function(){
     $('#enemy-info').removeClass("selected");
     $('#enemy-info').unbind();
     $('#my-info').removeClass("selected");
     $('#my-info').unbind();
-    $(".end-button").html("结束<br/>回合");
-    $(".end-button").attr("data-state","mine");
+    setEndButtonByTurn();
     drawBoard();
 }
 var clearBoard = function(){
@@ -456,9 +471,26 @@ var interval;		//定时器变量
 let alertQueue = [];
 let isShowingAlert = false;
 
+// 把服务端文本转成安全的 HTML（转义后再把换行变成 <br>）。
+// 消息里会带玩家名，游客名来自 URL，原来直接当 HTML 插入，存在 XSS
+function escapeHtml(text){
+    return String(text == null ? "" : text)
+        .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function textToHtml(text){
+    return escapeHtml(text).replace(/\n/g,"<br/>");
+}
+
 function  mnyAlert(type,msg,time=2000){
-    // 将消息加入队列
+    // 将消息加入队列。对局中消息很多，队列过长时丢弃最旧的普通消息（警告保留），
+    // 否则提示会越积越多、比实际局面慢好几分钟
     alertQueue.push({type, msg, time});
+    while(alertQueue.length > 6){
+        var idx = alertQueue.findIndex(a => a.type != '2');
+        if(idx < 0) break;
+        alertQueue.splice(idx,1);
+    }
     
     // 如果当前没有显示消息，开始处理队列
     if (!isShowingAlert) {
@@ -473,7 +505,11 @@ function processAlertQueue() {
     }
     
     isShowingAlert = true;
-    const {type, msg, time} = alertQueue.shift();
+    const item = alertQueue.shift();
+    const type = item.type;
+    const msg = textToHtml(item.msg);
+    // 后面还有排队的消息时缩短显示时间
+    const time = alertQueue.length > 1 ? Math.min(item.time, 800) : item.time;
     
     //判断页面中是否有#mny-width的dom元素，有的话将其去除
     if($('#mny-width').length > 0){
@@ -523,11 +559,22 @@ function swap(){
     websocket.send('swap::'+swapArr.join(' '));
 }
 
+// 点击右侧按钮：
+//  - 选目标中（data-state=select）：取消选择，还原棋盘
+//  - 对方回合（enemy）：什么也不做（原来也会发 end，服务端只能回“不是你的回合”）
+//  - 我的回合（mine）：发送 end 结束回合，并立刻把按钮置为对方回合，防止连点重复发送
 function endTurn(){
-    $(".end-button").html("对方<br/>回合");
-    $(".end-button").attr("data-state","enemy");
-    
-    setTimeout("websocket.send('end')",500);
+    var state = $(".end-button").attr("data-state");
+    if(state === "select"){
+        initBoard();
+        return;
+    }
+    if(state !== "mine" || !isMyTurn){
+        return;
+    }
+    isMyTurn = false;
+    setEndButtonByTurn();
+    setTimeout(function(){ websocket.send('end'); }, 300);
 }
 
 function showMsg(){
@@ -538,7 +585,9 @@ function showMsg(){
 var myDeck;
 function editDeck(){
     let newDeck = prompt("输入牌组构成（推荐编辑好后粘贴过来）：",myDeck);
-    setTimeout("websocket.send('setdeck::"+newDeck+"')",500);
+    if(newDeck === null) return;// 点了取消
+    // 用闭包而不是拼字符串给 setTimeout，卡组文本里有引号时原来会直接报错
+    setTimeout(function(){ websocket.send('setdeck::'+newDeck); },500);
 }
 
 // 从登录session获取真实用户名
@@ -643,11 +692,10 @@ if(hasBoardUi && pendingAutoMatchMode){
 
 function initWebSocket(userName) {
 if ($.trim(userName)) {
-    if(window.location.host.indexOf("8.216.80.59") < 0)
-        // 本地运行
-        websocket = new WebSocket("ws://localhost/api/"+userName);
-    else
-        websocket = new WebSocket("ws://8.216.80.59/api/"+userName);
+    // 连接到当前页面所在的主机（自动带端口、https 下用 wss）。
+    // 原来非指定 IP 时一律连 ws://localhost，换域名/端口部署或用 https 访问都会连不上
+    var wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+    websocket = new WebSocket(wsProtocol + window.location.host + "/api/" + encodeURIComponent(userName));
 
     $("username").html(userName);
     console.log("征集有趣的自定义卡牌、主战者、玩法、卡面。联系方式：（Bilibili）漆黑Ganker");
@@ -671,12 +719,12 @@ if ($.trim(userName)) {
             case "msg":
                 hideBorderlandWaitingOverlay();
                 mnyAlert(1,obj);
-                $('#msg-log-div').prepend(obj+'<br/>');
+                $('#msg-log-div').prepend(textToHtml(obj)+'<br/>');
                 break;
             case "warn":
                 hideBorderlandWaitingOverlay();
                 mnyAlert(2,obj);
-                $('#msg-log-div').prepend(obj+'<br/>');
+                $('#msg-log-div').prepend(textToHtml(obj)+'<br/>');
                 break;
             case "alert":
                 hideBorderlandWaitingOverlay();
@@ -851,13 +899,14 @@ if ($.trim(userName)) {
                 $('#swap-card').html("");
                 $('#senjou-modal').modal('show');
                 break;
+            // 回合切换：服务端在每个回合开始时，给当前玩家发 yourTurn，给对手发 enemyTurn
             case "enemyTurn":
-                $(".end-button").html("对方<br/>回合");
-                $(".end-button").attr("data-state","enemy");
+                isMyTurn = false;
+                setEndButtonByTurn();
                 break;
             case "yourTurn":
-                $(".end-button").html("结束<br/>回合");
-                $(".end-button").attr("data-state","mine");
+                isMyTurn = true;
+                setEndButtonByTurn();
                 break;
             case "battleInfo":
                 // 比较上一帧与当前帧，播放受击动画

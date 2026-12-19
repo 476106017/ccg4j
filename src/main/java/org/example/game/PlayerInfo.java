@@ -288,8 +288,10 @@ public class PlayerInfo implements Serializable {
         List<Card> enemyDeck = getEnemy().getDeck();
         int finalNum = Math.min(num, enemyDeck.size()) ;// 真正抽到的牌数
 
-        List<Card> cards = enemyDeck.subList(0, finalNum);
-        getEnemy().setDeck(enemyDeck.subList(finalNum,enemyDeck.size()));
+        // 复制成独立列表：之前用 subList 视图，牌堆后续一改动就会让视图失效（ConcurrentModificationException），
+        // 而且每次抽牌都会嵌套一层视图
+        List<Card> cards = new ArrayList<>(enemyDeck.subList(0, finalNum));
+        getEnemy().setDeck(new ArrayList<>(enemyDeck.subList(finalNum,enemyDeck.size())));
         cards.forEach(Card::changeOwner);
         addHand(cards);
         return cards;
@@ -309,8 +311,9 @@ public class PlayerInfo implements Serializable {
             getEnemy().getLeader().tempEffects(EffectTiming.WhenEnemyOverDraw,overDraw);
             finalNum = deck.size();
         }
-        List<Card> cards = deck.subList(0, finalNum);
-        deck = deck.subList(finalNum,deck.size());
+        // 复制成独立列表（原来是 subList 视图，牌堆再变动时抽到的牌列表会抛 ConcurrentModificationException）
+        List<Card> cards = new ArrayList<>(deck.subList(0, finalNum));
+        deck = new ArrayList<>(deck.subList(finalNum,deck.size()));
         addHand(cards);
 
         if(getStep()>-1){
@@ -411,10 +414,11 @@ public class PlayerInfo implements Serializable {
         int handTotal = handSize + cardsSize;
         List<Card> successCards;
         if(handTotal > handMax){
-            successCards = cards.subList(0,handMax-handSize);
-            info.msg(getName()+"的手牌放不下了，多出的"+(handTotal-handMax)+"张牌从游戏中除外！");
+            int room = Math.max(0, handMax - handSize);// 手牌已超上限时 room 为 0，避免 subList 负下标
+            successCards = new ArrayList<>(cards.subList(0, room));
+            info.msg(getName()+"的手牌放不下了，多出的"+(cards.size()-room)+"张牌从游戏中除外！");
 
-            List<Card> exileCards = cards.subList(handMax - handSize, cards.size());
+            List<Card> exileCards = new ArrayList<>(cards.subList(room, cards.size()));
             info.tempCardEffectBatch(exileCards,EffectTiming.Exile);
 
         }else{

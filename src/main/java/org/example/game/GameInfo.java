@@ -40,7 +40,8 @@ public class GameInfo implements Serializable {
     int turnPlayer;
     int moreTurn = 0;// 追加回合
     boolean gameset = false;
-    ScheduledFuture<?> rope;
+    ScheduledFuture<?> rope;// 当前回合的超时任务
+    transient int ropeToken = 0;// 回合令牌：每开始/结束一个回合都会变化，用来作废过期的超时任务
     List<Damage> incommingDamages = new ArrayList<>();
     Map<Card,EventType> events = new HashMap<>();
     // 使用队列保证先入先出（FIFO）处理效果实例，处理时新产生的效果会继续入队并被处理
@@ -94,9 +95,10 @@ public class GameInfo implements Serializable {
     public void resetGame(){
         msg("游戏重启！");
         AiRegistry.unregister(this);
-        roomSchedule.get(getRoom()).shutdown();
-        roomSchedule.remove(getRoom());
-        rope.cancel(true);
+        ScheduledExecutorService oldScheduler = roomSchedule.remove(getRoom());
+        if (oldScheduler != null) oldScheduler.shutdown();
+        if (rope != null) rope.cancel(false);
+        ropeToken++;// 让已经排队的超时任务失效
         this.turn = 1;
         this.turnPlayer = 0;
         Session thisSession = thisPlayer().session;
@@ -157,10 +159,24 @@ public class GameInfo implements Serializable {
         thisPlayer.refreshLeaderStatuses();
         oppositePlayer.refreshLeaderStatuses();
 
+        // 给每一方推送：自己的完整信息 + 对手的“脱敏”信息（手牌只给张数，不给具体卡牌）。
+        // 原来直接把对手的 PlayerInfo 整个发过去，打开浏览器控制台就能看到对手手牌。
         Msg.send(thisPlayer.getSession(),"battleInfo",
-            Maps.newMap("me", thisPlayer,"enemy", oppositePlayer));
+            Maps.newMap("me", thisPlayer,"enemy", enemyView(oppositePlayer)));
         Msg.send(oppositePlayer.getSession(),"battleInfo",
-            Maps.newMap("me", oppositePlayer,"enemy", thisPlayer));
+            Maps.newMap("me", oppositePlayer,"enemy", enemyView(thisPlayer)));
+    }
+
+    /** 对手视角的玩家信息：手牌替换为等长的空对象数组，前端只用它画卡背 */
+    private com.google.gson.JsonObject enemyView(PlayerInfo player){
+        com.google.gson.Gson gson = SpringContext.getBean(com.google.gson.Gson.class);
+        com.google.gson.JsonObject json = gson.toJsonTree(player).getAsJsonObject();
+        com.google.gson.JsonArray hiddenHand = new com.google.gson.JsonArray();
+        for (int i = 0; i < player.getHand().size(); i++) {
+            hiddenHand.add(new com.google.gson.JsonObject());
+        }
+        json.add("hand", hiddenHand);
+        return json;
     }
 
     public void msgToThisPlayer(String msg){
@@ -205,7 +221,14 @@ public class GameInfo implements Serializable {
         assert events.isEmpty();
     }
 
+    /**
+     * 对局结束：保存对战记录，按模式结算（弥留之国 AI/PVP 结算签证与卡牌，普通对战结算天梯积分），
+     * 通知双方并释放房间资源，最后抛出 RuntimeException("Game Set") 终止当前调用栈
+     * （调用方需要识别这个异常并当作正常结束处理）。
+     */
     public void gameset(PlayerInfo winner){
+        // 防止重复结算（例如同一次结算里双方先后被判定死亡、或结束后又收到断线事件）
+        if (gameset) throw new RuntimeException("Game Set");
         AiRegistry.unregister(this);
         gameset = true;
 
@@ -213,8 +236,7 @@ public class GameInfo implements Serializable {
         long battleDuration = (System.currentTimeMillis() - battleStartTime) / 1000; // 转换为秒
 
         String victoryMsg = "游戏结束,获胜者："+winner.getName();
-        msg(victoryMsg);
-        addBattleLog(victoryMsg);
+        msg(victoryMsg);// msg() 内部已经写入对战日志，不用再 addBattleLog（原来会记两遍）
         addBattleLog(String.format("对战持续：%d秒，共%d回合", battleDuration, totalTurns));
 
         pushInfo();
@@ -388,12 +410,28 @@ public class GameInfo implements Serializable {
                 Msg.send(loserSession, "redirect", "borderland.html");
             }
         } else {
-            // 普通模式的简单消息
+            // 普通模式：双方都是登录用户时结算天梯积分。
+            // 原来 RatingService.settleBattle 写好了却没有任何地方调用，天梯分永远不变
+            String winText = "你赢了！";
+            String loseText = "你输了！";
+            try {
+                Long winnerId = winnerSession != null ? sessionUserIds.get(winnerSession) : null;
+                Long loserId = loserSession != null ? sessionUserIds.get(loserSession) : null;
+                if (winnerId != null && loserId != null && !winnerId.equals(loserId)) {
+                    org.example.user.service.RatingService ratingService =
+                        SpringContext.getBean(org.example.user.service.RatingService.class);
+                    int[] delta = ratingService.settleBattle(winnerId, loserId);
+                    winText += "\n天梯积分 +" + delta[0];
+                    loseText += "\n天梯积分 " + delta[1];
+                }
+            } catch (Exception e) {
+                log.error("天梯积分结算失败", e);
+            }
             if (winnerSession != null) {
-                Msg.send(winnerSession,"alert","你赢了！");
+                Msg.send(winnerSession,"alert",winText);
             }
             if (loserSession != null) {
-                Msg.send(loserSession,"alert","你输了！");
+                Msg.send(loserSession,"alert",loseText);
             }
         }
 
@@ -414,7 +452,8 @@ public class GameInfo implements Serializable {
             }
 
             if (rope != null) {
-                rope.cancel(true);
+                // 用 cancel(false)：gameset 可能就是在计时器线程里被调用的，cancel(true) 会中断自己
+                rope.cancel(false);
             }
             ScheduledExecutorService ses = roomSchedule.get(getRoom());
             if (ses != null) {
@@ -698,6 +737,25 @@ public class GameInfo implements Serializable {
     }
 
     // region turn
+    /*
+     * ======================== 对局 / 回合流程总览 ========================
+     * 1. 匹配成功 → zeroTurn / zeroTurnWithDecks：设置双方会话、主战者、洗牌，各抽 3 张，
+     *    发送 "swap" 让双方选择要换掉的手牌（此时双方 step = -1，表示还在换牌阶段）。
+     * 2. GameHandler.swap：玩家换牌后 step = 0；双方都为 0 时调用 beginGame（发动“游戏开始时”效果、
+     *    通知前端 "swapOver"），再创建房间计时器并 startTurn 开始第一回合（先手固定为 playerInfos[0]）。
+     * 3. startTurn：PP+1 回满、回合开始效果、抽牌、启动超时计时（rope），推送 yourTurn / enemyTurn。
+     * 4. 回合结束有两条路：
+     *    - 玩家点击结束 / AI 行动完毕 → endTurnOfCommand（取消计时，正常绳子）
+     *    - 超时 → onRopeTimeout → endTurnOfTimeout（该玩家下回合改用短绳子）
+     *    两者都进入 endTurn：回合结束效果 → 切换行动方（或追加回合）→ startTurn。
+     * 5. 任意时刻主战者血量归零 / 投降 / 断线 → gameset：结算、释放房间、抛出 "Game Set" 终止调用栈。
+     *
+     * 并发约定：以上所有步骤都在 synchronized(this) 下执行（玩家指令在 ApiServerEndpoint 加锁，
+     * 计时器在 onRopeTimeout 加锁，建房在 MatchHandler 加锁），同一局在同一时刻只有一个线程在改状态。
+     * ===================================================================
+     */
+
+    /** 双方换牌完成后调用：重置先手主战者技能，发动双方“游戏开始时”效果，通知前端关闭换牌窗口 */
     public void beginGame(){
         Leader leader = thisPlayer().getLeader();
         leader.setCanUseSkill(true);
@@ -710,11 +768,13 @@ public class GameInfo implements Serializable {
         Msg.send(oppositePlayer().getSession(),"swapOver","");
 
     }
+    /** 第 0 回合（发牌+换牌），卡组取自玩家当前选择的卡组 */
     public void zeroTurn(Session u0, Session u1){
         zeroTurnWithDecks(u0, userDecks.get(u0), userNames.get(u0),
             u1, userDecks.get(u1), userNames.get(u1));
     }
 
+    /** 第 0 回合：u0 为先手（playerInfos[0]），u1 为后手；AI 对局中 u1 为 null */
     public void zeroTurnWithDecks(Session u0, PlayerDeck deck0, String name0,
                                   Session u1, PlayerDeck deck1, String name1){
 
@@ -728,6 +788,9 @@ public class GameInfo implements Serializable {
         if (aiInitialDeckCodes != null && !aiInitialDeckCodes.isEmpty()) {
             battleMode = "borderland";
             addBattleLog("对战模式：弥留之国 - AI对战");
+        } else if (room != null && room.startsWith("borderland-")) {
+            battleMode = "borderland";
+            addBattleLog("对战模式：弥留之国 - PVP");
         } else {
             battleMode = "normal";
             addBattleLog("对战模式：常规匹配");
@@ -779,7 +842,18 @@ public class GameInfo implements Serializable {
     }
 
 
+    /**
+     * 回合开始（回合控制的核心入口之一）。
+     * <p>
+     * 流程：回合数+1 → 清空本回合出牌计数 → PP 上限+1 并回满 → 回合开始效果(beforeTurn) → 抽 1 张
+     * → 安排“回合超时”计时任务(rope) → 推送棋盘并通知双方谁的回合 → 若当前玩家是 AI，交给 AI 行动。
+     * <p>
+     * 线程模型：所有改动对局状态的入口（玩家指令、超时任务、AI）都必须持有本对象的锁（synchronized(info)），
+     * 玩家指令在 ApiServerEndpoint 里加锁，超时任务在 {@link #onRopeTimeout(int)} 里加锁。
+     * startTurn 只会在已持锁的调用链中执行。
+     */
     public void startTurn(){
+        if (gameset) return;
         totalTurns++; // 增加回合计数
         thisPlayer().clearCount(PLAY_NUM);
         thisPlayer().getPlayedCard().clear();
@@ -788,8 +862,7 @@ public class GameInfo implements Serializable {
         }
         thisPlayer().ppNum = thisPlayer().ppMax;
         String turnMsg = "第" + turn + "回合：" + thisPlayer().getName()+"的回合，有" + thisPlayer().ppNum + "pp";
-        msg(turnMsg);
-        addBattleLog(turnMsg);
+        msg(turnMsg);// msg() 会同时写入对战日志
         beforeTurn();
         thisPlayer().draw(1);
 
@@ -802,11 +875,15 @@ public class GameInfo implements Serializable {
             log.info("已重新初始化roomSchedule for room={}", getRoom());
         }
 
-        // 从配置中获取超时时间
+        // 从配置中获取超时时间：上回合超时的玩家这回合只有“短绳子”
         GameConfig config = SpringContext.getBean(GameConfig.class);
         int timeoutSeconds = thisPlayer().isShortRope() ? config.getShortRopeSeconds() : config.getTurnTimeoutSeconds();
-        
-        rope = scheduler.schedule(this::endTurnOfTimeout, timeoutSeconds, TimeUnit.SECONDS);
+
+        // 每个回合发一个新令牌，超时任务只对“自己那个回合”有效。
+        // 这样即使旧的超时任务已经开始执行、正在等锁，拿到锁后发现令牌过期也会直接放弃，
+        // 不会出现“玩家刚点结束回合，超时任务又结束一次，把对手的回合也跳过”的问题。
+        final int token = ++ropeToken;
+        rope = scheduler.schedule(() -> onRopeTimeout(token), timeoutSeconds, TimeUnit.SECONDS);
         msg("倒计时" + timeoutSeconds + "秒！");
         pushInfo();
         msgToThisPlayer("请出牌！");
@@ -820,26 +897,60 @@ public class GameInfo implements Serializable {
             thisPlayer().discoverCard(list,card -> card.getPlay().effect().accept(0,new ArrayList<>()));
         }
 
+        // AI 回合：同步执行 AI 行动（仍在当前线程、当前锁内），AI 行动完会调用 endTurnOfCommand
         AiRegistry.onTurnStart(this);
     }
 
+    /**
+     * 回合超时任务的入口，运行在房间计时器线程上。
+     * 先拿锁，再校验对局没结束、令牌仍是当前回合的，才真正结束回合。
+     */
+    void onRopeTimeout(int token){
+        synchronized (this) {
+            if (gameset || token != ropeToken) return;
+            try {
+                endTurnOfTimeout();
+            } catch (RuntimeException e) {
+                // "Game Set" 是 gameset() 用来跳出调用栈的，属于正常结束
+                if (!"Game Set".equals(e.getMessage())) {
+                    log.error("回合超时处理异常 room={}", room, e);
+                }
+            }
+        }
+    }
+
+    /** 超时结束回合：该玩家下回合改用短绳子 */
     public void endTurnOfTimeout(){
         thisPlayer().setShortRope(true);
         endTurn();
     }
+
+    /** 主动结束回合（玩家点“结束回合”或 AI 行动完毕）：恢复正常绳子，取消本回合的超时任务 */
     public void endTurnOfCommand(){
         thisPlayer().setShortRope(false);
-        rope.cancel(true);
+        if (rope != null) rope.cancel(false);
         endTurn();
     }
 
+    /**
+     * 结束当前回合并切换到下一回合。
+     * <p>
+     * 1. 自动完成未选择的“发现”；2. 回合结束效果(afterTurn)；
+     * 3. 有追加回合则同一玩家再来一回合，否则交换行动方（后手玩家结束时 turn+1，即双方各行动一次算一个“回合”）；
+     * 4. 调用 startTurn 开始下一回合。
+     */
     public void endTurn(){
+        if (gameset) return;
+        ropeToken++;// 本回合已结束，让还没执行的超时任务失效
         thisPlayer().autoDiscover();
         msg(thisPlayer().getName()+"的回合结束");
         try {
             afterTurn();
-        }catch (Exception e){
-            e.printStackTrace();
+        }catch (RuntimeException e){
+            // 回合结束效果把某方打死时 gameset() 会抛 "Game Set"，必须继续往外抛，
+            // 原来这里把它吞掉了，导致游戏已经结束却还会继续 startTurn
+            if ("Game Set".equals(e.getMessage())) throw e;
+            log.error("回合结束效果异常 room={}", room, e);
         }
 
         if(thisPlayer().getStep() == -1)return;// 回合结束效果触发了重启游戏
@@ -847,7 +958,7 @@ public class GameInfo implements Serializable {
         if(moreTurn>0){
             moreTurn--;
         }else {
-            turn += turnPlayer;// 如果是玩家1就加回合数
+            turn += turnPlayer;// 如果是玩家1（后手）结束回合就加回合数
             turnPlayer = 1 ^ turnPlayer;
         }
         msg("——————————");
@@ -855,6 +966,11 @@ public class GameInfo implements Serializable {
         startTurn();
     }
 
+    /**
+     * 回合开始时的效果结算（在 startTurn 中、抽牌之前调用）：
+     * 对手场上卡发动“敌方回合开始”并清除眩晕/冻结；己方场上卡发动“回合开始”、驻场回合+1、攻击次数清零、
+     * 护符倒数-1；牌堆中的瞬召卡检查；主战者技能重置；双方主战者与手牌的回合开始效果。
+     */
     public void beforeTurn(){
 
 
@@ -924,6 +1040,11 @@ public class GameInfo implements Serializable {
         enemyLeader.useEffects(EffectTiming.EnemyBeginTurn);
         oppositePlayer().getHandCopy().forEach(card -> card.useEffects(EffectTiming.EnemyBeginTurnAtHand));
     }
+    /**
+     * 回合结束时的效果结算（在 endTurn 中调用）：
+     * 中毒伤害 → 双方场上卡的回合结束效果 → 丢弃手牌中的“虚无”卡 → 瞬召检查 → 主战者回合结束效果和临时效果过期。
+     * 这里可能把某一方打死并触发 gameset。
+     */
     public void afterTurn(){
         // 对手中毒效果
         final Integer poison = oppositePlayer().getCount(POISON);

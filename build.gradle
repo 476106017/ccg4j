@@ -35,6 +35,9 @@ dependencies {
     implementation 'org.springframework.session:spring-session-jdbc'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
     
+    // 密码哈希（只用 crypto 模块，不引入整个 Spring Security）
+    implementation 'org.springframework.security:spring-security-crypto'
+
     // Lombok
     implementation 'org.projectlombok:lombok:1.18.24'
     annotationProcessor 'org.projectlombok:lombok:1.18.24'
