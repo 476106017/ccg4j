@@ -191,7 +191,7 @@ func set_player(p: Dictionary) -> void:
 
 	var skill_cost = leader.get("skillCost", 0)
 	var skill_name := str(leader.get("skillName", "技能")) if leader.get("skillName") != null else "技能"
-	_skill.text = "  " + skill_name
+	_skill.text = " " + skill_name
 	_skill.icon = Art.skill(skill_name)
 	_skill.expand_icon = true
 	_skill.add_theme_constant_override("icon_max_width", 22)
@@ -206,10 +206,17 @@ func set_player(p: Dictionary) -> void:
 	_skill.disabled = not can_use
 	var base := Color(0.30, 0.20, 0.55) if can_use else Color(0.14, 0.14, 0.20)
 	var border := UI.GOLD if can_use else Color(0.35, 0.35, 0.45)
-	_skill.add_theme_stylebox_override("normal", UI.box(base, 20, border, 2, 8 if can_use else 0, Color(0.7, 0.5, 1.0, 0.5)))
-	_skill.add_theme_stylebox_override("hover", UI.box(base.lightened(0.2), 20, border, 2, 12, Color(0.7, 0.5, 1.0, 0.6)))
-	_skill.add_theme_stylebox_override("pressed", UI.box(base.darkened(0.2), 20, border, 2))
-	_skill.add_theme_stylebox_override("disabled", UI.box(base, 20, border, 2))
+	var styles := {
+		"normal": UI.box(base, 20, border, 2, 8 if can_use else 0, Color(0.7, 0.5, 1.0, 0.5)),
+		"hover": UI.box(base.lightened(0.2), 20, border, 2, 12, Color(0.7, 0.5, 1.0, 0.6)),
+		"pressed": UI.box(base.darkened(0.2), 20, border, 2),
+		"disabled": UI.box(base, 20, border, 2),
+	}
+	for k in styles:
+		var sb: StyleBoxFlat = styles[k]
+		sb.content_margin_left = 14   # 圆角按钮左边留白，图标别贴着边
+		sb.content_margin_right = 30  # 右边是费用数字
+		_skill.add_theme_stylebox_override(k, sb)
 	_skill.add_theme_color_override("font_disabled_color", Color(0.55, 0.55, 0.62))
 	_skill.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
 	_skill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_use else Control.CURSOR_ARROW

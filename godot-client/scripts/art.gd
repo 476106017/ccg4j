@@ -38,8 +38,18 @@ static func _lookup(group: String, key: String) -> Texture2D:
 	return _tex(str(g.get(key, "")))
 
 
-static func card(name: String) -> Texture2D:
-	return _lookup("cards", name)
+## 先按卡名找；衍生物或新卡没配图时按种族、再按类型给默认图标，保证每张卡都有图
+static func card(name: String, data: Dictionary = {}) -> Texture2D:
+	var t := _lookup("cards", name.strip_edges())
+	if t != null:
+		return t
+	var races = data.get("race")
+	if races is Array:
+		for r in races:
+			t = _lookup("races", str(r))
+			if t != null:
+				return t
+	return _lookup("types", str(data.get("TYPE", "")))
 
 
 static func leader(name: String) -> Texture2D:

@@ -271,7 +271,7 @@ func set_card(card: Dictionary) -> void:
 	m.set_shader_parameter("color_b", UI.job_tint(job, colors[2]))
 	var shiny := rarity in ["GOLD", "RAINBOW", "LEGENDARY"]
 	m.set_shader_parameter("shimmer", 1.0 if shiny else 0.0)
-	_set_icon(Art.card(str(_s("name", ""))), Color(1, 0.97, 0.9, 0.93))
+	_set_icon(Art.card(str(_s("name", "")), data if data.get("overdraw") != true else {}), Color(1, 0.97, 0.9, 0.93))
 	_foil.visible = shiny
 	if shiny:
 		(_foil.material as ShaderMaterial).set_shader_parameter("rainbow", 1.0 if rarity != "GOLD" else 0.0)
