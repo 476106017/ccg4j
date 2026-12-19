@@ -116,7 +116,7 @@ func _step_battle() -> void:
 		_log("对局结束：%s（已完成 %d/%d，出牌 %d 次，攻击 %d 次，警告 %d 条）" % [
 			battle.result_title.text, games_done, games_target, _plays, _attacks, _warns])
 		await get_tree().create_timer(1.2).timeout
-		_shot("09_result_%d" % games_done)
+		await _shot("09_result_%d" % games_done)
 		if games_done >= games_target:
 			_log("全部完成")
 			get_tree().quit(0)

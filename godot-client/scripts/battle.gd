@@ -197,11 +197,13 @@ func _build() -> void:
 	preview.scale = Vector2(1.35, 1.35)
 	preview.pivot_offset = Vector2.ZERO
 	preview.visible = false
+	preview.z_index = 95
 	layer_ui.add_child(preview)
 	keyword_panel = PanelContainer.new()
 	keyword_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	keyword_panel.add_theme_stylebox_override("panel", _panel_box())
 	keyword_panel.visible = false
+	keyword_panel.z_index = 95
 	keyword_label = RichTextLabel.new()
 	keyword_label.bbcode_enabled = true
 	keyword_label.fit_content = true
@@ -249,6 +251,7 @@ func _overlay() -> Control:
 	o.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	o.mouse_filter = Control.MOUSE_FILTER_STOP
 	o.visible = false
+	o.z_index = 100   # 手牌用了 z_index 排序，遮罩要盖在它们上面
 	layer_ui.add_child(o)
 	return o
 
@@ -375,7 +378,7 @@ func _my_row_y() -> float:
 
 func _area_slot(i: int, n: int, row_y: float) -> Vector2:
 	var step := AREA_CARD.x + AREA_GAP
-	var avail := _w() - 760.0
+	var avail := _w() - 700.0
 	if n > 1 and step * (n - 1) + AREA_CARD.x > avail:
 		step = (avail - AREA_CARD.x) / float(n - 1)
 	var x := _board_cx() + (i - (n - 1) / 2.0) * step - AREA_CARD.x / 2.0
@@ -405,7 +408,7 @@ func _relayout_all() -> void:
 		return
 	var lane0 := layer_board.get_node("Lane0") as Panel
 	var lane1 := layer_board.get_node("Lane1") as Panel
-	var lane_w := _w() - 720.0
+	var lane_w := _w() - 680.0
 	lane0.position = Vector2(_board_cx() - lane_w / 2.0, _enemy_row_y() - 96)
 	lane0.size = Vector2(lane_w, 192)
 	lane1.position = Vector2(_board_cx() - lane_w / 2.0, _my_row_y() - 96)
