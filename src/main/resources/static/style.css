@@ -3,7 +3,6 @@
     max-width: 1200px; /* 可选：设置最大宽度，以确保容器不会太�?*/
     margin: 0 auto; /* 使容器居中对�?*/
     padding: 20px; /* 可选：设置内边距以增加内容和容器之间的空白 */
-    border: 1px solid #ccc; /* 可选：添加边框样式 */
     box-sizing: border-box; /* �?padding �?border 计算在内，避免盒模型的问�?*/
   }
 
