@@ -282,6 +282,11 @@ public abstract class Card extends GameObj implements Serializable {
         return card;
     }
 
+    /** 抉择卡：某个选项是否需要目标（例如“破坏所有随从”的选项不用选目标） */
+    public boolean choiceNeedsTarget(int choice){
+        return true;
+    }
+
     public Card prototype(){
         try {
             return getPrototype(getClass());
@@ -359,7 +364,7 @@ public abstract class Card extends GameObj implements Serializable {
         // region 发动卡牌效果
         if(getPlay() != null){
             // 没有可选择目标时不发动效果
-            if(getPlay().targetNum()>0 && targets.isEmpty()){
+            if(getPlay().targetNum()>0 && targets.isEmpty() && choiceNeedsTarget(choice)){
                 info.msg(getNameWithOwner() + "因为没有目标而无法发动效果！");
             }else {
                 if (this instanceof AreaCard) {

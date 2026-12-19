@@ -157,6 +157,11 @@ public class PlayerInfo implements Serializable {
 
     }
 
+    /** 病态生长：还剩几个自己的回合无法抽牌、PP上限不增长 */
+    transient int noDrawTurns = 0;
+    /** 本回合（到自己下回合开始前）是否被锁住抽牌 */
+    transient boolean drawLocked = false;
+
     private int weary = 1;// 疲劳
 
     public int countWeary(){
@@ -297,6 +302,10 @@ public class PlayerInfo implements Serializable {
         return cards;
     }
     public List<Card> draw(int num){
+        if(drawLocked){
+            info.msg(this.name+"受病态生长影响，无法抽牌");
+            return new ArrayList<>();
+        }
         info.msg(this.name+"从牌堆中抽了"+num+"张卡牌");
         Msg.send(getSession(),"draw",num);
         Msg.send(getEnemy().getSession(), "enemyDraw",num);

@@ -269,6 +269,21 @@ func _step_battle() -> void:
 			_log("换牌完成")
 			_busy_until = _now() + 1.0
 		return
+	if battle.choice_overlay.visible:
+		_busy_until = _now() + 5.0
+		await _shot("07_choice")
+		var opts := []
+		for b in battle._choice_box.get_children():
+			if b is Button and not (b as Button).disabled:
+				opts.append(battle._choice_box.get_children().find(b) + 1)
+		if opts.is_empty():
+			battle.cancel_choice()
+		else:
+			var pick: int = opts.pick_random()
+			_log("抉择 选项 %d" % pick)
+			battle.choose_choice(pick)
+		_busy_until = _now() + 1.0
+		return
 	if battle.discover_overlay.visible:
 		_busy_until = _now() + 5.0
 		await _shot("06_discover")

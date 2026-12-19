@@ -99,6 +99,11 @@ var swap_row: HBoxContainer
 var swap_confirm: Button
 var swap_wait: Label
 var discover_overlay: Control
+var choice_overlay: Control
+var _choice_box: VBoxContainer
+var _choice_title: Label
+var _choice_view: CardView
+var _choice_idx := -1
 var discover_row: HBoxContainer
 var result_overlay: Control
 var result_title: Label
@@ -107,6 +112,10 @@ var confirm_overlay: Control
 var banner: Control
 var banner_label: Label
 var deck_pile: Control
+var enemy_deck_pile: Control          ## 右上角对手牌库卡背
+var enemy_overdraw_card: CardView     ## 对手牌库抽空后换成对手的超抽效果卡
+var deck_count_label: Label
+var enemy_deck_count_label: Label
 
 var turn_count := 0
 var timer_label: Label
@@ -157,16 +166,15 @@ func _build() -> void:
 	deck_pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deck_pile.rotation_degrees = 8
 	layer_board.add_child(deck_pile)
-	overdraw_card = CardView.new({"name": ""}, false)
-	overdraw_card.scale = Vector2(0.6, 0.6)
-	overdraw_card.rotation_degrees = 4
-	overdraw_card.visible = false
-	overdraw_card.mouse_entered.connect(func(): _show_preview(overdraw_card.data))
-	overdraw_card.mouse_exited.connect(func():
-		preview.visible = false
-		keyword_panel.visible = false
-		equip_preview.visible = false)
-	layer_board.add_child(overdraw_card)
+	overdraw_card = _make_overdraw_card(4)
+	enemy_deck_pile = CardView.new({}, false, true)
+	enemy_deck_pile.scale = Vector2(0.45, 0.45)
+	enemy_deck_pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	enemy_deck_pile.rotation_degrees = -8
+	layer_board.add_child(enemy_deck_pile)
+	enemy_overdraw_card = _make_overdraw_card(-4)
+	deck_count_label = _make_deck_count()
+	enemy_deck_count_label = _make_deck_count()
 
 	enemy_leader = LeaderView.new(true)
 	layer_board.add_child(enemy_leader)
@@ -303,6 +311,7 @@ func _build() -> void:
 
 	_build_swap()
 	_build_discover()
+	_build_choice()
 	_build_result()
 	_build_confirm()
 	_set_end_button()
@@ -373,6 +382,60 @@ func _build_discover() -> void:
 	discover_row.add_theme_constant_override("separation", 30)
 	discover_row.custom_minimum_size = Vector2(0, 300)
 	v.add_child(discover_row)
+
+
+## 抉择弹窗：带 choices 的手牌打出前先选效果
+func _build_choice() -> void:
+	choice_overlay = _overlay()
+	var v := _centered_box(choice_overlay)
+	_choice_title = UI.label("抉择", 34, UI.GOLD, true)
+	_choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_choice_title)
+	_choice_box = VBoxContainer.new()
+	_choice_box.add_theme_constant_override("separation", 14)
+	_choice_box.custom_minimum_size = Vector2(460, 0)
+	v.add_child(_choice_box)
+	var cancel := UI.button("取消", false, 18)
+	cancel.pressed.connect(cancel_choice)
+	v.add_child(cancel)
+
+
+func _show_choice(v: CardView, idx: int, choices: Array) -> void:
+	for c in _choice_box.get_children():
+		c.queue_free()
+	_choice_view = v
+	_choice_idx = idx
+	_choice_title.text = "抉择：" + str(v.data.get("name", ""))
+	var me = board.get("me")
+	var pp := int(me.get("ppNum", 0)) if me is Dictionary else 0
+	var cost := int(v.data.get("cost", 0))
+	var re := RegEx.create_from_string("额外消耗(\\d+)PP")
+	for i in choices.size():
+		var text := str(choices[i])
+		var b := UI.button("%d. %s" % [i + 1, text], true, 20)
+		var m := re.search(text)
+		if m != null and pp < cost + int(m.get_string(1)):
+			b.disabled = true
+			b.tooltip_text = "PP 不足"
+		var n := i + 1
+		b.pressed.connect(func(): choose_choice(n))
+		_choice_box.add_child(b)
+	choice_overlay.visible = true
+
+
+func choose_choice(n: int) -> void:
+	if not choice_overlay.visible or _choice_view == null:
+		return
+	choice_overlay.visible = false
+	var v := _choice_view
+	_choice_view = null
+	_send_play(v, _choice_idx, " s%d" % n)
+
+
+func cancel_choice() -> void:
+	choice_overlay.visible = false
+	_choice_view = null
+	_layout_hand(true)
 
 
 func _build_result() -> void:
@@ -503,6 +566,13 @@ func _relayout_all() -> void:
 	timer_label.position = Vector2(_w() - 211, _h() * 0.46 + 82)
 	deck_pile.position = Vector2(_w() - 150, _h() * 0.46 + 110)
 	overdraw_card.position = deck_pile.position + deck_pile.size / 2.0 - overdraw_card.size / 2.0
+	enemy_deck_pile.position = Vector2(_w() - 150, _h() * 0.46 - 300)
+	enemy_overdraw_card.position = enemy_deck_pile.position + enemy_deck_pile.size / 2.0 - enemy_overdraw_card.size / 2.0
+	for pair in [[deck_pile, deck_count_label], [enemy_deck_pile, enemy_deck_count_label]]:
+		var pile: Control = pair[0]
+		# 卡牌以中心为缩放原点：实际中心 = position + FULL_SIZE/2，实际高度 = FULL_SIZE.y * scale
+		var c := pile.position + CardView.FULL_SIZE / 2.0
+		(pair[1] as Label).position = Vector2(c.x - 75, c.y + CardView.FULL_SIZE.y * pile.scale.y / 2.0 + 8)
 	hint.position = Vector2(_board_cx() - 300, _h() * 0.46 - 16)
 	hint.size = Vector2(600, 32)
 	var bar := layer_ui.get_node("TopBar") as HBoxContainer
@@ -620,6 +690,7 @@ func reset() -> void:
 		c.queue_free()
 	swap_overlay.visible = false
 	discover_overlay.visible = false
+	choice_overlay.visible = false
 	result_overlay.visible = false
 	confirm_overlay.visible = false
 	preview.visible = false
@@ -637,7 +708,8 @@ func _apply_board(new_board: Dictionary) -> void:
 	var enemy: Dictionary = new_board.get("enemy", {})
 	my_leader.set_player(me)
 	enemy_leader.set_player(enemy)
-	_update_overdraw(me)
+	_update_overdraw(me, deck_pile, overdraw_card, deck_count_label)
+	_update_overdraw(enemy, enemy_deck_pile, enemy_overdraw_card, enemy_deck_count_label)
 	_plan_moves(old, new_board)
 	# 先记下离开手牌的卡的位置，从手牌落到战场时要从这里飞出
 	var hand_ids := _ids(me.get("hand", []))
@@ -672,24 +744,54 @@ func _apply_board(new_board: Dictionary) -> void:
 	_drop_pos = Vector2.INF   # 已经结算完了，松手位置作废
 
 
-## 牌库为 0：右下角牌库卡背换成“超抽效果”卡，写明再抽牌会发生什么（主战者的 overDrawMark，如疲劳伤害）
-func _update_overdraw(me: Dictionary) -> void:
-	var empty := me.has("deckCount") and int(me.get("deckCount", 0)) <= 0
-	var was := overdraw_card.visible
-	deck_pile.visible = not empty
-	overdraw_card.visible = empty
+func _make_overdraw_card(rot: float) -> CardView:
+	var c := CardView.new({"name": ""}, false)
+	c.scale = Vector2(0.6, 0.6)
+	c.rotation_degrees = rot
+	c.visible = false
+	c.mouse_entered.connect(func(): _show_preview(c.data))
+	c.mouse_exited.connect(func():
+		preview.visible = false
+		keyword_panel.visible = false
+		equip_preview.visible = false)
+	layer_board.add_child(c)
+	return c
+
+
+func _make_deck_count() -> Label:
+	var l := UI.label("", 15, Color(0.85, 0.85, 0.95), true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(150, 0)
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_board.add_child(l)
+	return l
+
+
+## 牌库为 0：牌库卡背换成“超抽效果”卡，写明再抽牌会发生什么（主战者的 overDrawMark，如疲劳伤害）。双方各一套
+func _update_overdraw(p: Dictionary, pile: Control, card: CardView, count: Label) -> void:
+	if not p.has("deckCount"):
+		return
+	var n := int(p.get("deckCount", 0))
+	var empty := n <= 0
+	var was := card.visible
+	pile.visible = not empty
+	card.visible = empty
+	count.text = "牌库 %d" % n
+	count.visible = not empty   # 空了以后超抽卡上已经写着“牌库已空”
 	if not empty:
 		return
-	var leader: Dictionary = me.get("leader", {}) if me.get("leader") is Dictionary else {}
+	var leader: Dictionary = p.get("leader", {}) if p.get("leader") is Dictionary else {}
 	var mark := str(leader.get("overDrawMark", "")).strip_edges() if leader.get("overDrawMark") != null else ""
 	if mark == "":
 		mark = "无特殊效果"
-	overdraw_card.set_card({"name": "牌库已空", "TYPE": "超抽效果", "cost": 0, "rarity": "BRONZE", "job": "",
+	card.set_card({"name": "牌库已空", "TYPE": "超抽效果", "cost": 0, "rarity": "BRONZE", "job": "",
 		"race": [], "keywords": [], "mark": "再抽牌时：" + mark, "overdraw": true})
-	overdraw_card.set_highlight("target")   # 红色呼吸光，提醒牌库已空
+	card.set_highlight("target")   # 红色呼吸光，提醒牌库已空
 	if not was:
-		overdraw_card.scale = Vector2(0.2, 0.2)
-		overdraw_card.create_tween().tween_property(overdraw_card, "scale", Vector2(0.6, 0.6), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		card.scale = Vector2(0.2, 0.2)
+		card.create_tween().tween_property(card, "scale", Vector2(0.6, 0.6), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # region 对手亮牌
@@ -836,21 +938,20 @@ func _leftover_moves() -> void:
 
 
 func _deck_center(enemy: bool) -> Vector2:
-	if enemy:
-		return enemy_leader.deck_anchor()
-	return deck_pile.position + deck_pile.size / 2.0
+	var pile := enemy_deck_pile if enemy else deck_pile
+	return pile.position + pile.size / 2.0
 
 
 func _pulse_deck(enemy: bool) -> void:
 	if enemy:
 		enemy_leader.pulse_stats()
-		return
-	var tw := deck_pile.create_tween()
-	deck_pile.modulate = Color(1.5, 1.4, 1.0)
+	var pile := enemy_deck_pile if enemy else deck_pile
+	var tw := pile.create_tween()
+	pile.modulate = Color(1.5, 1.4, 1.0)
 	tw.set_parallel(true)
-	tw.tween_property(deck_pile, "scale", Vector2(0.52, 0.52), 0.1)
-	tw.tween_property(deck_pile, "modulate", Color.WHITE, 0.45)
-	tw.chain().tween_property(deck_pile, "scale", Vector2(0.45, 0.45), 0.2).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(pile, "scale", Vector2(0.52, 0.52), 0.1)
+	tw.tween_property(pile, "modulate", Color.WHITE, 0.45)
+	tw.chain().tween_property(pile, "scale", Vector2(0.45, 0.45), 0.2).set_trans(Tween.TRANS_BACK)
 
 
 ## 把一张已有的卡（战场或手牌上的）换成飞行的替身飞到目的地，原卡立即移除
@@ -1095,7 +1196,7 @@ func _sync_enemy_hand(n: int) -> void:
 			v.modulate.a = 0.0
 			v.create_tween().tween_property(v, "modulate:a", 1.0, 0.15).set_delay(0.55)
 		elif _take(_mv_enemy, "deck_out"):
-			v.position = enemy_leader.deck_anchor() - CardView.FULL_SIZE * 0.21
+			v.position = _deck_center(true) - CardView.FULL_SIZE * 0.21
 			enemy_leader.pulse_stats()
 		elif _take(_mv_enemy, "grave_out"):
 			v.position = enemy_leader.grave_anchor() - CardView.FULL_SIZE * 0.21
@@ -1931,6 +2032,14 @@ func play_hand(v: CardView) -> void:
 		return
 	_selected_hand = null
 	hint.text = ""
+	var choices = v.data.get("choices")
+	if choices is Array and not (choices as Array).is_empty():
+		_show_choice(v, idx, choices)
+		return
+	_send_play(v, idx, "")
+
+
+func _send_play(v: CardView, idx: int, suffix: String) -> void:
 	_pending_play = v
 	v.z_index = 70
 	# 先抬到出牌位，等服务端回应（成功会刷新棋盘，失败会发 warn，需要目标会发 target）
@@ -1939,7 +2048,7 @@ func play_hand(v: CardView) -> void:
 	tw.tween_property(v, "rotation_degrees", 0.0, 0.18)
 	tw.tween_property(v, "scale", Vector2(1.05, 1.05), 0.18)
 	_actions_this_turn += 1
-	Net.send("play::%d" % (idx + 1))
+	Net.send("play::%d%s" % [idx + 1, suffix])
 	# 兜底：服务端没有任何回应（例如被静默忽略）时，1.5 秒后放回手牌。
 	# 用 weakref：卡牌可能已经打出并被释放，直接捕获会报“lambda 捕获对象已释放”
 	var pending: WeakRef = weakref(v)
@@ -2272,8 +2381,11 @@ func _load_target_step() -> void:
 	var lst = target_lists[target_step]
 	if lst is Array:
 		for o in lst:
-			if o is Dictionary and o.get("id") != null:
-				target_ids.append(int(o["id"]))
+			if o is Dictionary and o.get("id") != null and not target_picks.has(int(o["id"])):
+				target_ids.append(int(o["id"]))   # 前面步骤选过的目标不能再选（服务端会拒绝重复目标）
+	if target_ids.is_empty() and target_step > 0:
+		_finish_targets()   # 第二步没有别的可选了，直接按已选的出牌
+		return
 	if mode == Mode.SKILL_TARGET:
 		hint.text = "选择技能目标（右键取消）"
 	elif target_step == 0:
@@ -2294,6 +2406,10 @@ func _pick_target(id: int) -> void:
 		target_step += 1
 		_load_target_step()
 		return
+	_finish_targets()
+
+
+func _finish_targets() -> void:
 	var cmd2 := "play::" + target_pref + " " + " ".join(target_picks.map(func(x): return str(x)))
 	_cancel_mode(true)
 	Net.send(cmd2)

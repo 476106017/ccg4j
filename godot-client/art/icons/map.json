@@ -385,7 +385,14 @@
   "孵蛋机366型": "egg-clutch",
   "鸡蛋": "big-egg",
   "质疑": "uncertainty",
-  "草船": "sailboat"
+  "草船": "sailboat",
+  "病态生长": "infested-mass",
+  "坏透": "dead-head",
+  "巨型劈砍魔": "cleaver",
+  "真的没法玩": "wolf-trap",
+  "王牌猎人": "bowman",
+  "无意义异变": "dna2",
+  "黑暗之门": "magic-portal"
  },
  "leaders": {
   "亚里莎": "elf-ear",

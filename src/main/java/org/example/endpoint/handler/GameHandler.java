@@ -184,6 +184,7 @@ public class GameHandler {
         // region 获取选择目标
         int choice = 1;
         List<GameObj> targets = new ArrayList<>();
+        int targetIdx = 0;// 第几个目标（抉择 s<n> 和空串不算），原来直接用 i-1，抉择写在目标前面时会错位
         for (int i = 0; i < split.length; i++) {
             String targetS = split[i];
             if (targetS.startsWith("s")) {
@@ -212,7 +213,7 @@ public class GameHandler {
                 targetId = Integer.valueOf(targetS);
                 // 获取选择对象
                 Optional<GameObj> target = play.canTargets().get()
-                    .get(i-1).stream().filter(gameObj -> gameObj.id==targetId).findFirst();
+                    .get(targetIdx++).stream().filter(gameObj -> gameObj.id==targetId).findFirst();
                 if(target.isPresent()){
                     GameObj resolvedTarget = target.get();
                     if(targets.contains(resolvedTarget)){
@@ -229,8 +230,8 @@ public class GameHandler {
 
         // 不指定目标
         if(targets.size() == 0){
-            if(play.targetNum()==0 )
-                // 不需要指定目标
+            if(play.targetNum()==0 || !card.choiceNeedsTarget(choice))
+                // 不需要指定目标（或选的抉择不需要目标）
                 card.play(new ArrayList<>(),choice);// 不指定目标
             else{
                 // 可以指定目标

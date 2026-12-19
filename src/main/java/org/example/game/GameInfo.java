@@ -975,8 +975,13 @@ public class GameInfo implements Serializable {
         totalTurns++; // 增加回合计数
         thisPlayer().clearCount(PLAY_NUM);
         thisPlayer().getPlayedCard().clear();
-        if(thisPlayer().ppMax<thisPlayer().getPpLimit()){
-                thisPlayer().ppMax++;
+        PlayerInfo turnPlayer = thisPlayer();
+        turnPlayer.drawLocked = turnPlayer.noDrawTurns > 0;
+        if(turnPlayer.drawLocked){
+            turnPlayer.noDrawTurns--;
+            msg(turnPlayer.getName()+"受病态生长影响：本回合PP上限不增长、无法抽牌（还剩"+turnPlayer.noDrawTurns+"回合）");
+        }else if(turnPlayer.ppMax<turnPlayer.getPpLimit()){
+            turnPlayer.ppMax++;
         }
         thisPlayer().ppNum = thisPlayer().ppMax;
         String turnMsg = "第" + turn + "回合：" + thisPlayer().getName()+"的回合，有" + thisPlayer().ppNum + "pp";
