@@ -110,6 +110,22 @@ func _ready() -> void:
 
 # region 构建界面
 func _build() -> void:
+	# 战场背景图（CC0，见 art/icons/CREDITS.txt），压暗并偏紫，和界面配色一致；缺图时退回菜单的着色器背景
+	var bg_path := "res://art/bg/battlefield.jpg"
+	if ResourceLoader.exists(bg_path):
+		var bgi := TextureRect.new()
+		bgi.texture = load(bg_path)
+		bgi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bgi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bgi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bgi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bgi.modulate = Color(0.62, 0.55, 0.85)
+		add_child(bgi)
+		var shade := ColorRect.new()   # 上下加暗，让战场中间更亮、两端的 UI 字更清楚
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.color = Color(0.03, 0.02, 0.08, 0.35)
+		add_child(shade)
 	layer_board = Control.new()
 	layer_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer_board.mouse_filter = Control.MOUSE_FILTER_IGNORE

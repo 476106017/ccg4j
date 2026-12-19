@@ -1,0 +1,37 @@
+卡牌、主战者、技能、卡背图标来自 game-icons.net，按 CC BY 3.0 授权使用（https://creativecommons.org/licenses/by/3.0/）。
+图标为白色透明底 SVG，未修改图形；颜色和发光在游戏里叠加。
+
+各作者及使用的图标：
+
+- carl-olsen（game-icons.net/carl-olsen）：flame, spider-face
+
+- caro-asercion（game-icons.net/caro-asercion）：pressure-cooker, rice-cooker
+
+- cathelineau（game-icons.net/cathelineau）：swordman, tree-face
+
+- darkzaitzev（game-icons.net/darkzaitzev）：cauldron, hooded-assassin, hooded-figure, ninja-heroic-stance
+
+- Delapouite, https://delapouite.com（game-icons.net/delapouite）：angry-eyes, backpack, backward-time, bat, bear-head, binoculars, bird-scepter, boomerang, bow-arrow, car-wheel, card-burn, card-joker, carnivorous-plant, chainsaw, clown, coins, cube, devil-mask, dog-bowl, dog-house, dolphin, dream-catcher, dwarf-face, earth-america, elf-ear, enrage, exit-door, fairy, family-tree, farmer, fire-flower, fish-monster, forest, galaxy, gauntlet, goblin-head, harp, healing, ibis, ice-spell-cast, invisible, jet-fighter, katana, kraken-tentacle, lockpicks, magic-hat, megaphone, metronome, microphone, mighty-horn, moon-bats, musical-notes, musical-score, nose-front, notebook, ogre, party-popper, peace-dove, pendulum-swing, person, photo-camera, pirate-captain, plague-doctor-profile, potato, present, rat, ring, rock-golem, rolling-dices, security-gate, shambling-zombie, shop, shrug, sitting-dog, soul-vessel, speedometer, spooky-house, spy, stairs-goal, star-medal, stone-pile, stone-wall, street-light, sunrise, templar-shield, theater-curtains, trash-can, two-coins, upgrade, vampire-dracula, warhammer, wizard-face, yin-yang
+
+- faithtoken（game-icons.net/faithtoken）：card-draw, dragon-head
+
+- heavenly-dog（game-icons.net/heavenly-dog）：catapult
+
+- kier-heyl（game-icons.net/kier-heyl）：elf-helmet
+
+- Lorc, http://lorcblog.blogspot.com（game-icons.net/lorc）：aerial-signal, angel-wings, ankh, anvil, arrow-cluster, arrow-flights, axe-swing, bat-wing, beast-eye, beetle-shell, big-wave, biohazard, black-hole-bolas, bloody-sword, boots, brain, broadsword, broken-heart, broken-shield, butterfly, campfire, candle-light, cat, claw-slashes, cloak-dagger, coffin, compass, crown, crowned-skull, crystal-ball, crystal-growth, cubes, cultist, cursed-star, cycle, daemon-skull, death-note, dinosaur-rex, dna1, doctor-face, drama-masks, dripping-blade, dripping-knife, eagle-emblem, egg-clutch, evil-minion, fairy-wand, feather, fire-punch, fire-silhouette, fireball, fizzing-flask, footprint, frostfire, frozen-arrow, frozen-block, gears, ghost, grim-reaper, guitar, harpoon-chain, heart-drop, heart-organ, heat-haze, holy-symbol, hood, horned-helm, horned-skull, hound, hourglass, hunting-horn, hydra, ice-shield, imp, key, leaf-swirl, light-bulb, lightning-arc, lion, lotus-flower, magic-lamp, magic-swirl, magnifying-glass, manacles, meat-cleaver, meditation, meteor-impact, mirror-mirror, moon, mouth-watering, muscle-up, ninja-mask, paw, pentagram-rose, poison-bottle, poison-gas, portal, potion-ball, punch, puppet, quill-ink, radar-sweep, raven, robot-golem, rose, scarecrow, screaming, scroll-unfurled, sewing-needle, shadow-follower, shield-reflect, snake, spade, spider-web, spiked-tail, spiral-bloom, sprout, stone-tower, sun, swap-bag, sword-clash, sword-in-stone, sword-spin, target-arrows, teleport, test-tubes, thorny-vine, thrown-daggers, time-trap, tombstone, totem-head, trap-mask, tribal-mask, two-shadows, virus, visored-helm, wheat, whip, whirlwind, winged-arrow, wizard-staff, wolf-howl, worm-mouth
+
+- sbed（game-icons.net/sbed）：acid, circular-saw, death-skull, electric, shield
+
+- skoll（game-icons.net/skoll）：atom, chess-king, chess-rook, divided-square, evil-eyes, fangs, goat, nuclear-bomb, pocket-watch, skeleton, spinning-top, troll
+
+- various-artists（game-icons.net/various-artists）：infinity
+
+- willdabeast（game-icons.net/willdabeast）：chain-lightning, round-shield
+
+phoenix.svg 为本项目原创绘制。
+
+战场背景 art/bg/battlefield.jpg：
+- “Starry nebula over a forest”，作者 Jamison McAndie（https://unsplash.com/@jamomca），
+  来源 Wikimedia Commons（https://commons.wikimedia.org/wiki/File:Starry_nebula_over_a_forest_(Unsplash).jpg），
+  CC0 公有领域；已缩小到 1920 像素宽。

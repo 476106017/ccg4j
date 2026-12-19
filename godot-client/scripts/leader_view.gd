@@ -19,6 +19,7 @@ var _hp: Panel
 var _name: Label
 var _leader_name: Label
 var _skill: Button
+var _portrait_icon: TextureRect   ## 头像中间的主战者图标（game-icons）
 var _skill_cost: Label
 var _pp_label: Label
 var _gems: HBoxContainer
@@ -62,6 +63,14 @@ func _build() -> void:
 	portrait.mouse_exited.connect(func(): portrait_hover.emit(false))
 	add_child(portrait)
 
+	_portrait_icon = TextureRect.new()
+	_portrait_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_icon.size = Vector2(76, 76)
+	_portrait_icon.position = Vector2(32, 22)
+	_portrait_icon.modulate = Color(1, 0.96, 0.88, 0.9)
+	portrait.add_child(_portrait_icon)
 	_leader_name = UI.label("", 17, Color(1, 0.95, 0.85), true)
 	_leader_name.position = Vector2(0, 52)
 	_leader_name.size = Vector2(140, 40)
@@ -141,6 +150,21 @@ func set_player(p: Dictionary) -> void:
 	leader_id = int(leader.get("id", -1)) if leader.get("id") != null else -1
 	_name.text = str(p.get("name", ""))
 	_leader_name.text = str(leader.get("name", ""))
+	var lt := Art.leader(_leader_name.text)
+	_portrait_icon.texture = lt
+	_portrait_icon.visible = lt != null
+	# 有图标时名字挪到头像下沿，避免压住图标
+	# 血量徽章在右下角，名字放在左下、宽度收窄，长名字缩小字号
+	if lt != null:
+		_leader_name.position = Vector2(4, 96)
+		_leader_name.size = Vector2(98, 30)
+		_leader_name.clip_text = true
+		_leader_name.add_theme_font_size_override("font_size", 14 if _leader_name.text.length() <= 5 else 11)
+	else:
+		_leader_name.position = Vector2(0, 52)
+		_leader_name.size = Vector2(140, 40)
+		_leader_name.clip_text = false
+		_leader_name.add_theme_font_size_override("font_size", 17)
 	portrait.tooltip_text = str(leader.get("mark", "")) if leader.get("mark") != null else ""
 	_update_block(p)
 	(_hp.get_node("Text") as Label).text = str(int(p.get("hp", 0)))
@@ -149,6 +173,12 @@ func set_player(p: Dictionary) -> void:
 	var skill_cost = leader.get("skillCost", 0)
 	var skill_name := str(leader.get("skillName", "技能")) if leader.get("skillName") != null else "技能"
 	_skill.text = "  " + skill_name
+	_skill.icon = Art.skill(skill_name)
+	_skill.expand_icon = true
+	_skill.add_theme_constant_override("icon_max_width", 22)
+	for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		_skill.add_theme_color_override(st, Color(1, 0.92, 0.75))
+	_skill.add_theme_color_override("icon_disabled_color", Color(0.6, 0.6, 0.65, 0.7))
 	_skill_cost.text = str(int(skill_cost if skill_cost != null else 0))
 	_skill.tooltip_text = str(leader.get("skillMark", "")) if leader.get("skillMark") != null else ""
 	# canUseSkill 不考虑 PP，这里再判断一次 PP 是否足够，避免按钮亮着却用不了

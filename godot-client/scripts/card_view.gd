@@ -21,6 +21,8 @@ var marked := false          ## 换牌时被选中替换
 var _glow: Panel
 var _frame: Panel
 var _art: ColorRect
+var _icon: TextureRect          ## 卡面图标（game-icons），叠在着色器底色中间
+var _icon_shadow: TextureRect
 var _foil: ColorRect
 var _name_plate: Panel
 var _name: Label
@@ -108,6 +110,15 @@ func _build() -> void:
 		_art.position = Vector2(8, 30)
 		_art.size = Vector2(w - 16, 78)
 	add_child(_art)
+	_icon_shadow = TextureRect.new()
+	_icon = TextureRect.new()
+	for t in [_icon_shadow, _icon]:
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.visible = false
+		_art.add_child(t)
+	_icon_shadow.modulate = Color(0, 0, 0, 0.55)
 
 	_name_plate = Panel.new()
 	_name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -260,6 +271,7 @@ func set_card(card: Dictionary) -> void:
 	m.set_shader_parameter("color_b", UI.job_tint(job, colors[2]))
 	var shiny := rarity in ["GOLD", "RAINBOW", "LEGENDARY"]
 	m.set_shader_parameter("shimmer", 1.0 if shiny else 0.0)
+	_set_icon(Art.card(str(_s("name", ""))), Color(1, 0.97, 0.9, 0.93))
 	_foil.visible = shiny
 	if shiny:
 		(_foil.material as ShaderMaterial).set_shader_parameter("rainbow", 1.0 if rarity != "GOLD" else 0.0)
@@ -649,6 +661,23 @@ func _escape(s: String) -> String:
 	return s.replace("[", "［").replace("]", "］")
 
 
+## 图标放在卡图区域中间，带一层偏移的暗影增加立体感
+func _set_icon(tex: Texture2D, tint: Color, frac := 0.72) -> void:
+	_icon.visible = tex != null
+	_icon_shadow.visible = tex != null
+	if tex == null:
+		return
+	var a := _art.size
+	var side := minf(a.x, a.y) * frac
+	_icon.texture = tex
+	_icon_shadow.texture = tex
+	_icon.size = Vector2(side, side)
+	_icon.position = (a - _icon.size) / 2.0
+	_icon_shadow.size = _icon.size
+	_icon_shadow.position = _icon.position + Vector2(2, 3)
+	_icon.modulate = tint
+
+
 func _show_back() -> void:
 	_frame.add_theme_stylebox_override("panel", UI.box(Color(0.10, 0.08, 0.20), 10, UI.GOLD_DIM, 3, 6, Color(0, 0, 0, 0.6)))
 	var m: ShaderMaterial = _art.material
@@ -663,6 +692,7 @@ func _show_back() -> void:
 	m.set_shader_parameter("shimmer", 0.4)
 	_art.position = Vector2(8, 8)
 	_art.size = size - Vector2(16, 16)
+	_set_icon(Art.back(), Color(1.0, 0.85, 0.45, 0.85), 0.62)
 	_name_plate.visible = false
 	_cost.visible = false
 	_atk.visible = false
