@@ -873,6 +873,9 @@ public class GameInfo implements Serializable {
         } else if (room != null && room.startsWith("borderland-")) {
             battleMode = "borderland";
             addBattleLog("对战模式：弥留之国 - PVP");
+        } else if (room != null && room.startsWith("practice-")) {
+            battleMode = "practice";
+            addBattleLog("对战模式：练习（AI）");
         } else {
             battleMode = "normal";
             addBattleLog("对战模式：常规匹配");

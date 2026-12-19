@@ -41,6 +41,7 @@ public class MatchHandler {
 
     private static final String BORDERLAND_MODE = "borderland";
     private static final String BORDERLAND_AI_NAME = "弥留AI";
+    private static final String PRACTICE_AI_NAME = "练习AI";
 
     private final BorderlandService borderlandService;
     private final CardCatalogService cardCatalogService;
@@ -73,6 +74,10 @@ public class MatchHandler {
         }
         if ("borderland-pvp".equals(normalizedMode)) {
             startBorderlandPvpMatch(client);
+            return;
+        }
+        if ("practice".equals(normalizedMode)) {
+            startPracticeAI(client);
             return;
         }
         if (BORDERLAND_MODE.equals(normalizedMode)) {
@@ -413,6 +418,47 @@ public class MatchHandler {
         broadcastBattleLog(matchLog);
 
         log.info("玩家 {} 开始与AI战斗", sessionUserIds.get(client));
+    }
+
+    /**
+     * 练习模式：用玩家当前卡组和随机卡组的 AI 对战。
+     * 不需要签证，不结算天梯积分（AI 没有账号，gameset 普通分支里 loserId/winnerId 为空自然跳过），
+     * 也不进入弥留之国的结算流程（房间名不以 borderland- 开头）。主要给独立客户端（Godot）和新手练习用。
+     */
+    private void startPracticeAI(Session client) {
+        if (userRoom.get(client) != null) {
+            Msg.warn(client, "请不要重复进入房间！");
+            return;
+        }
+        if (aiWaitingPool.containsKey(client)) {
+            Msg.warn(client, "正在搜寻弥留之国AI，请先取消！");
+            return;
+        }
+        PlayerDeck playerDeck = userDecks.get(client);
+        if (playerDeck == null || playerDeck.getActiveDeck().isEmpty()) {
+            Msg.warn(client, "当前卡组为空，无法开始练习。");
+            return;
+        }
+        PlayerDeck aiDeck = buildRandomDeck(40);
+        if (aiDeck.getActiveDeck().isEmpty()) {
+            Msg.warn(client, "卡池暂不可用，无法生成AI卡组。");
+            return;
+        }
+        String room = "practice-ai-" + UUID.randomUUID();
+        GameInfo info = new GameInfo(room);
+        synchronized (info) {
+            userRoom.put(client, room);
+            roomGame.put(room, info);
+            roomSchedule.put(room, Executors.newScheduledThreadPool(1));
+            AiRegistry.register(info, new BorderlandAiController(PRACTICE_AI_NAME));
+            info.zeroTurnWithDecks(client, playerDeck, userNames.get(client),
+                null, aiDeck, PRACTICE_AI_NAME);
+            PlayerInfo aiPlayer = info.anotherPlayerBySession(client);
+            aiPlayer.setStep(0);
+            aiPlayer.setAiControlled(true);
+            aiPlayer.setName(PRACTICE_AI_NAME);
+        }
+        Msg.send(client, "练习开始！你将与【" + PRACTICE_AI_NAME + "】对战，请完成换牌。");
     }
 
     private PlayerDeck buildDeckFromVisa(BorderlandVisa visa) {
