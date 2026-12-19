@@ -31,6 +31,9 @@ public class Msg<T> {
                 session.getBasicRemote().sendObject(new Msg<>("story",msg));
             } catch (Exception e) {
                 // Session已关闭，忽略错误
+            } catch (StackOverflowError e) {
+                // 序列化出现循环引用：记录下来，但不要让 Error 冒泡把整个 WebSocket 连接弄断
+                org.slf4j.LoggerFactory.getLogger(Msg.class).error("消息序列化栈溢出（对象存在循环引用）", e);
             }
         }
     }
@@ -43,6 +46,9 @@ public class Msg<T> {
                 session.getBasicRemote().sendObject(new Msg<>(msg));
             } catch (Exception e) {
                 // Session已关闭，忽略错误
+            } catch (StackOverflowError e) {
+                // 序列化出现循环引用：记录下来，但不要让 Error 冒泡把整个 WebSocket 连接弄断
+                org.slf4j.LoggerFactory.getLogger(Msg.class).error("消息序列化栈溢出（对象存在循环引用）", e);
             }
         }
     }
@@ -55,6 +61,9 @@ public class Msg<T> {
                 session.getBasicRemote().sendObject(new Msg<>("warn",msg));
             } catch (Exception e) {
                 // Session已关闭，忽略错误
+            } catch (StackOverflowError e) {
+                // 序列化出现循环引用：记录下来，但不要让 Error 冒泡把整个 WebSocket 连接弄断
+                org.slf4j.LoggerFactory.getLogger(Msg.class).error("消息序列化栈溢出（对象存在循环引用）", e);
             }
         }
     }
@@ -67,6 +76,9 @@ public class Msg<T> {
                 session.getBasicRemote().sendObject(new Msg<>(channel,data));
             } catch (Exception e) {
                 // Session已关闭，忽略错误
+            } catch (StackOverflowError e) {
+                // 序列化出现循环引用：记录下来，但不要让 Error 冒泡把整个 WebSocket 连接弄断
+                org.slf4j.LoggerFactory.getLogger(Msg.class).error("消息序列化栈溢出（对象存在循环引用）", e);
             }
         }
     }

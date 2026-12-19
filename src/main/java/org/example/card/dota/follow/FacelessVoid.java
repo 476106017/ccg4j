@@ -65,7 +65,11 @@ public class FacelessVoid extends FollowCard {
 
         public void init() {
             setPlay(new Play(()->{
-                FollowCard faceless = (FollowCard) getParent();
+                // 技能牌是灵魂绑定会一直留在手里，虚空假面离场后不应再生效
+                if(!(getParent() instanceof FollowCard faceless) || !faceless.atArea()){
+                    info.msg(getNameWithOwner() + "：虚空假面不在场，技能无效");
+                    return;
+                }
                 faceless.addKeyword("疾驰");
                 faceless.setTurnAttackMax(2);
             }));

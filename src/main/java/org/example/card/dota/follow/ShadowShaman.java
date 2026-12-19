@@ -144,7 +144,11 @@ public class ShadowShaman extends FollowCard {
         public void init() {
             setPlay(new Play(()->enemyPlayer().getAreaFollowsAsGameObj(),true,obj->{
                 if(obj instanceof FollowCard followCard){
-                    Card shadowShaman = (Card) getParent();
+                    // 暗影萨满离场后枷锁不应再生效
+                    if(!(getParent() instanceof Card shadowShaman) || !shadowShaman.atArea()){
+                        info.msg(getNameWithOwner() + "：暗影萨满不在场，枷锁无效");
+                        return;
+                    }
                     shadowShaman.addKeyword("缴械");
                     target = followCard;
                     startTurn = info.getTurn();

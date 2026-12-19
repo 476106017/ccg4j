@@ -876,6 +876,8 @@ if ($.trim(userName)) {
             case "swap":
                 hideBorderlandAutoOverlay();
                 $('#wait-room-modal').modal('hide');
+                // 游戏重启时棋盘弹窗还开着，会盖住换牌弹窗导致无法点击；先关掉，换牌结束(swapOver)再打开
+                $('#senjou-modal').modal('hide');
                 $('#swap-card-modal').modal('show');
                 $("#swap-confirm").show();
                 $('#swap-card').html("");

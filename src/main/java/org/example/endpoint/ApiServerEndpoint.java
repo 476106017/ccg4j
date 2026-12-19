@@ -271,10 +271,17 @@ public class ApiServerEndpoint {
                     default -> { }
                 }
             } catch (RuntimeException e) {
-                // gameset() 通过抛出 "Game Set" 结束调用栈，属于正常流程
-                if (!"Game Set".equals(e.getMessage())) {
+                // gameset() 通过抛出 "Game Set" 结束调用栈，属于正常流程；
+                // Leader.skill 等在条件不满足时会先给玩家发提示，再抛无消息的 RuntimeException 中断操作，也不算错误
+                boolean expected = "Game Set".equals(e.getMessage())
+                    || (e.getClass() == RuntimeException.class && e.getMessage() == null);
+                if (!expected) {
                     log.error("处理对局指令异常: command={}, param={}", command, param, e);
                 }
+            } catch (StackOverflowError e) {
+                // 不让 Error 冒泡到 Tomcat（会直接关闭连接，玩家被判断线负）
+                log.error("处理对局指令栈溢出: command={}, param={}", command, param, e);
+                Msg.warn(session, "服务器处理该操作时出错，请重试其他操作");
             }
         }
     }

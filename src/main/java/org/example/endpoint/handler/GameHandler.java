@@ -78,15 +78,7 @@ public class GameHandler {
 
         player.setStep(0);
         // 调用方（ApiServerEndpoint）已持有 info 的锁，双方同时换牌也只会有一个线程走到这里开局
-        if(info.anotherPlayerBySession(client).getStep()==0){
-            String turnPlayerName = info.getPlayerInfos()[info.getTurnPlayer()].getName();
-            // 两名玩家都换完了，开始游戏
-            info.msg("双方均交换完成，游戏开始！由【"+turnPlayerName+"】先攻。");
-            info.beginGame();
-            // 房间计时器：弥留之国在建房时已经放好了，这里只在缺失时创建（原来直接 put 会覆盖并泄漏旧线程池）
-            roomSchedule.computeIfAbsent(room, r -> Executors.newScheduledThreadPool(1));
-            info.startTurn();
-        }else {
+        if(!info.startIfBothSwapped()){
             Msg.send(client,"请等待对方换牌");
         }
     }

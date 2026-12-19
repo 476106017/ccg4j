@@ -92,22 +92,47 @@ public class GameInfo implements Serializable {
 
     }
 
+    /**
+     * 游戏重启（目前由普奇神父 Made in Heaven 触发）：双方用开局时的卡组重新发牌、重新换牌，
+     * 触发重启的一方（当前回合玩家）成为先手。
+     * <p>
+     * 原来这里用 userDecks 重新取卡组：弥留之国用的是签证卡组、AI 没有会话，
+     * userDecks.get(null) 直接空指针，对局卡死；而且还会注销 AI 控制器，AI 再也不行动。
+     */
     public void resetGame(){
         msg("游戏重启！");
-        AiRegistry.unregister(this);
+        resetCount++;
         ScheduledExecutorService oldScheduler = roomSchedule.remove(getRoom());
-        if (oldScheduler != null) oldScheduler.shutdown();
+        if (oldScheduler != null) oldScheduler.shutdown();// 换牌完成后 GameHandler.swap 会重新创建
         if (rope != null) rope.cancel(false);
         ropeToken++;// 让已经排队的超时任务失效
+        int first = turnPlayer;
+        int second = 1 - turnPlayer;
+        boolean[] ai = {playerInfos[0].isAiControlled(), playerInfos[1].isAiControlled()};
+        Session[] sessions = initialSessions.clone();
+        PlayerDeck[] decks = initialDecks.clone();
+        String[] names = initialNames.clone();
         this.turn = 1;
         this.turnPlayer = 0;
-        Session thisSession = thisPlayer().session;
-        Session oppoSession = oppositePlayer().session;
+        this.moreTurn = 0;
         this.playerInfos = new PlayerInfo[2];
         this.playerInfos[0] = new PlayerInfo(this,true);
         this.playerInfos[1] = new PlayerInfo(this,false);
-        zeroTurn(thisSession,oppoSession);
+        // AI 玩家不需要换牌，要在发牌前就标记好
+        if (ai[first]) { playerInfos[0].setAiControlled(true); }
+        if (ai[second]) { playerInfos[1].setAiControlled(true); }
+        zeroTurnWithDecks(sessions[first], decks[first], names[first],
+            sessions[second], decks[second], names[second]);
+        for (PlayerInfo p : playerInfos) {
+            if (p.isAiControlled()) p.setStep(0);
+        }
     }
+
+    // 开局参数（按座位 0/1 保存），用于游戏重启时用同样的卡组重新开始
+    private transient int resetCount = 0;// 每次重启+1，endTurn 用它判断回合结束效果里是否发生了重启
+    private transient Session[] initialSessions = new Session[2];
+    private transient PlayerDeck[] initialDecks = new PlayerDeck[2];
+    private transient String[] initialNames = new String[2];
 
     public void msg(String msg){
         try {
@@ -768,6 +793,49 @@ public class GameInfo implements Serializable {
         Msg.send(oppositePlayer().getSession(),"swapOver","");
 
     }
+    /** 换牌限时（秒）：超时未确认的玩家视为不换牌。原来没有限时，一方不点确认对局就永远卡在换牌阶段 */
+    public static final int SWAP_TIMEOUT_SECONDS = 45;
+    private transient boolean started = false;// 是否已经开局（双方换牌完成），防止重复开局
+
+    /**
+     * 双方都完成换牌（step==0）时开局：beginGame → 确保房间计时器存在 → startTurn。
+     * 必须在持有本对象锁时调用。返回是否已开局。
+     */
+    public boolean startIfBothSwapped(){
+        if (started || gameset) return started;
+        if (playerInfos[0].getStep() < 0 || playerInfos[1].getStep() < 0) return false;
+        started = true;
+        msg("双方均交换完成，游戏开始！由【"+thisPlayer().getName()+"】先攻。");
+        beginGame();
+        // 房间计时器：弥留之国在建房时已经放好了，这里只在缺失时创建
+        roomSchedule.computeIfAbsent(getRoom(), r -> java.util.concurrent.Executors.newScheduledThreadPool(1));
+        startTurn();
+        return true;
+    }
+
+    /** 安排换牌超时任务 */
+    private void scheduleSwapTimeout(){
+        ScheduledExecutorService scheduler =
+            roomSchedule.computeIfAbsent(getRoom(), r -> java.util.concurrent.Executors.newScheduledThreadPool(1));
+        final int resetToken = resetCount;
+        scheduler.schedule(() -> {
+            synchronized (this) {
+                if (gameset || started || resetToken != resetCount) return;
+                try {
+                    for (PlayerInfo p : playerInfos) {
+                        if (p.getStep() < 0) {
+                            p.setStep(0);
+                            msg(p.getName() + "换牌超时，保留初始手牌");
+                        }
+                    }
+                    startIfBothSwapped();
+                } catch (RuntimeException e) {
+                    if (!"Game Set".equals(e.getMessage())) log.error("换牌超时处理异常 room={}", room, e);
+                }
+            }
+        }, SWAP_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+
     /** 第 0 回合（发牌+换牌），卡组取自玩家当前选择的卡组 */
     public void zeroTurn(Session u0, Session u1){
         zeroTurnWithDecks(u0, userDecks.get(u0), userNames.get(u0),
@@ -780,6 +848,9 @@ public class GameInfo implements Serializable {
 
         Objects.requireNonNull(deck0, "Deck for first player is missing");
         Objects.requireNonNull(deck1, "Deck for second player is missing");
+        initialSessions = new Session[]{u0, u1};
+        initialDecks = new PlayerDeck[]{deck0, deck1};
+        initialNames = new String[]{name0, name1};
 
         // 初始化对战统计
         battleStartTime = System.currentTimeMillis();
@@ -822,7 +893,9 @@ public class GameInfo implements Serializable {
 
         p0.draw(3);
         p1.draw(3);
-        msg("游戏开始，请选择3张手牌交换");
+        started = false;
+        msg("游戏开始，请在" + SWAP_TIMEOUT_SECONDS + "秒内选择要交换的手牌");
+        scheduleSwapTimeout();
         Msg.send(p0.getSession(),"swap",p0.getHand());
         Msg.send(p1.getSession(),"swap",p1.getHand());
     }
@@ -942,6 +1015,7 @@ public class GameInfo implements Serializable {
     public void endTurn(){
         if (gameset) return;
         ropeToken++;// 本回合已结束，让还没执行的超时任务失效
+        final int resetBefore = resetCount;
         thisPlayer().autoDiscover();
         msg(thisPlayer().getName()+"的回合结束");
         try {
@@ -953,7 +1027,9 @@ public class GameInfo implements Serializable {
             log.error("回合结束效果异常 room={}", room, e);
         }
 
-        if(thisPlayer().getStep() == -1)return;// 回合结束效果触发了重启游戏
+        // 回合结束效果触发了重启游戏：新对局从换牌开始，不再切换回合。
+        // 原来用“当前玩家 step==-1”判断，AI 先手时 AI 的 step 是 0，会在玩家还没换牌时直接开回合
+        if(resetCount != resetBefore)return;
         // 是否有追加回合
         if(moreTurn>0){
             moreTurn--;

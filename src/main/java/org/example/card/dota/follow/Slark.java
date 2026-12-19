@@ -64,7 +64,12 @@ public class Slark extends FollowCard {
 
         public void init() {
             setPlay(new Play(()->{
-                Slark slark = (Slark)getParent();
+                // 黑暗契约的“父卡”必须是斯拉克。原来新的契约用 this.createCard 生成，父卡变成了上一张契约，
+                // 第二次使用时强转 Slark 抛 ClassCastException（实测出现）
+                if(!(getParent() instanceof Slark slark) || !slark.atArea()){
+                    info.msg(getNameWithOwner() + "找不到在场的斯拉克，契约无效");
+                    return;
+                }
                 new Damage(this, slark, slark.getHp()>1?1:0).apply();
 
                 Leader leader = ownerLeader();
@@ -73,7 +78,7 @@ public class Slark extends FollowCard {
                     slark.removeKeywordAll("缴械");
                     slark.removeKeywordAll("无法回复");
                     slark.removeKeywordAll("游魂");
-                    ownerPlayer().addHand(createCard(DarkPact.class));
+                    ownerPlayer().addHand(slark.createCard(DarkPact.class));
                 }),true);
             }));
         }

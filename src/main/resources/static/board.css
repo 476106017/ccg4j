@@ -239,6 +239,18 @@
   transform: translateY(-62%) scale(1.15) !important;
 }
 
+/* 抬起后在卡牌下方留一块透明的悬停区：否则鼠标停在手牌下半部分时，
+   卡牌抬起就离开了鼠标 → 落回 → 又被悬停，来回抖动、点不中 */
+.hand .card { position: relative; }
+.hand .card:hover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 90%;
+}
+
 .hand .card.can-play {
   box-shadow: 0 0 0 3px rgba(124, 252, 0, 0.55), 0 0 22px rgba(124, 252, 0, 0.5);
 }

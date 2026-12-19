@@ -95,7 +95,11 @@ public class PhantomAssassin extends FollowCard {
         public void init() {
             setPlay(new Play(()->enemyPlayer().getAreaFollowsAsGameObj(),true,obj->{
                 if(obj instanceof FollowCard followCard){
-                    FollowCard parent = (FollowCard) getParent();
+                    // 幻影刺客离场后（技能牌灵魂绑定仍在手里）不应再能“攻击”
+                    if(!(getParent() instanceof FollowCard parent) || !parent.atArea()){
+                        info.msg(getNameWithOwner() + "：幻影刺客不在场，技能无效");
+                        return;
+                    }
                     parent.attack(followCard);
                     parent.setTurnAttack(0);
                 }
