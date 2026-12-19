@@ -37,7 +37,6 @@ public class Draven extends FollowCard {
             summonPosition = ownerPlayer().getArea().indexOf(this);
         }));
         addEffects(new Effect(this,this, EffectTiming.WhenAttack, obj->{
-            FollowCard followCard = (FollowCard) obj;
             int position = ownerPlayer().getArea().indexOf(this);
             if(summonPosition == position){
                 Damage damage = (Damage) obj;

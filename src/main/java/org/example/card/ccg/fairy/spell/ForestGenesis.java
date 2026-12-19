@@ -144,8 +144,11 @@ public class ForestGenesis extends SpellCard {
                     plants.forEach(plantCard->{
                         if(plantCard.atArea()){
                             plantCard.death();
-                            List<AreaCard> oppositeArea = enemyPlayer().getArea();
-                            oppositeArea.get((int) (oppositeArea.size() * Math.random())).death();
+                            // 随机破坏1张对手随从卡（对手场上没有随从时落空，原来这里会数组越界中断整个效果）
+                            List<AreaCard> enemyFollows = enemyPlayer().getArea().stream()
+                                .filter(areaCard -> areaCard instanceof FollowCard).toList();
+                            if(!enemyFollows.isEmpty())
+                                enemyFollows.get((int) (enemyFollows.size() * Math.random())).death();
                             ownerPlayer().draw(1);
                         }
                     });

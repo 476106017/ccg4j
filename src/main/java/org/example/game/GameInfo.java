@@ -8,7 +8,6 @@ import org.example.card.*;
 import org.example.constant.EffectTiming;
 import org.example.game.ai.AiRegistry;
 import org.example.system.GameConfig;
-import org.example.system.util.CardPackage;
 import org.example.system.util.Lists;
 import org.example.system.util.Maps;
 import org.example.system.util.Msg;
@@ -572,10 +571,35 @@ public class GameInfo implements Serializable {
 //        msg("——————开始结算——————");
 
         consumeEffectChain(chainDeep);
+        sweepDeadFollows();
         // 计算主战者死亡状况
         measureLeader();
         inSettle = false;
     }
+    /**
+     * 结算收尾：连锁被截断（超过 chainDeep 层或 canChain=false）时，最后一轮里新产生的破坏事件会被清空，
+     * 导致生命值≤0 的随从留在场上（显示负血）。这里把场上生命值≤0 的随从直接送入墓地，不再触发任何效果。
+     * “无法破坏”的随从按原规则保留。
+     */
+    void sweepDeadFollows(){
+        List<FollowCard> dead = new ArrayList<>();
+        for (PlayerInfo p : playerInfos) {
+            if (p == null) continue;
+            p.getArea().forEach(areaCard -> {
+                if (areaCard instanceof FollowCard f && f.getHp() <= 0 && !f.hasKeyword("无法破坏")) dead.add(f);
+            });
+        }
+        if (dead.isEmpty()) return;
+        dead.forEach(f -> {
+            msg(f.getNameWithOwner() + "生命值归零，直接送入墓地");
+            f.death();
+        });
+        // 本次死亡结算后不触发任何效果
+        effectInstances.clear();
+        events.clear();
+        incommingDamages.clear();
+    }
+
     public void consumeEffectChain(int deep){
 //        msg("——————开始触发事件——————");
         measureFollows();
@@ -979,12 +1003,6 @@ public class GameInfo implements Serializable {
         msgToOppositePlayer("等待对手出牌......");
         Msg.send(thisPlayer().getSession(),"yourTurn","");
         Msg.send(oppositePlayer().getSession(),"enemyTurn","");
-
-        if(turn==10){// TODO 活动模式，第10回合奖励
-            final List<Class<? extends Card>> classes = CardPackage.randCard("passive", 3);
-            final List<Card> list =  classes.stream().map(clazz -> (Card)thisPlayer().getLeader().createCard(clazz)).toList();
-            thisPlayer().discoverCard(list,card -> card.getPlay().effect().accept(0,new ArrayList<>()));
-        }
 
         // AI 回合：同步执行 AI 行动（仍在当前线程、当前锁内），AI 行动完会调用 endTurnOfCommand
         AiRegistry.onTurnStart(this);

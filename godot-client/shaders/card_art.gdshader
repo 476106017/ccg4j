@@ -7,6 +7,7 @@ uniform vec4 color_a : source_color = vec4(0.2, 0.1, 0.1, 1.0);
 uniform vec4 color_b : source_color = vec4(0.9, 0.5, 0.2, 1.0);
 uniform float shimmer = 0.0;   // 金卡/传说卡的流光强度
 uniform float dim = 0.0;       // 变暗（不可用时）
+uniform int shape = 0;         // 卡图窗口形状：0 矩形（随从）1 拱形（法术）2 八角（护符）3 盾形（装备）
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + seed * 17.13) * 43758.5453); }
 float noise(vec2 p) {
@@ -38,5 +39,24 @@ void fragment() {
 	// 边缘压暗
 	col *= 1.0 - smoothstep(0.35, 0.75, r) * 0.55;
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * 0.45, dim);
-	COLOR = vec4(col, 1.0);
+	// 按卡牌类型裁出不同形状的卡图窗口，一眼区分类型；边缘做 1~2 像素的柔化
+	float inside = 1.0;
+	vec2 q = abs(uv - 0.5) * 2.0;           // 0（中心）~1（边缘）
+	vec2 px = fwidth(uv) * 2.0;
+	if (shape == 1) {
+		// 拱形：上半部分是半椭圆，下半部分矩形
+		vec2 e = vec2(q.x, max(0.0, 0.5 - uv.y) * 2.0);
+		float d = length(e) - 1.0;
+		inside = 1.0 - smoothstep(-px.x, px.x, d);
+	} else if (shape == 2) {
+		// 八角：四角切掉
+		float d = (q.x + q.y) - 1.45;
+		inside = 1.0 - smoothstep(-px.x * 1.5, px.x * 1.5, d);
+	} else if (shape == 3) {
+		// 盾形：下半部分收成尖角
+		float t = clamp((uv.y - 0.45) / 0.55, 0.0, 1.0);
+		float d = q.x - (1.0 - t * t * 0.85);
+		inside = 1.0 - smoothstep(-px.x, px.x, d);
+	}
+	COLOR = vec4(col, inside);
 }

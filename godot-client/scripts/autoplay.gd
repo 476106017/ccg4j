@@ -330,8 +330,16 @@ func _step_battle() -> void:
 			if targets.is_empty():
 				battle._cancel_mode()
 				continue
+			# 目标列表已经按守护规则过滤（有守护时只剩守护随从）；守护优先，其次随机打脸或打随从
 			var target: Control = battle.enemy_leader
-			if not targets.has(battle.enemy_leader.leader_id) or randf() < 0.4:
+			var guard_target: CardView = null
+			for e in battle.enemy_area_views.values():
+				if targets.has(e.card_id) and battle._has_kw(e.data, "守护"):
+					guard_target = e
+					break
+			if guard_target != null:
+				target = guard_target
+			elif not targets.has(battle.enemy_leader.leader_id) or randf() < 0.4:
 				for e in battle.enemy_area_views.values():
 					if targets.has(e.card_id):
 						target = e

@@ -23,7 +23,9 @@ var _skill_cost: Label
 var _pp_label: Label
 var _gems: HBoxContainer
 var _stats: Label
-var _status: Label
+var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示详情
+var _status_count: Panel     ## 图标右下角的小数字（多于 1 项时）
+var _status_n := 0
 var statuses: Array = []      ## 服务端 leaderStatuses：status（计数类状态）/ effect（某张卡给主战者挂的效果，带 card）
 var _t := 0.0
 
@@ -108,13 +110,20 @@ func _build() -> void:
 	_stats.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_stats)
 
-	_status = UI.label("", 14, Color(1, 0.8, 0.3), true)
-	_status.position = Vector2(156, 134)
+	_status = UI.badge(Color(0.95, 0.62, 0.10), 34, "!", 24)
+	_status.position = Vector2(100, 2)
+	_status.pivot_offset = _status.size / 2.0
+	(_status.get_node("Text") as Label).add_theme_color_override("font_color", Color(0.18, 0.08, 0.0))
+	(_status.get_node("Text") as Label).add_theme_color_override("font_outline_color", Color(1, 0.9, 0.6, 0.6))
 	_status.mouse_filter = Control.MOUSE_FILTER_STOP
 	_status.mouse_default_cursor_shape = Control.CURSOR_HELP
 	_status.mouse_entered.connect(func(): effects_hover.emit(true, statuses))
 	_status.mouse_exited.connect(func(): effects_hover.emit(false, statuses))
+	_status.visible = false
 	add_child(_status)
+	_status_count = UI.badge(Color(0.12, 0.10, 0.08), 18, "", 11)
+	_status_count.position = Vector2(22, 21)
+	_status.add_child(_status_count)
 
 
 func set_player(p: Dictionary) -> void:
@@ -166,19 +175,16 @@ func set_player(p: Dictionary) -> void:
 	_stats.tooltip_text = "牌库抽空时：" + (over if over != "" else "无特殊效果")
 
 	statuses = p.get("leaderStatuses", []) if p.get("leaderStatuses") is Array else []
-	if statuses.is_empty():
-		_status.text = ""
-	else:
-		var effect_n := 0
-		for st in statuses:
-			if st is Dictionary and st.get("type") != "status":
-				effect_n += 1
-		var parts := []
-		if statuses.size() > effect_n:
-			parts.append("状态 ×%d" % (statuses.size() - effect_n))
-		if effect_n > 0:
-			parts.append("效果 ×%d" % effect_n)
-		_status.text = "◆ " + " · ".join(parts) + "（悬停查看）"
+	# 有状态或主战者效果时，在头像右上角显示一个“！”图标（类似触发标记），悬停查看是哪些卡牌提供的
+	_status.visible = not statuses.is_empty()
+	_status_count.visible = statuses.size() > 1
+	(_status_count.get_node("Text") as Label).text = str(statuses.size())
+	if statuses.size() > _status_n:
+		# 新增了效果：图标弹一下
+		var tw := _status.create_tween()
+		_status.scale = Vector2(1.6, 1.6)
+		tw.tween_property(_status, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_status_n = statuses.size()
 
 
 ## 头像中心的全局坐标（用于箭头、攻击动画）
@@ -212,3 +218,33 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_ring_style.shadow_size = int(18 + 8 * sin(_t * 5.0))
+
+
+# region 卡牌移动动画的锚点：“牌库 N   墓地 N”文字的位置（相对战斗界面），以及到达时的闪动
+func _stats_part_center(prefix: String, part: String) -> Vector2:
+	var f := _stats.get_theme_font("font")
+	var fs := _stats.get_theme_font_size("font_size")
+	var x0 := f.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := f.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return position + _stats.position + Vector2(x0 + w / 2.0, _stats.size.y / 2.0)
+
+
+func deck_anchor() -> Vector2:
+	var t := _stats.text
+	return _stats_part_center("", t.get_slice("   ", 0))
+
+
+func grave_anchor() -> Vector2:
+	var t := _stats.text
+	return _stats_part_center(t.get_slice("   ", 0) + "   ", t.get_slice("   ", 1))
+
+
+func pulse_stats() -> void:
+	_stats.pivot_offset = _stats.size / 2.0
+	var tw := _stats.create_tween()
+	_stats.modulate = Color(1.6, 1.4, 0.8)
+	_stats.scale = Vector2(1.12, 1.12)
+	tw.set_parallel(true)
+	tw.tween_property(_stats, "modulate", Color.WHITE, 0.5)
+	tw.tween_property(_stats, "scale", Vector2.ONE, 0.4)
+# endregion

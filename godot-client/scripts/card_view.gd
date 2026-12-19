@@ -33,6 +33,9 @@ var _extra: Panel
 var _chips: HBoxContainer
 var _mark: Panel
 var _equip: Panel            ## 战场紧凑版：挂在随从下沿的装备签条
+var _deco: Panel             ## 内框线：法术、护符、守护随从各有自己的内框，强化类型辨识
+var _mech: HBoxContainer       ## 战场卡底部：亡语骷髅 / 触发闪电（炉石风格）
+var _emblem: Emblem          ## 类型徽记：法术（四角星）、护符（宝石）、守护（盾牌）
 var _equip_label: Label
 var _glow_style: StyleBoxFlat
 var _t := 0.0
@@ -88,6 +91,12 @@ func _build() -> void:
 	_frame.size = size
 	_frame.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 	add_child(_frame)
+	_deco = Panel.new()
+	_deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_deco.position = Vector2(5, 5)
+	_deco.size = size - Vector2(10, 10)
+	_deco.visible = false
+	add_child(_deco)
 
 	_art = ColorRect.new()
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -149,14 +158,39 @@ func _build() -> void:
 		_desc.add_theme_constant_override("line_separation", -1)
 		add_child(_desc)
 
+	_emblem = Emblem.new()
+	_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_emblem.size = Vector2(30, 32)
+	_emblem.pivot_offset = _emblem.size / 2.0
+	if compact:
+		_emblem.position = Vector2(w / 2.0 - 15, h - 38)
+		_emblem.scale = Vector2(1.25, 1.25)
+	else:
+		# 完整卡面：放在卡图右下角，不压类型和描述文字
+		_emblem.position = Vector2(w - 40, 76)
+		_emblem.scale = Vector2(0.9, 0.9)
+	_emblem.visible = false
+	add_child(_emblem)
+	_mech = HBoxContainer.new()
+	_mech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mech.alignment = BoxContainer.ALIGNMENT_CENTER
+	_mech.add_theme_constant_override("separation", 2)
+	_mech.size = Vector2(w, 26)
+	_mech.position = Vector2(0, h - 36)
+	_mech.visible = false
+	add_child(_mech)
+
 	_chips = HBoxContainer.new()
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips.add_theme_constant_override("separation", 3)
+	# 关键词图标一排：战场紧凑版在卡图左上角，完整卡面在卡图左下角
 	if compact:
-		_chips.position = Vector2(8, h - 52)
-		_chips.size = Vector2(w - 16, 16)
-		_chips.alignment = BoxContainer.ALIGNMENT_CENTER
-		add_child(_chips)
+		_chips.position = Vector2(7, 27)
+		_chips.size = Vector2(w - 14, 22)
+	else:
+		_chips.position = Vector2(11, 84)
+		_chips.size = Vector2(w - 60, 22)
+	add_child(_chips)
 
 	_foil = ColorRect.new()
 	_foil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -215,13 +249,12 @@ func set_card(card: Dictionary) -> void:
 	var colors: Array = UI.TYPE_COLORS.get(type, UI.TYPE_COLORS["FOLLOW"])
 	var rc: Color = UI.RARITY_COLORS.get(rarity, UI.RARITY_COLORS["BRONZE"])
 	var keywords: Array = _s("keywords", [])
-	var guard := keywords.has("守护")
-	var border_w := 5 if (guard and compact) else 3
-	var border := Color(0.80, 0.82, 0.86) if (guard and compact) else rc
-	_frame.add_theme_stylebox_override("panel", UI.box(colors[0], 10, border, border_w, 6, Color(0, 0, 0, 0.6)))
+	var guard := keywords.has("守护") and type == "FOLLOW"
+	_apply_shape(type, guard, colors, rc)
 
 	var job := str(_s("job", ""))
 	var m: ShaderMaterial = _art.material
+	m.set_shader_parameter("shape", {"SPELL": 1, "AMULET": 2, "EQUIP": 3}.get(type, 0))
 	m.set_shader_parameter("seed", UI.name_seed(str(_s("name", ""))))
 	m.set_shader_parameter("color_a", UI.job_tint(job, colors[1]))
 	m.set_shader_parameter("color_b", UI.job_tint(job, colors[2]))
@@ -243,7 +276,7 @@ func set_card(card: Dictionary) -> void:
 		name_size -= 1
 	_name.add_theme_font_size_override("font_size", name_size)
 
-	_cost.visible = not compact
+	_cost.visible = not compact and data.get("overdraw") != true
 	(_cost.get_node("Text") as Label).text = str(_num("cost"))
 
 	var is_follow := type == "FOLLOW"
@@ -288,24 +321,226 @@ func set_card(card: Dictionary) -> void:
 		_desc.add_theme_font_size_override("bold_font_size", fs)
 		_desc.scroll_to_line(0)
 
+	if data.get("overdraw") == true:
+		# 牌库已空时的“超抽效果”卡：暗红配色、无费用、无类型徽记
+		m.set_shader_parameter("color_a", Color(0.25, 0.03, 0.04))
+		m.set_shader_parameter("color_b", Color(0.95, 0.30, 0.15))
+		m.set_shader_parameter("shape", 0)
+		_emblem.visible = false
+		var sb := UI.box(Color(0.16, 0.04, 0.05), 10, Color(0.85, 0.25, 0.2), 3, 6, Color(0, 0, 0, 0.6))
+		_frame.add_theme_stylebox_override("panel", sb)
+		_deco.visible = false
+		_name_plate.position.x = 5.0
+		_name_plate.size.x = size.x - 10.0
+		_name.offset_left = 2
+
+	# 关键词图标（吸血、灵魂绑定、速攻……），悬停卡牌时左侧有文字说明
+	for c in _chips.get_children():
+		c.queue_free()
+	var shown := 0
+	for k in _distinct(keywords):
+		if not KeywordIcon.has_icon(str(k)):
+			continue
+		if shown >= (4 if compact else 4):
+			break
+		var ic := KeywordIcon.new()
+		ic.setup(str(k), 22.0 if compact else 20.0)
+		_chips.add_child(ic)
+		shown += 1
 	if compact:
-		for c in _chips.get_children():
-			c.queue_free()
-		var shown := 0
-		for k in _distinct(keywords):
-			if shown >= 3:
-				break
-			_chips.add_child(_chip(str(k)))
-			shown += 1
 		var eq := equipment()
 		_equip.visible = not eq.is_empty()
 		if not eq.is_empty():
-			var t := "装·" + str(eq.get("name", ""))
+			var t := str(eq.get("name", ""))
 			var cd := int(eq.get("countdown", -1)) if eq.get("countdown") != null else -1
 			if cd > 0:
 				t += "（%d）" % cd
 			_equip_label.text = t
 	set_highlight(highlight)
+
+
+# region 类型外观
+## 不同类型的卡牌用不同的卡框外形：随从是圆角矩形；法术顶部是拱形（像卷轴/法阵门）；
+## 护符四角切成八角（像符牌）；装备下沿收成盾形。守护随从加银色粗边、内框和盾牌徽记。
+func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
+	var w := size.x
+	var r_tl := 10
+	var r_tr := 10
+	var r_bl := 10
+	var r_br := 10
+	var detail := 8
+	var border := rc
+	var border_w := 3
+	match type:
+		"SPELL":
+			r_tl = int(w * 0.34)
+			r_tr = r_tl
+		"AMULET":
+			r_tl = 18 if compact else 24
+			r_tr = r_tl
+			r_bl = r_tl
+			r_br = r_tl
+			detail = 1
+		"EQUIP":
+			r_bl = 30
+			r_br = 30
+	if guard and compact:
+		border = Color(0.86, 0.88, 0.93)
+		border_w = 5
+	var sb := UI.box(colors[0], 10, border, border_w, 6, Color(0, 0, 0, 0.6))
+	if guard and compact:
+		sb.shadow_color = Color(0.75, 0.80, 0.90, 0.55)
+		sb.shadow_size = 8
+	_set_radii(sb, r_tl, r_tr, r_bl, r_br, detail)
+	_frame.add_theme_stylebox_override("panel", sb)
+	_set_radii(_glow_style, r_tl, r_tr, r_bl, r_br, detail)
+
+	# 内框线
+	var deco_col := Color(0, 0, 0, 0)
+	if guard and compact:
+		deco_col = Color(0.62, 0.66, 0.74, 0.95)
+	elif type in ["SPELL", "AMULET", "EQUIP"]:
+		deco_col = Color(colors[2].r, colors[2].g, colors[2].b, 0.55)
+	_deco.visible = deco_col.a > 0
+	if _deco.visible:
+		var inner := StyleBoxFlat.new()
+		inner.bg_color = Color(0, 0, 0, 0)
+		inner.border_color = deco_col
+		inner.set_border_width_all(2 if guard and compact else 1)
+		inner.anti_aliasing = true
+		var k := 5
+		_set_radii(inner, maxi(r_tl - k, 3), maxi(r_tr - k, 3), maxi(r_bl - k, 3), maxi(r_br - k, 3), detail)
+		_deco.add_theme_stylebox_override("panel", inner)
+
+	# 名牌：法术的拱顶、护符的切角会挤占顶部两侧，名牌往里收
+	var narrow := type in ["SPELL", "AMULET"]
+	_name_plate.position.x = 16.0 if narrow else 5.0
+	_name_plate.size.x = w - (32.0 if narrow else 10.0)
+	_name.offset_left = 2 if compact else (10 if narrow else 16)
+
+	# 类型徽记
+	var kind := ""
+	if guard and compact:
+		kind = "guard"
+	elif type == "SPELL":
+		kind = "spell"
+	elif type == "AMULET":
+		kind = "amulet"
+	_emblem.visible = kind != "" and not is_back
+	_emblem.kind = kind
+	_emblem.tint = colors[2]
+	_emblem.queue_redraw()
+
+	# 亡语 / 触发效果图标（只在战场上的紧凑卡显示，和炉石一样）
+	for ch in _mech.get_children():
+		ch.queue_free()
+	var mech: Array = mechanics(str(data.get("mark", ""))) if compact and not is_back else []
+	for k in mech:
+		var mi := MechIcon.new()
+		mi.kind = k
+		mi.custom_minimum_size = Vector2(26, 26)
+		mi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mech.add_child(mi)
+	_mech.visible = not mech.is_empty()
+	# 和守护/护符徽记同在底部中间时，往上挪一点避开
+	_mech.position.y = size.y - (70.0 if _emblem.visible else 36.0)
+
+
+static func _set_radii(sb: StyleBoxFlat, tl: int, tr: int, bl: int, br: int, detail: int) -> void:
+	sb.corner_radius_top_left = tl
+	sb.corner_radius_top_right = tr
+	sb.corner_radius_bottom_left = bl
+	sb.corner_radius_bottom_right = br
+	sb.corner_detail = detail
+
+
+## 类型徽记：画在卡图下沿中间，用简单几何图形，不依赖字体里有没有特殊符号
+## 从卡牌描述判断：亡语 → "deathrattle"；场上触发（回合结束时、攻击时、离场时……） → "trigger"
+static func mechanics(mark: String) -> Array:
+	var out := []
+	var not_board := ["入场", "轮回", "被抽到"]   # 入场是打出时；轮回/被抽到在牌库里触发
+	for raw in mark.split("\n"):
+		var line := raw.strip_edges().trim_prefix("【")
+		if line.begins_with("瞬念召唤"):
+			continue
+		if line.contains("亡语") and not out.has("deathrattle"):
+			out.append("deathrattle")
+			continue
+		var cut := line.find("时：")
+		if cut < 0:
+			cut = line.find("时:")
+		if cut > 0 and cut <= 12 and not out.has("trigger"):
+			var head := line.substr(0, cut)
+			if not not_board.has(head) and not head.contains("瞬念召唤"):
+				out.append("trigger")
+	return out
+
+
+class MechIcon extends Control:
+	var kind := ""
+
+	func _draw() -> void:
+		var r := size.x / 2.0
+		var c := Vector2(r, r)
+		draw_circle(c, r, Color(0, 0, 0, 0.6))
+		if kind == "deathrattle":
+			draw_circle(c, r - 1.5, Color(0.22, 0.20, 0.24))
+			draw_arc(c, r - 1.5, 0, TAU, 24, Color(0.75, 0.72, 0.78), 1.5, true)
+			var bone := Color(0.93, 0.91, 0.86)
+			draw_circle(c + Vector2(0, -2.5), r * 0.5, bone)            # 头骨
+			draw_rect(Rect2(c + Vector2(-r * 0.3, r * 0.05), Vector2(r * 0.6, r * 0.42)), bone)  # 下颌
+			var hole := Color(0.12, 0.10, 0.12)
+			draw_circle(c + Vector2(-r * 0.2, -2.5), r * 0.15, hole)    # 眼窝
+			draw_circle(c + Vector2(r * 0.2, -2.5), r * 0.15, hole)
+			for dx in [-0.12, 0.12]:
+				draw_line(c + Vector2(r * dx, r * 0.22), c + Vector2(r * dx, r * 0.47), hole, 1.2)  # 牙缝
+		else:
+			draw_circle(c, r - 1.5, Color(0.30, 0.20, 0.06))
+			draw_arc(c, r - 1.5, 0, TAU, 24, Color(1.0, 0.82, 0.35), 1.5, true)
+			var s := r * 0.7
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0.2, -1) * s, c + Vector2(-0.55, 0.15) * s, c + Vector2(-0.05, 0.15) * s,
+				c + Vector2(-0.25, 1) * s, c + Vector2(0.55, -0.2) * s, c + Vector2(0.05, -0.2) * s]), Color(1.0, 0.86, 0.3))
+
+
+class Emblem extends Control:
+	var kind := ""
+	var tint := Color.WHITE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		match kind:
+			"guard":
+				var pts := PackedVector2Array([c + Vector2(-12, -13), c + Vector2(12, -13), c + Vector2(12, 1),
+					c + Vector2(6, 10), c + Vector2(0, 14), c + Vector2(-6, 10), c + Vector2(-12, 1)])
+				draw_colored_polygon(pts, Color(0.80, 0.83, 0.90))
+				var inner := PackedVector2Array()
+				for p in pts:
+					inner.append(c + (p - c) * 0.68 + Vector2(0, -0.5))
+				draw_colored_polygon(inner, Color(0.30, 0.40, 0.58))
+				pts.append(pts[0])
+				draw_polyline(pts, Color(0.25, 0.27, 0.33), 1.5, true)
+			"spell":
+				draw_circle(c, 12.5, Color(0.05, 0.08, 0.20))
+				draw_arc(c, 12.5, 0, TAU, 32, tint, 1.5, true)
+				var star := PackedVector2Array()
+				for i in 8:
+					var a := -PI / 2 + i * PI / 4
+					star.append(c + Vector2(cos(a), sin(a)) * (9.5 if i % 2 == 0 else 3.2))
+				draw_colored_polygon(star, Color(0.85, 0.95, 1.0))
+			"amulet":
+				var hexa := PackedVector2Array()
+				for i in 6:
+					var a := -PI / 2 + i * TAU / 6
+					hexa.append(c + Vector2(cos(a), sin(a)) * 13.0)
+				draw_colored_polygon(hexa, Color(0.04, 0.16, 0.14))
+				var gem := PackedVector2Array()
+				for i in 6:
+					var a := -PI / 2 + i * TAU / 6
+					gem.append(c + Vector2(cos(a), sin(a)) * 7.5)
+				draw_colored_polygon(gem, tint)
+				hexa.append(hexa[0])
+				draw_polyline(hexa, tint, 1.5, true)
+# endregion
 
 
 # region 描述滚动
@@ -417,7 +652,12 @@ func _escape(s: String) -> String:
 func _show_back() -> void:
 	_frame.add_theme_stylebox_override("panel", UI.box(Color(0.10, 0.08, 0.20), 10, UI.GOLD_DIM, 3, 6, Color(0, 0, 0, 0.6)))
 	var m: ShaderMaterial = _art.material
+	m.set_shader_parameter("shape", 0)
 	m.set_shader_parameter("seed", 3.3)
+	_set_radii(_glow_style, 10, 10, 10, 10, 8)
+	_deco.visible = false
+	_emblem.visible = false
+	_mech.visible = false
 	m.set_shader_parameter("color_a", Color(0.12, 0.06, 0.25))
 	m.set_shader_parameter("color_b", Color(0.55, 0.40, 0.95))
 	m.set_shader_parameter("shimmer", 0.4)
@@ -447,6 +687,7 @@ func set_highlight(mode: String) -> void:
 		"attack": col = Color(0.35, 1.0, 0.45, 0.85)
 		"dash": col = Color(0.85, 1.0, 0.35, 0.85)
 		"play": col = Color(0.35, 0.80, 1.0, 0.75)
+		"quick": col = Color(0.55, 0.85, 1.0, 1.0)   # 对方回合可用的速攻卡
 		"target": col = Color(1.0, 0.40, 0.20, 0.95)
 		"selected": col = Color(1.0, 0.85, 0.35, 1.0)
 	_glow.visible = mode != ""
@@ -470,5 +711,5 @@ func _process(delta: float) -> void:
 	if highlight == "":
 		return
 	_t += delta
-	var speed := 5.0 if highlight == "target" else 3.0
+	var speed := 5.0 if highlight in ["target", "quick"] else 3.0
 	_glow_style.shadow_size = int(16 + 8 * sin(_t * speed))

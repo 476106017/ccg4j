@@ -63,6 +63,13 @@ var enemy_leader: LeaderView
 var end_btn: Button
 var hint: Label
 var preview: CardView
+var _mv_me := {}        ## 本次棋盘刷新中我方各区域数量变化的“预算”：deck_in/deck_out/grave_in/grave_out/hand_in/hand_out
+var _mv_enemy := {}
+var _reveal: CardView = null       ## 对手刚打出的牌：先在左侧放大亮出来，再落到战场或消散
+var _reveal_end := 0.0             ## 亮牌结束的时间（秒）
+var _enemy_returning := 0   ## 从战场飞回对手手牌、还没在对手手牌里补上卡背的数量
+var _returning := {}    ## 从战场回到我方手牌的卡：id -> 原来格子的位置
+var overdraw_card: CardView        ## 我方牌库抽空时，牌库位置换成这张“超抽效果”卡（如疲劳）
 var equip_preview: CardView          ## 悬停装备中的随从时，在大图旁边显示装备卡
 var effects_panel: PanelContainer    ## 悬停主战者“状态与效果”时显示：状态说明 + 提供效果的卡牌
 var _effects_text: Label
@@ -121,6 +128,16 @@ func _build() -> void:
 	deck_pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deck_pile.rotation_degrees = 8
 	layer_board.add_child(deck_pile)
+	overdraw_card = CardView.new({"name": ""}, false)
+	overdraw_card.scale = Vector2(0.6, 0.6)
+	overdraw_card.rotation_degrees = 4
+	overdraw_card.visible = false
+	overdraw_card.mouse_entered.connect(func(): _show_preview(overdraw_card.data))
+	overdraw_card.mouse_exited.connect(func():
+		preview.visible = false
+		keyword_panel.visible = false
+		equip_preview.visible = false)
+	layer_board.add_child(overdraw_card)
 
 	enemy_leader = LeaderView.new(true)
 	layer_board.add_child(enemy_leader)
@@ -180,7 +197,12 @@ func _build() -> void:
 	layer_ui.add_child(top_bar)
 	var log_btn := UI.button("日志", false, 16)
 	log_btn.custom_minimum_size = Vector2(76, 38)
-	log_btn.pressed.connect(func(): log_panel.visible = not log_panel.visible)
+	log_btn.pressed.connect(func():
+		log_panel.visible = not log_panel.visible
+		if log_panel.visible:
+			# 打开日志时直接显示最新的内容
+			await get_tree().process_frame
+			log_text.scroll_to_line(maxi(log_text.get_line_count() - 1, 0)))
 	top_bar.add_child(log_btn)
 	var surrender := UI.button("投降", false, 16)
 	surrender.custom_minimum_size = Vector2(76, 38)
@@ -197,7 +219,7 @@ func _build() -> void:
 	log_panel.visible = false
 	log_text = RichTextLabel.new()
 	log_text.bbcode_enabled = true
-	log_text.scroll_following = false
+	log_text.scroll_following = true   # 日志开着时有新内容自动滚到底
 	log_text.add_theme_font_override("normal_font", UI.font())
 	log_text.add_theme_font_size_override("normal_font_size", 14)
 	log_text.add_theme_color_override("default_color", UI.TEXT)
@@ -382,7 +404,21 @@ func _h() -> float:
 	return size.y
 
 
+## 战场两排的左右边界：左边只留一点边距（主战者在上下角，不占中间高度），右边让出结束回合按钮
+func _lane_left() -> float:
+	return 30.0
+
+
+func _lane_right() -> float:
+	return _w() - 228.0
+
+
 func _board_cx() -> float:
+	return (_lane_left() + _lane_right()) * 0.5
+
+
+## 手牌和对手手牌仍按原来的中心排列，避免压到左下角的主战者信息
+func _hand_cx() -> float:
 	return _w() * 0.5 + 40.0
 
 
@@ -396,7 +432,7 @@ func _my_row_y() -> float:
 
 func _area_slot(i: int, n: int, row_y: float) -> Vector2:
 	var step := AREA_CARD.x + AREA_GAP
-	var avail := _w() - 700.0
+	var avail := _lane_right() - _lane_left() - 40.0
 	if n > 1 and step * (n - 1) + AREA_CARD.x > avail:
 		step = (avail - AREA_CARD.x) / float(n - 1)
 	var x := _board_cx() + (i - (n - 1) / 2.0) * step - AREA_CARD.x / 2.0
@@ -410,14 +446,14 @@ func _hand_slot(i: int, n: int) -> Array:
 	if n > 1 and step * (n - 1) > max_w - HAND_CARD.x:
 		step = (max_w - HAND_CARD.x) / float(n - 1)
 	var off := i - (n - 1) / 2.0
-	var x := _board_cx() + off * step - HAND_CARD.x / 2.0
+	var x := _hand_cx() + off * step - HAND_CARD.x / 2.0
 	var y := _h() - HAND_CARD.y + 30.0 + absf(off) * absf(off) * 2.6
 	return [Vector2(x, y), off * 2.6]
 
 
 func _enemy_hand_slot(i: int, n: int) -> Vector2:
 	var step := 52.0
-	var x := _board_cx() + (i - (n - 1) / 2.0) * step - HAND_CARD.x * 0.42 / 2.0
+	var x := _hand_cx() + (i - (n - 1) / 2.0) * step - HAND_CARD.x * 0.42 / 2.0
 	return Vector2(x, -46)
 
 
@@ -426,7 +462,7 @@ func _relayout_all() -> void:
 		return
 	var lane0 := layer_board.get_node("Lane0") as Panel
 	var lane1 := layer_board.get_node("Lane1") as Panel
-	var lane_w := _w() - 680.0
+	var lane_w := _lane_right() - _lane_left()
 	lane0.position = Vector2(_board_cx() - lane_w / 2.0, _enemy_row_y() - 96)
 	lane0.size = Vector2(lane_w, 192)
 	lane1.position = Vector2(_board_cx() - lane_w / 2.0, _my_row_y() - 96)
@@ -436,12 +472,14 @@ func _relayout_all() -> void:
 	end_btn.position = Vector2(_w() - 196, _h() * 0.46 - 75)
 	timer_label.position = Vector2(_w() - 211, _h() * 0.46 + 82)
 	deck_pile.position = Vector2(_w() - 150, _h() * 0.46 + 110)
+	overdraw_card.position = deck_pile.position + deck_pile.size / 2.0 - overdraw_card.size / 2.0
 	hint.position = Vector2(_board_cx() - 300, _h() * 0.46 - 16)
 	hint.size = Vector2(600, 32)
 	var bar := layer_ui.get_node("TopBar") as HBoxContainer
 	bar.position = Vector2(_w() - 180, 18)
-	ticker.position = Vector2(_w() - 330, _h() * 0.46 - 200)
-	ticker.size = Vector2(310, 110)
+	# 滚动战报放在右侧结束回合按钮上方那一栏，不压战场
+	ticker.position = Vector2(_w() - 214, 70)
+	ticker.size = Vector2(200, _h() * 0.46 - 160)
 	log_panel.position = Vector2(_w() - 420, 66)
 	log_panel.size = Vector2(400, _h() * 0.46 - 100)
 	preview.position = Vector2(30, _h() * 0.5 - 142)
@@ -485,6 +523,7 @@ func on_message(channel: String, data: Variant) -> void:
 			_show_banner("对手回合", Color(0.85, 0.55, 0.55))
 			_set_end_button()
 			_update_highlights()
+			_update_highlights()
 		"target":
 			if data is Dictionary:
 				_enter_target_mode(str(data.get("pref", "")), data.get("targetLists", []), Mode.TARGET)
@@ -503,6 +542,8 @@ func on_message(channel: String, data: Variant) -> void:
 				return
 			_log(text, false)
 			_maybe_enemy_attack(text)
+			_maybe_enemy_play(text)
+			_maybe_deck_buff(text)
 		"borderland-invaded":
 			_show_banner("被猎杀者入侵！", Color(1, 0.4, 0.35))
 			_log(str(data), true)
@@ -521,6 +562,10 @@ func on_message(channel: String, data: Variant) -> void:
 
 # region 棋盘同步与动画
 func reset() -> void:
+	Catalog.ensure_loaded()   # 对手亮牌时按卡名查卡面（不等待）
+	if _reveal != null and is_instance_valid(_reveal):
+		_reveal.queue_free()
+	_reveal = null
 	for d in [my_hand_views, my_area_views, enemy_area_views]:
 		for v in d.values():
 			v.queue_free()
@@ -562,6 +607,8 @@ func _apply_board(new_board: Dictionary) -> void:
 	var enemy: Dictionary = new_board.get("enemy", {})
 	my_leader.set_player(me)
 	enemy_leader.set_player(enemy)
+	_update_overdraw(me)
+	_plan_moves(old, new_board)
 	# 先记下离开手牌的卡的位置，从手牌落到战场时要从这里飞出
 	var hand_ids := _ids(me.get("hand", []))
 	var leaving_hand := {}
@@ -570,12 +617,16 @@ func _apply_board(new_board: Dictionary) -> void:
 			leaving_hand[id] = my_hand_views[id]
 	_sync_area(me.get("area", []), my_area_views, _my_row_y(), false, leaving_hand, old)
 	_sync_area(enemy.get("area", []), enemy_area_views, _enemy_row_y(), true, {}, old)
-	# 离开手牌但没有上场的：法术、被弃掉的牌
+	# 离开手牌但没有上场的：法术、洗回牌库、被弃掉的牌
 	for id in leaving_hand.keys():
 		var v: CardView = leaving_hand[id]
 		my_hand_views.erase(id)
 		if v == _pending_play or v == _selected_hand:
 			_cast_away(v)
+		elif _take(_mv_me, "deck_in"):
+			_fly_view(v, _deck_center(false), func(): _pulse_deck(false))
+		elif _take(_mv_me, "grave_in"):
+			_fly_view(v, my_leader.grave_anchor(), my_leader.pulse_stats)
 		else:
 			_fade_away(v)
 		if v == _pending_play:
@@ -584,8 +635,237 @@ func _apply_board(new_board: Dictionary) -> void:
 			_selected_hand = null
 	_sync_hand(me.get("hand", []))
 	_sync_enemy_hand((enemy.get("hand", []) as Array).size() if enemy.get("hand") is Array else 0)
+	_leftover_moves()
 	_leader_hp_fx(old, new_board)
 	_update_highlights()
+
+
+## 牌库为 0：右下角牌库卡背换成“超抽效果”卡，写明再抽牌会发生什么（主战者的 overDrawMark，如疲劳伤害）
+func _update_overdraw(me: Dictionary) -> void:
+	var empty := me.has("deckCount") and int(me.get("deckCount", 0)) <= 0
+	var was := overdraw_card.visible
+	deck_pile.visible = not empty
+	overdraw_card.visible = empty
+	if not empty:
+		return
+	var leader: Dictionary = me.get("leader", {}) if me.get("leader") is Dictionary else {}
+	var mark := str(leader.get("overDrawMark", "")).strip_edges() if leader.get("overDrawMark") != null else ""
+	if mark == "":
+		mark = "无特殊效果"
+	overdraw_card.set_card({"name": "牌库已空", "TYPE": "超抽效果", "cost": 0, "rarity": "BRONZE", "job": "",
+		"race": [], "keywords": [], "mark": "再抽牌时：" + mark, "overdraw": true})
+	overdraw_card.set_highlight("target")   # 红色呼吸光，提醒牌库已空
+	if not was:
+		overdraw_card.scale = Vector2(0.2, 0.2)
+		overdraw_card.create_tween().tween_property(overdraw_card, "scale", Vector2(0.6, 0.6), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# region 对手亮牌
+## 服务端在对手出牌时发“对手名使用了卡名”。从对手手牌位置飞出一张大卡在左侧停留，
+## 随从/护符等随后的棋盘推送落到战场；法术停留后化为光点
+func _maybe_enemy_play(text: String) -> void:
+	var en = board.get("enemy")
+	if not (en is Dictionary):
+		return
+	var who := str(en.get("name", ""))
+	if who == "" or not text.begins_with(who + "使用了") or text.contains("的主战者技能"):
+		return
+	var card_name := text.trim_prefix(who + "使用了").strip_edges()
+	var card: Dictionary = (Catalog.by_name[card_name] as Dictionary).duplicate() if Catalog.by_name.has(card_name) else {"name": card_name, "TYPE": "SPELL", "mark": ""}
+	_show_reveal(card)
+
+
+## from：飞出的起点（中心坐标），对手默认从对手手牌位置；hold：停留时间
+func _show_reveal(card: Dictionary, from := Vector2.INF, hold := 1.25, start_scale := 0.4) -> void:
+	if _reveal != null and is_instance_valid(_reveal):
+		_dismiss_reveal(_reveal)
+	if from == Vector2.INF:
+		from = Vector2(_hand_cx(), -40)
+	var v := CardView.new(card, false)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.pivot_offset = v.size / 2.0
+	v.z_index = 90
+	var target := Vector2(_lane_left() + 150, _h() * 0.46) - v.size / 2.0
+	v.position = from - v.size / 2.0
+	v.scale = Vector2(start_scale, start_scale)
+	v.rotation_degrees = 12
+	layer_fx.add_child(v)
+	_reveal = v
+	_reveal_end = Time.get_ticks_msec() / 1000.0 + 0.32 + hold
+	var tw := v.create_tween().set_parallel(true)
+	tw.tween_property(v, "position", target, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(v, "scale", Vector2(1.45, 1.45), 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(v, "rotation_degrees", 0.0, 0.32)
+	tw.chain().tween_callback(func(): _burst(target + v.size / 2.0, Color(1.0, 0.85, 0.5), 22))
+	# 没有对应随从落地（法术，或亮牌后棋盘没推送）时，到时间自己消散
+	tw.chain().tween_interval(hold)
+	tw.chain().tween_callback(func():
+		if _reveal == v:
+			_reveal = null
+			_dismiss_reveal(v))
+
+
+func _dismiss_reveal(v: CardView) -> void:
+	if not is_instance_valid(v) or v.get_meta("dismissed", false):
+		return
+	v.set_meta("dismissed", true)
+	var c := v.position + v.size / 2.0
+	var tw := v.create_tween().set_parallel(true)
+	tw.tween_property(v, "scale", v.scale * 1.15, 0.25)
+	tw.tween_property(v, "modulate", Color(2, 2, 2, 0), 0.25)
+	tw.chain().tween_callback(func():
+		_burst(c, Color(0.6, 0.8, 1.0), 26)
+		v.queue_free())
+
+
+## 亮出的随从：亮牌结束后，从亮牌的位置缩小落到格子
+func _land_after_reveal(v2: CardView, slot: Vector2) -> void:
+	var rv := _reveal
+	_reveal = null
+	v2.visible = false
+	var wait := maxf(_reveal_end - Time.get_ticks_msec() / 1000.0, 0.0)
+	var tw := v2.create_tween()
+	tw.tween_interval(wait)
+	tw.tween_callback(func():
+		if is_instance_valid(rv):
+			v2.position = rv.position + (rv.size - AREA_CARD) / 2.0
+			rv.queue_free()
+		v2.scale = Vector2(1.3, 1.3)
+		v2.visible = true
+		_land(v2, slot))
+
+
+## 用战场上的实际数值（攻防、关键词）更新亮出的卡
+func _with_stats(c: Dictionary) -> Dictionary:
+	var d := c.duplicate()
+	if _reveal != null and is_instance_valid(_reveal):
+		for k in ["mark", "race", "job", "rarity"]:
+			if d.get(k) == null and _reveal.data.get(k) != null:
+				d[k] = _reveal.data[k]
+	return d
+# endregion
+
+
+# region 卡牌移动动画
+## 对比新旧棋盘，算出双方牌库、墓地、手牌数量的增减，作为本次刷新里推断卡牌去向的“预算”。
+## 每用一次（某张卡被认定洗入牌库、从墓地复活……）就扣掉 1，剩下的在 _leftover_moves 里补动画
+func _plan_moves(old: Dictionary, nb: Dictionary) -> void:
+	_returning.clear()
+	_enemy_returning = 0
+	_mv_me = {}
+	_mv_enemy = {}
+	var om = old.get("me")
+	var oe = old.get("enemy")
+	if not (om is Dictionary) or not (oe is Dictionary) or om.is_empty():
+		return   # 开局第一次推送：不做推断
+	_mv_me = _count_moves(om, nb.get("me", {}))
+	_mv_enemy = _count_moves(oe, nb.get("enemy", {}))
+	# 我方：战场上消失、又出现在手牌里的同一张卡 = 回手
+	var hand_ids := _ids((nb.get("me", {}) as Dictionary).get("hand", []))
+	for id in my_area_views.keys():
+		if hand_ids.has(id):
+			_returning[id] = true
+
+
+func _count_moves(o: Dictionary, n: Dictionary) -> Dictionary:
+	var dd := int(n.get("deckCount", 0)) - int(o.get("deckCount", 0))
+	var gd := int(n.get("graveyardCount", 0)) - int(o.get("graveyardCount", 0))
+	var hd := (n.get("hand", []) as Array).size() - (o.get("hand", []) as Array).size() if n.get("hand") is Array and o.get("hand") is Array else 0
+	return {"deck_in": maxi(dd, 0), "deck_out": maxi(-dd, 0), "grave_in": maxi(gd, 0), "grave_out": maxi(-gd, 0),
+		"hand_in": maxi(hd, 0), "hand_out": maxi(-hd, 0)}
+
+
+## 从预算里扣 1，扣得到返回 true
+func _take(mv: Dictionary, key: String) -> bool:
+	if int(mv.get(key, 0)) > 0:
+		mv[key] = int(mv[key]) - 1
+		return true
+	return false
+
+
+## 没有对应到具体卡牌的数量变化：墓地 -> 牌库（轮回），凭空洗入牌库（“将 X 洗入牌堆”）
+func _leftover_moves() -> void:
+	for enemy in [false, true]:
+		var mv: Dictionary = _mv_enemy if enemy else _mv_me
+		if mv.is_empty():
+			continue
+		var lv: LeaderView = enemy_leader if enemy else my_leader
+		var k := 0
+		while k < 6 and int(mv.get("deck_in", 0)) > 0:
+			var from: Vector2
+			if _take(mv, "grave_out"):
+				from = lv.grave_anchor()     # 轮回：墓地里的牌回到牌库
+			else:
+				from = Vector2(_board_cx(), _h() * 0.46)   # 新生成的牌洗入牌库
+				_burst(from, Color(1.0, 0.9, 0.55), 14)
+			_take(mv, "deck_in")
+			_fly_card({}, from, _deck_center(enemy), k * 0.12, func(): _pulse_deck(enemy))
+			k += 1
+
+
+func _deck_center(enemy: bool) -> Vector2:
+	if enemy:
+		return enemy_leader.deck_anchor()
+	return deck_pile.position + deck_pile.size / 2.0
+
+
+func _pulse_deck(enemy: bool) -> void:
+	if enemy:
+		enemy_leader.pulse_stats()
+		return
+	var tw := deck_pile.create_tween()
+	deck_pile.modulate = Color(1.5, 1.4, 1.0)
+	tw.set_parallel(true)
+	tw.tween_property(deck_pile, "scale", Vector2(0.52, 0.52), 0.1)
+	tw.tween_property(deck_pile, "modulate", Color.WHITE, 0.45)
+	tw.chain().tween_property(deck_pile, "scale", Vector2(0.45, 0.45), 0.2).set_trans(Tween.TRANS_BACK)
+
+
+## 把一张已有的卡（战场或手牌上的）换成飞行的替身飞到目的地，原卡立即移除
+func _fly_view(v: CardView, to: Vector2, on_arrive: Callable) -> void:
+	var from := v.position + v.size * v.scale / 2.0 if v.pivot_offset == Vector2.ZERO else v.position + v.size / 2.0
+	var start := 0.8 if v.compact else v.scale.x
+	_fly_card({} if v.is_back else v.data, from, to, 0.0, on_arrive, start)
+	v.queue_free()
+
+
+## 卡牌沿弧线飞行（中心点坐标），途中缩小，到达后回调（牌库/墓地闪动）
+func _fly_card(card: Dictionary, from: Vector2, to: Vector2, delay: float, on_arrive: Callable, start_scale := 0.55) -> void:
+	var f := CardView.new(card, false, card.is_empty())
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.pivot_offset = f.size / 2.0
+	f.position = from - f.size / 2.0
+	f.scale = Vector2(start_scale, start_scale)
+	f.z_index = 85
+	if delay > 0:
+		f.modulate.a = 0.0
+	layer_fx.add_child(f)
+	var lift := minf(220.0, from.distance_to(to) * 0.35) + 30.0
+	var ctrl := (from + to) / 2.0 + Vector2(0, -lift)
+	var tw := f.create_tween()
+	if delay > 0:
+		tw.tween_interval(delay)
+		tw.tween_callback(func(): f.modulate.a = 1.0)
+	tw.tween_method(func(t: float):
+		var p := from.lerp(ctrl, t).lerp(ctrl.lerp(to, t), t)
+		f.position = p - f.size / 2.0
+		var sc := lerpf(start_scale, 0.22, t)
+		f.scale = Vector2(sc, sc)
+		f.rotation_degrees = sin(t * PI) * -14.0, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		_burst(to, Color(0.95, 0.85, 0.6), 10)
+		if on_arrive.is_valid():
+			on_arrive.call()
+		f.queue_free())
+
+
+## 战场上新出现的卡从某个位置（墓地、牌库）飞到格子里
+func _enter_from(v: CardView, from: Vector2, slot: Vector2) -> void:
+	v.position = from - AREA_CARD / 2.0
+	v.scale = Vector2(0.35, 0.35)
+	_burst(from, Color(0.75, 0.9, 1.0), 14)
+	_land(v, slot)
+# endregion
 
 
 func _ids(list: Variant) -> Array:
@@ -600,12 +880,22 @@ func _ids(list: Variant) -> Array:
 func _sync_area(list: Variant, views: Dictionary, row_y: float, enemy: bool, leaving_hand: Dictionary, old: Dictionary) -> void:
 	var cards: Array = list if list is Array else []
 	var ids := _ids(cards)
-	# 离场的卡：破坏动画
+	# 离场的卡：回到手牌 / 洗入牌库 / 破坏（进墓地）
+	var mv: Dictionary = _mv_enemy if enemy else _mv_me
 	for id in views.keys():
 		if not ids.has(id):
 			var v: CardView = views[id]
 			views.erase(id)
-			_destroy_fx(v)
+			if not enemy and _returning.has(id):
+				_returning[id] = v.position   # 回手：手牌里同一张卡会从这里飞过去
+				v.queue_free()
+			elif enemy and _take(mv, "hand_in"):
+				_fly_view(v, Vector2(_hand_cx(), 40), Callable())
+				_enemy_returning += 1   # 对手手牌里对应新增的那张卡背等它飞到再出现
+			elif _take(mv, "deck_in"):
+				_fly_view(v, _deck_center(enemy), func(): _pulse_deck(enemy))
+			else:
+				_destroy_fx(v)
 	var n := cards.size()
 	for i in n:
 		var c: Dictionary = cards[i]
@@ -623,10 +913,10 @@ func _sync_area(list: Variant, views: Dictionary, row_y: float, enemy: bool, lea
 			layer_board.add_child(v2)
 			views[id] = v2
 			if leaving_hand.has(id):
-				# 从手牌拖上战场：从手牌的位置落下来
+				# 从手牌打出：先在左侧放大亮一下，再从那里落到战场
 				var hv: CardView = leaving_hand[id]
-				v2.position = hv.position + (HAND_CARD - AREA_CARD) / 2.0
-				v2.scale = Vector2(1.15, 1.15)
+				_show_reveal(hv.data, hv.position + hv.size / 2.0, 0.55, hv.scale.x)
+				_land_after_reveal(v2, slot)
 				leaving_hand.erase(id)
 				my_hand_views.erase(id)
 				if hv == _pending_play:
@@ -634,11 +924,21 @@ func _sync_area(list: Variant, views: Dictionary, row_y: float, enemy: bool, lea
 				if hv == _selected_hand:
 					_selected_hand = null
 				hv.queue_free()
-				_land(v2, slot)
-			elif enemy:
-				v2.position = Vector2(_board_cx() - AREA_CARD.x / 2.0, -AREA_CARD.y)
-				v2.scale = Vector2(0.4, 0.4)
-				_land(v2, slot)
+			elif enemy and _take(mv, "hand_out"):
+				# 对手从手牌打出：如果正在亮这张牌，等亮完再从亮牌的位置落到战场
+				if _reveal != null and is_instance_valid(_reveal) and str(_reveal.data.get("name", "")) == str(c.get("name", "")):
+					_reveal.set_card(_with_stats(c))
+					_land_after_reveal(v2, slot)
+				else:
+					v2.position = Vector2(_hand_cx() - AREA_CARD.x / 2.0, -AREA_CARD.y)
+					v2.scale = Vector2(0.4, 0.4)
+					_land(v2, slot)
+			elif _take(mv, "grave_out"):
+				# 从墓地复活
+				_enter_from(v2, (enemy_leader if enemy else my_leader).grave_anchor(), slot)
+			elif _take(mv, "deck_out"):
+				# 从牌库直接上场
+				_enter_from(v2, _deck_center(enemy), slot)
 			else:
 				# 召唤、复生等直接出现在战场上的
 				v2.position = slot
@@ -669,18 +969,41 @@ func _sync_hand(list: Variant) -> void:
 	for c in cards:
 		var id := int(c.get("id", -1))
 		if my_hand_views.has(id):
-			(my_hand_views[id] as CardView).set_card(c)
+			var hv: CardView = my_hand_views[id]
+			var before: Dictionary = hv.data
+			hv.set_card(c)
+			_hand_buff_fx(hv, before, c)
 		else:
 			var v := CardView.new(c, false)
 			_connect_card(v, "hand")
 			layer_board.add_child(v)
 			my_hand_views[id] = v
-			# 抽牌：从牌库位置翻面飞入
-			v.position = deck_pile.position
-			v.scale = Vector2(0.35, 0.35)
-			v.rotation_degrees = 20
 			v.set_meta("delay", new_count * 0.09)
 			new_count += 1
+			if _returning.get(id) is Vector2:
+				# 从战场回到手牌：从原来的格子飞回来
+				var from: Vector2 = _returning[id]
+				v.position = from - (HAND_CARD - AREA_CARD) / 2.0
+				v.scale = Vector2(0.8, 0.8)
+				_burst(from + AREA_CARD / 2.0, Color(0.6, 0.9, 1.0), 16)
+			elif _take(_mv_me, "deck_out"):
+				# 抽牌：从牌库位置翻面飞入
+				v.position = deck_pile.position
+				v.scale = Vector2(0.35, 0.35)
+				v.rotation_degrees = 20
+			elif _take(_mv_me, "grave_out"):
+				# 从墓地回到手牌
+				v.position = my_leader.grave_anchor() - HAND_CARD * 0.2
+				v.scale = Vector2(0.4, 0.4)
+				my_leader.pulse_stats()
+			else:
+				# 凭空加入手牌（发现、生成）：在战场中央出现再飞入手牌
+				var c0 := Vector2(_board_cx(), _h() * 0.46)
+				v.position = c0 - HAND_CARD / 2.0
+				v.scale = Vector2(0.3, 0.3)
+				v.modulate = Color(2, 2, 2, 1)
+				v.create_tween().tween_property(v, "modulate", Color.WHITE, 0.5)
+				_burst(c0, Color(1.0, 0.9, 0.55), 24)
 	_layout_hand(true)
 
 
@@ -732,11 +1055,31 @@ func _sync_enemy_hand(n: int) -> void:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.scale = Vector2(0.42, 0.42)
 		v.pivot_offset = Vector2.ZERO
-		v.position = Vector2(_w() - 150, -120)
+		# 对手抽牌从对手牌库飞来；凭空加入手牌的从战场中央出现
+		if _enemy_returning > 0:
+			# 刚从战场飞回对手手牌的那张：飞行替身到达后再显示
+			_enemy_returning -= 1
+			v.position = Vector2(_hand_cx(), 40) - CardView.FULL_SIZE * 0.21
+			v.modulate.a = 0.0
+			v.create_tween().tween_property(v, "modulate:a", 1.0, 0.15).set_delay(0.55)
+		elif _take(_mv_enemy, "deck_out"):
+			v.position = enemy_leader.deck_anchor() - CardView.FULL_SIZE * 0.21
+			enemy_leader.pulse_stats()
+		elif _take(_mv_enemy, "grave_out"):
+			v.position = enemy_leader.grave_anchor() - CardView.FULL_SIZE * 0.21
+			enemy_leader.pulse_stats()
+		elif not _mv_enemy.is_empty():
+			v.position = Vector2(_board_cx(), _h() * 0.46) - CardView.FULL_SIZE * 0.21
+		else:
+			v.position = Vector2(_w() - 150, -120)
 		layer_board.add_child(v)
 		enemy_hand_views.append(v)
 	while enemy_hand_views.size() > n:
 		var v2: CardView = enemy_hand_views.pop_back()
+		if _take(_mv_enemy, "deck_in"):
+			# 对手把手牌洗回牌库
+			_fly_view(v2, _deck_center(true), func(): _pulse_deck(true))
+			continue
 		var tw := v2.create_tween()
 		tw.tween_property(v2, "position:y", 120.0, 0.25)
 		tw.parallel().tween_property(v2, "modulate:a", 0.0, 0.25)
@@ -784,24 +1127,10 @@ func _land(v: CardView, slot: Vector2) -> void:
 	tw.tween_callback(func(): v.z_index = 0)
 
 
-## 法术：飞到中央放大发光，然后化为光点
+## 我方打出法术等不上场的牌：和对手亮牌一样，先在左侧放大展示，停留后化为光点
 func _cast_away(v: CardView) -> void:
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.z_index = 60
-	var center := Vector2(_board_cx() - HAND_CARD.x / 2.0, _h() * 0.46 - HAND_CARD.y / 2.0)
-	var tw := v.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(v, "position", center, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(v, "rotation_degrees", 0.0, 0.3)
-	tw.tween_property(v, "scale", Vector2(1.3, 1.3), 0.3)
-	tw.set_parallel(false)
-	tw.tween_interval(0.35)
-	tw.tween_callback(func(): _burst(center + HAND_CARD / 2.0, Color(0.55, 0.8, 1.0), 40))
-	tw.set_parallel(true)
-	tw.tween_property(v, "scale", Vector2(1.6, 1.6), 0.3)
-	tw.tween_property(v, "modulate", Color(2, 2, 2, 0), 0.3)
-	tw.set_parallel(false)
-	tw.tween_callback(v.queue_free)
+	_show_reveal(v.data, v.position + v.size / 2.0, 0.6, v.scale.x)
+	v.queue_free()
 
 
 func _fade_away(v: CardView) -> void:
@@ -840,11 +1169,14 @@ func _stat_fx(v: CardView, prev: Dictionary, now: Dictionary) -> void:
 	if dh < 0:
 		_float_text(center, str(dh), UI.RED, 44)
 		_hit(v)
-	elif dh > 0:
-		_float_text(center + Vector2(0, 10), "+" + str(dh), UI.GREEN, 36)
-		_burst(center, UI.GREEN, 14)
-	if da != 0:
-		_float_text(center + Vector2(-34, 40), ("+" if da > 0 else "") + str(da) + "攻", UI.ATK, 26)
+	var dmax := _num(now, "maxHp") - _num(prev, "maxHp")
+	if dh > 0 and dmax < dh:
+		_heal_fx(v, center, dh)   # 生命上限没涨：是回复
+	elif dh > 0 or da > 0:
+		_buff_fx(v, center, da, maxi(dh, 0))   # 加攻 / 加血上限：增益
+		return
+	if da < 0:
+		_float_text(center + Vector2(-34, 40), str(da) + "攻", UI.ATK, 26)
 
 
 func _leader_hp_fx(old: Dictionary, now: Dictionary) -> void:
@@ -865,8 +1197,176 @@ func _leader_hp_fx(old: Dictionary, now: Dictionary) -> void:
 			_shake(min(14.0, 3.0 + abs(d) * 1.2), 0.28)
 			_burst(c, Color(1, 0.35, 0.25), 30)
 		elif d > 0:
-			_float_text(c, "+" + str(d), UI.GREEN, 48)
-			_burst(c, UI.GREEN, 20)
+			_heal_fx(lv.portrait, c, d, 48)
+
+
+# region 增益 / 回复动画
+func _num(d: Dictionary, k: String) -> int:
+	return int(d.get(k, 0)) if d.get(k) != null else 0
+
+
+func _fx_center(v: Control) -> Vector2:
+	return v.get_global_rect().get_center() - layer_fx.get_global_rect().position
+
+
+## 回复生命：绿色光圈扩散 + 向上飘的光点 + 目标泛绿 + “+N”
+func _heal_fx(target: Control, pos: Vector2, amount: int, fsize := 38) -> void:
+	_ring(pos, UI.GREEN, 90.0)
+	_rise(pos, Color(0.45, 1.0, 0.55), 22, 60.0)
+	if is_instance_valid(target):
+		target.modulate = Color(0.75, 1.6, 0.8)
+		target.create_tween().tween_property(target, "modulate", Color.WHITE, 0.6)
+	_float_text(pos + Vector2(0, 6), "+" + str(amount), UI.GREEN, fsize)
+
+
+## 增益：金色闪光 + 卡牌弹跳 + 上升金光 + “+a/+b”
+func _buff_fx(target: Control, pos: Vector2, da: int, dh: int, text := "") -> void:
+	_ring(pos, UI.GOLD, 80.0)
+	_rise(pos, Color(1.0, 0.85, 0.35), 18, 55.0)
+	if is_instance_valid(target):
+		var base := target.scale
+		target.modulate = Color(1.7, 1.5, 0.9)
+		var tw := target.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(target, "modulate", Color.WHITE, 0.6)
+		tw.tween_property(target, "scale", base * 1.12, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_property(target, "scale", base, 0.18)
+	if text == "":
+		text = "%s%d/%s%d" % ["+" if da >= 0 else "", da, "+" if dh >= 0 else "", dh]
+	_float_text(pos, text, UI.GOLD, 32)
+
+
+## 手牌被加攻防或减费
+func _hand_buff_fx(v: CardView, before: Dictionary, now: Dictionary) -> void:
+	if before.is_empty() or v.is_back:
+		return
+	var da := _num(now, "atk") - _num(before, "atk")
+	var dh := _num(now, "maxHp") - _num(before, "maxHp")
+	if dh == 0:
+		dh = _num(now, "hp") - _num(before, "hp")
+	var dc := _num(now, "cost") - _num(before, "cost")
+	if da <= 0 and dh <= 0 and dc >= 0:
+		return
+	var c := _fx_center(v)
+	if da > 0 or dh > 0:
+		_buff_fx(v, c, da, dh)
+	if dc < 0:
+		_float_text(c + Vector2(0, 40), "费用%d" % dc, Color(0.55, 0.8, 1.0), 26)
+
+
+## 牌库里的卡被加攻防：服务端日志“某某的卡名获得了+a/+b”，卡名不在我方手牌/战场上 → 在牌库里
+var _deck_buff_n := 0
+var _deck_buff_text := ""
+func _maybe_deck_buff(text: String) -> void:
+	var me = board.get("me")
+	if not (me is Dictionary):
+		return
+	var prefix := str(me.get("name", "")) + "的"
+	var at := text.find("获得了")
+	if at < 0:
+		return
+	var en = board.get("enemy")
+	var eprefix := (str(en.get("name", "")) + "的") if en is Dictionary else "<无对手>"
+	if text.begins_with(eprefix) and not text.begins_with(prefix):
+		_maybe_enemy_hidden_buff(text, eprefix, at)
+		return
+	if not text.begins_with(prefix):
+		return
+	var card_name := text.substr(prefix.length(), at - prefix.length())
+	for v in my_hand_views.values() + my_area_views.values():
+		if str(v.data.get("name", "")) == card_name:
+			return
+	_deck_buff_n += 1
+	_deck_buff_text = text.substr(at + 3).strip_edges()
+	if _deck_buff_n == 1:
+		# 同一时刻一般是一批（如“牌库中所有随从+X/+X”），攒一下合成一次动画
+		get_tree().create_timer(0.15).timeout.connect(func():
+			var t := _deck_buff_text + ("  ×%d" % _deck_buff_n if _deck_buff_n > 1 else "")
+			_deck_buff_n = 0
+			if deck_pile.visible:
+				_buff_fx(deck_pile, _fx_center(deck_pile), 0, 0, t))
+
+
+## 对手手牌/牌库被加攻防：看不到牌面，分不清在手牌还是牌库，就让对手手牌卡背和牌库计数一起闪金光
+var _enemy_buff_n := 0
+var _enemy_buff_text := ""
+func _maybe_enemy_hidden_buff(text: String, eprefix: String, at: int) -> void:
+	var card_name := text.substr(eprefix.length(), at - eprefix.length())
+	for v in enemy_area_views.values():
+		if str(v.data.get("name", "")) == card_name:
+			return   # 场上的随从由攻防变化动画处理
+	_enemy_buff_n += 1
+	_enemy_buff_text = text.substr(at + 3).strip_edges()
+	if _enemy_buff_n > 1:
+		return
+	get_tree().create_timer(0.15).timeout.connect(func():
+		var t := _enemy_buff_text + ("  ×%d" % _enemy_buff_n if _enemy_buff_n > 1 else "")
+		_enemy_buff_n = 0
+		var sum := Vector2.ZERO
+		var n := 0
+		for v in enemy_hand_views:
+			if not is_instance_valid(v):
+				continue
+			var c := _fx_center(v)
+			sum += c
+			n += 1
+			_rise(c, Color(1.0, 0.85, 0.35), 8, 30.0)
+			v.modulate = Color(1.8, 1.55, 0.8)
+			v.create_tween().tween_property(v, "modulate", Color.WHITE, 0.7)
+		enemy_leader.pulse_stats()
+		var at_pos := sum / n + Vector2(0, 70) if n > 0 else _fx_center(enemy_leader) + Vector2(160, 40)
+		_ring(at_pos, UI.GOLD, 70.0)
+		_float_text(at_pos, t, UI.GOLD, 30))
+
+
+## 扩散光圈
+func _ring(pos: Vector2, color: Color, radius: float) -> void:
+	var r := Panel.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(color, 0.12)
+	sb.border_color = Color(color.r * 1.3, color.g * 1.3, color.b * 1.3, 0.9)
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(int(radius))
+	r.add_theme_stylebox_override("panel", sb)
+	r.size = Vector2(radius, radius) * 2.0
+	r.pivot_offset = r.size / 2.0
+	r.position = pos - r.size / 2.0
+	r.scale = Vector2(0.2, 0.2)
+	r.z_index = 70
+	layer_fx.add_child(r)
+	var tw := r.create_tween().set_parallel(true)
+	tw.tween_property(r, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(r, "modulate:a", 0.0, 0.45).set_delay(0.1)
+	tw.chain().tween_callback(r.queue_free)
+
+
+## 向上飘的光点
+func _rise(pos: Vector2, color: Color, amount: int, spread_x: float) -> void:
+	var p := CPUParticles2D.new()
+	p.position = pos + Vector2(0, 30)
+	p.amount = amount
+	p.one_shot = true
+	p.explosiveness = 0.6
+	p.lifetime = 0.9
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(spread_x, 20)
+	p.direction = Vector2(0, -1)
+	p.spread = 15
+	p.initial_velocity_min = 60
+	p.initial_velocity_max = 140
+	p.gravity = Vector2(0, -60)
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 6.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(color.r * 1.4, color.g * 1.4, color.b * 1.4, 1))
+	ramp.set_color(1, Color(color, 0))
+	p.color_ramp = ramp
+	p.z_index = 71
+	layer_fx.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.3).timeout.connect(p.queue_free)
+# endregion
 
 
 func _hit(v: Control) -> void:
@@ -884,6 +1384,7 @@ func _float_text(pos: Vector2, text: String, color: Color, fsize: int) -> void:
 	layer_fx.add_child(l)
 	l.reset_size()
 	l.position = pos - l.size / 2.0
+	l.position.x = clampf(l.position.x, 8.0, _w() - l.size.x - 8.0)   # 别飘出屏幕（牌库在最右边）
 	l.pivot_offset = l.size / 2.0
 	l.scale = Vector2(0.4, 0.4)
 	var tw := l.create_tween()
@@ -1007,6 +1508,18 @@ func _set_end_button() -> void:
 
 
 ## 可用操作高亮。手牌：PP 足够即视为可用（与网页版一致，具体能否打出由服务端判定）
+func _enemy_has_guard() -> bool:
+	for e in enemy_area_views.values():
+		if _has_kw(e.data, "守护"):
+			return true
+	return false
+
+
+func _has_kw(card: Dictionary, k: String) -> bool:
+	var kws = card.get("keywords")
+	return kws is Array and kws.has(k)
+
+
 func _update_highlights() -> void:
 	var me = board.get("me")
 	var pp := int(me.get("ppNum", 0)) if me is Dictionary else 0
@@ -1018,6 +1531,9 @@ func _update_highlights() -> void:
 			v.set_highlight("target")
 		elif v == _selected_hand:
 			v.set_highlight("selected")
+		elif not my_turn and ok and started and not game_over and _has_kw(v.data, "速攻"):
+			# 对方回合：手里能用的速攻卡高亮提醒（服务端允许在对方回合打出）
+			v.set_highlight("quick")
 		else:
 			v.set_highlight("play" if (ok and my_turn) else "")
 		v.set_dim(not (cost <= pp) and mode == Mode.IDLE)
@@ -1080,9 +1596,9 @@ func _process(delta: float) -> void:
 func _log(text: String, warn: bool) -> void:
 	var t := text.replace("[", "［").replace("]", "］")
 	log_text.append_text(("[color=#ff8a7a]" if warn else "") + t + ("[/color]" if warn else "") + "\n")
-	var l := UI.label(text, 15, Color(1, 0.6, 0.55) if warn else Color(0.88, 0.88, 0.92))
+	var l := UI.label(text, 13, Color(1, 0.6, 0.55) if warn else Color(0.88, 0.88, 0.92))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(310, 0)
+	l.custom_minimum_size = Vector2(200, 0)
 	ticker.add_child(l)
 	while ticker.get_child_count() > 5:
 		var first := ticker.get_child(0)
@@ -1399,10 +1915,16 @@ func _begin_attack(v: CardView) -> void:
 	mode = Mode.ATTACK
 	attacker_view = v
 	target_ids = []
+	# 守护规则（与服务端 GameHandler 一致）：对方场上有守护时只能攻击守护随从，攻击者有“无视守护”除外
+	var guards := []
 	for e in enemy_area_views.values():
-		if str(e.data.get("TYPE", "")) == "FOLLOW":
+		if _has_kw(e.data, "守护"):
+			guards.append(e.card_id)
+	var must_guard := not guards.is_empty() and not _has_kw(v.data, "无视守护")
+	for e in enemy_area_views.values():
+		if str(e.data.get("TYPE", "")) == "FOLLOW" and (not must_guard or guards.has(e.card_id)):
 			target_ids.append(e.card_id)
-	if v.data.get("canAttack") == true:
+	if v.data.get("canAttack") == true and not must_guard:
 		target_ids.append(enemy_leader.leader_id)
 	_arrow_from = v.position + v.size / 2.0
 	_show_arrow()
@@ -1448,12 +1970,14 @@ func _try_attack_target(t: Control) -> void:
 	var target_pos := enemy_leader.portrait_center()
 	if t is CardView:
 		if not target_ids.has(t.card_id):
+			if _enemy_has_guard() and not _has_kw(attacker_view.data, "无视守护"):
+				_toast("必须先攻击带有守护的随从")
 			return
 		t_idx = _ids(en_area).find(t.card_id) + 1
 		target_pos = t.position + t.size / 2.0
 	elif t == enemy_leader:
 		if not target_ids.has(enemy_leader.leader_id):
-			_toast("该随从本回合不能攻击主战者")
+			_toast("必须先攻击带有守护的随从" if _enemy_has_guard() and not _has_kw(attacker_view.data, "无视守护") else "该随从本回合不能攻击主战者")
 			return
 	if a_idx < 0 or (t is CardView and t_idx <= 0):
 		_cancel_mode()

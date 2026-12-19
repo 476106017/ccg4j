@@ -6,6 +6,7 @@ import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.anime.deathnote.equipment.DeathNote;
 import org.example.card.ccg.druid.spell.MiracleGrowth;
+import org.example.card.ccg.fairy.spell.ForestGenesis;
 import org.example.card.ccg.neutral.ThePlayer;
 import org.example.card.ccg.shaman.follow.Shiva;
 import org.example.system.GsonConfig;
@@ -74,5 +75,34 @@ class CardBugRegressionTest {
         assertTrue(json.has("equipmentInfo"), "随从 JSON 应当带装备摘要");
         assertEquals(note.getName(), json.getAsJsonObject("equipmentInfo").get("name").getAsString());
         assertEquals("EQUIP", json.getAsJsonObject("equipmentInfo").get("TYPE").getAsString());
+    }
+
+    @Test
+    void followerWithNonPositiveHpLeavesBoardAfterSettle() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        FollowCard f = me.getLeader().createCard(Shiva.class);
+        me.summon(f);
+        // 模拟连锁被截断后破坏事件被清空：随从生命值已经≤0 但还在场上
+        f.setHp(-3);
+        info.startEffect();
+        assertFalse(f.atArea(), "生命值≤0 的随从结算后应当离场（截图里出现了 -3 血的永恒树苗）");
+        assertTrue(me.getGraveyard().contains(f));
+    }
+
+    @Test
+    void eternalBloomLeavingWithEmptyEnemyBoard() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        FollowCard bloom = me.getLeader().createCard(ForestGenesis.EternalBloom.class);
+        FollowCard seedling = me.getLeader().createCard(ForestGenesis.EternalSeedling.class);
+        me.summon(bloom);
+        me.summon(seedling);
+        int hand = me.getHand().size();
+        assertTrue(info.getPlayerInfos()[1].getArea().isEmpty());
+        bloom.death();
+        assertDoesNotThrow(info::startEffect, "对手场上没有随从时永恒之花离场效果不应越界");
+        assertFalse(seedling.atArea(), "场上的植物应当被摧毁");
+        assertTrue(me.getHand().size() > hand, "每摧毁1张植物抽1张牌");
     }
 }
