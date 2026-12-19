@@ -23,6 +23,8 @@ var _skill_cost: Label
 var _pp_label: Label
 var _gems: HBoxContainer
 var _stats: Label
+var _block: BlockShield       ## 血量上方的格挡盾牌（类似炉石护甲），数字是剩余可抵消的伤害
+var block := 0
 var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示详情
 var _status_count: Panel     ## 图标右下角的小数字（多于 1 项时）
 var _status_n := 0
@@ -71,6 +73,13 @@ func _build() -> void:
 	_hp.position = Vector2(96, 96)
 	_hp.pivot_offset = Vector2(27, 27)
 	add_child(_hp)
+	_block = BlockShield.new()
+	_block.size = Vector2(42, 46)
+	_block.pivot_offset = _block.size / 2.0
+	_block.position = Vector2(102, 50)
+	_block.mouse_filter = Control.MOUSE_FILTER_PASS
+	_block.visible = false
+	add_child(_block)
 
 	_name = UI.label("", 18, UI.TEXT, true)
 	_name.position = Vector2(156, 8)
@@ -133,6 +142,7 @@ func set_player(p: Dictionary) -> void:
 	_name.text = str(p.get("name", ""))
 	_leader_name.text = str(leader.get("name", ""))
 	portrait.tooltip_text = str(leader.get("mark", "")) if leader.get("mark") != null else ""
+	_update_block(p)
 	(_hp.get_node("Text") as Label).text = str(int(p.get("hp", 0)))
 	_hp.tooltip_text = "%d / %d" % [int(p.get("hp", 0)), int(p.get("hpMax", 0))]
 
@@ -248,3 +258,89 @@ func pulse_stats() -> void:
 	tw.tween_property(_stats, "modulate", Color.WHITE, 0.5)
 	tw.tween_property(_stats, "scale", Vector2.ONE, 0.4)
 # endregion
+
+
+## 格挡：服务端 counter 里键为“🛡️格挡”的计数（主战者受到伤害时先扣格挡）
+func _update_block(p: Dictionary) -> void:
+	var v := 0
+	var counter = p.get("counter")
+	if counter is Dictionary:
+		for k in counter:
+			if str(k).ends_with("格挡"):
+				v = int(counter[k]) if counter[k] != null else 0
+	var old := block
+	block = maxi(v, 0)
+	_block.value = block
+	_block.tooltip_text = "格挡：抵消接下来 %d 点伤害" % block
+	_block.queue_redraw()
+	if block == old:
+		_block.visible = block > 0
+		return
+	if block > old:
+		# 获得格挡：盾牌弹出、发金光
+		_block.visible = true
+		_block.scale = Vector2(0.3, 0.3) if old == 0 else Vector2(1.35, 1.35)
+		_block.modulate = Color(1.8, 1.6, 1.0)
+		var tw := _block.create_tween().set_parallel(true)
+		tw.tween_property(_block, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_block, "modulate", Color.WHITE, 0.5)
+		_float_small("+%d" % (block - old), Color(0.85, 0.88, 0.95))
+	else:
+		# 格挡吸收伤害：盾牌闪白、抖动，数字飘出；用完后碎掉消失
+		_block.modulate = Color(2.2, 2.2, 2.2)
+		var base := _block.position
+		var tw := _block.create_tween()
+		for i in 4:
+			tw.tween_property(_block, "position", base + Vector2(randf_range(-5, 5), randf_range(-4, 4)), 0.04)
+		tw.tween_property(_block, "position", base, 0.05)
+		tw.tween_property(_block, "modulate", Color.WHITE, 0.25)
+		if block == 0:
+			tw.set_parallel(true)
+			tw.tween_property(_block, "scale", Vector2(1.5, 1.5), 0.25)
+			tw.tween_property(_block, "modulate:a", 0.0, 0.25)
+			tw.set_parallel(false)
+			tw.tween_callback(func():
+				_block.visible = false
+				_block.scale = Vector2.ONE
+				_block.modulate = Color.WHITE)
+		_float_small("-%d" % (old - block), Color(0.75, 0.80, 0.90))
+
+
+func _float_small(text: String, color: Color) -> void:
+	var l := UI.label(text, 22, color, true)
+	l.add_theme_constant_override("outline_size", 7)
+	l.z_index = 60
+	add_child(l)
+	l.reset_size()
+	l.position = _block.position + Vector2(_block.size.x + 2, 4)
+	var tw := l.create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 30, 0.8).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 0.8).set_delay(0.3)
+	tw.chain().tween_callback(l.queue_free)
+
+
+class BlockShield extends Control:
+	var value := 0
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var pts := PackedVector2Array([Vector2(2, 3), Vector2(w / 2.0, 0), Vector2(w - 2, 3), Vector2(w - 2, h * 0.5),
+			Vector2(w / 2.0, h - 1), Vector2(2, h * 0.5)])
+		draw_colored_polygon(pts, Color(0, 0, 0, 0.55))
+		var inner := PackedVector2Array()
+		var c := Vector2(w / 2.0, h * 0.42)
+		for q in pts:
+			inner.append(c + (q - c) * 0.9)
+		draw_colored_polygon(inner, Color(0.55, 0.60, 0.68))
+		var top := PackedVector2Array([inner[0], inner[1], inner[2], Vector2(inner[2].x, h * 0.3), Vector2(inner[0].x, h * 0.3)])
+		draw_colored_polygon(top, Color(0.72, 0.76, 0.84))   # 上半部高光
+		inner.append(inner[0])
+		draw_polyline(inner, Color(0.92, 0.94, 1.0), 2.0, true)
+		var f := UI.font(true)
+		var t := str(value)
+		var fs := 22 if value < 100 else 17
+		var ts := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var pos := Vector2(w / 2.0 - ts.x / 2.0, h * 0.42 + fs * 0.36)
+		draw_string_outline(f, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.12, 0.18))
+		draw_string(f, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
