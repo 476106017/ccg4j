@@ -185,9 +185,12 @@ func _load_profile() -> void:
 	if r.ok and r.data is Dictionary:
 		var d: Dictionary = r.data
 		profile_label.text = "天梯分 %s   ·   抽奖券 %s   ·   奥术之尘 %s" % [
-			str(d.get("matchRating", "-")) if d.get("matchRating") != null else "-",
-			str(d.get("tickets", 0)) if d.get("tickets") != null else "0",
-			str(d.get("arcaneDust", 0)) if d.get("arcaneDust") != null else "0"]
+			_int_text(d.get("matchRating"), "-"), _int_text(d.get("tickets"), "0"), _int_text(d.get("arcaneDust"), "0")]
+
+
+## JSON 里的数字在 Godot 中都是浮点数（1000 -> 1000.0），显示前转成整数
+func _int_text(v: Variant, empty: String) -> String:
+	return empty if v == null else str(int(round(float(v))))
 
 
 ## 开始匹配：practice = 练习 AI；normal = 天梯
