@@ -151,3 +151,146 @@ static func job_tint(job: String, base: Color) -> Color:
 	var h := float(abs(job.hash()) % 360) / 360.0
 	var c := Color.from_hsv(h, 0.55, 1.0)
 	return base.lerp(c, 0.35)
+
+
+## 半透明面板
+static func panel(bg := Color(0.06, 0.07, 0.14, 0.86), radius := 14, margin := 16) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := box(bg, radius, Color(0.95, 0.78, 0.4, 0.35), 1, 8, Color(0, 0, 0, 0.45))
+	sb.set_content_margin_all(margin)
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+## 子界面的顶栏：返回按钮 + 标题 + 右侧区域（放资源数量、操作按钮）。
+## 返回 {"bar": HBoxContainer, "back": Button, "title": Label, "right": HBoxContainer}
+static func screen_header(title_text: String) -> Dictionary:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 16)
+	var back := button("◀ 返回", false, 18)
+	back.custom_minimum_size = Vector2(110, 44)
+	bar.add_child(back)
+	var t := label(title_text, 32, GOLD, true)
+	t.add_theme_constant_override("outline_size", 8)
+	bar.add_child(t)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(spacer)
+	var right := HBoxContainer.new()
+	right.add_theme_constant_override("separation", 14)
+	right.alignment = BoxContainer.ALIGNMENT_END
+	bar.add_child(right)
+	return {"bar": bar, "back": back, "title": t, "right": right}
+
+
+## 资源显示（抽奖券、奥术之尘等）
+static func resource_chip(icon_text: String, color: Color) -> Label:
+	var l := label(icon_text, 20, color, true)
+	return l
+
+
+## 全屏遮罩 + 居中的对话框，返回 {"overlay": ColorRect, "box": VBoxContainer}
+static func modal(parent: Control, title_text := "", min_width := 420) -> Dictionary:
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.01, 0.01, 0.04, 0.78)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.visible = false
+	parent.add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var p := panel(Color(0.06, 0.07, 0.14, 0.97), 16, 24)
+	center.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.custom_minimum_size = Vector2(min_width, 0)
+	p.add_child(v)
+	if title_text != "":
+		var t := label(title_text, 28, GOLD, true)
+		t.name = "Title"
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(t)
+	return {"overlay": overlay, "box": v}
+
+
+## 确认对话框：显示后等待玩家选择，返回 true/false
+static func confirm(parent: Control, text: String, ok_text := "确定", danger := false) -> bool:
+	var m := modal(parent, "", 440)
+	var l := label(text, 20, TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(400, 0)
+	m.box.add_child(l)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	m.box.add_child(row)
+	var ok := button(ok_text, not danger, 20)
+	ok.custom_minimum_size = Vector2(150, 48)
+	if danger:
+		ok.add_theme_stylebox_override("normal", box(Color(0.5, 0.12, 0.10), 10, Color(1, 0.5, 0.45), 2, 6))
+	row.add_child(ok)
+	var cancel := button("取消", false, 20)
+	cancel.custom_minimum_size = Vector2(150, 48)
+	row.add_child(cancel)
+	var result := [false]
+	var done := [false]
+	ok.pressed.connect(func():
+		result[0] = true
+		done[0] = true)
+	cancel.pressed.connect(func(): done[0] = true)
+	m.overlay.visible = true
+	while not done[0] and is_instance_valid(m.overlay) and m.overlay.is_inside_tree():
+		await m.overlay.get_tree().process_frame
+	if is_instance_valid(m.overlay):
+		m.overlay.queue_free()
+	return result[0]
+
+
+## 输入框对话框，返回输入的文字；取消返回 null
+static func prompt(parent: Control, title_text: String, initial := "", placeholder := "") -> Variant:
+	var m := modal(parent, title_text, 440)
+	var e := line_edit(placeholder)
+	e.text = initial
+	e.max_length = 30
+	m.box.add_child(e)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	m.box.add_child(row)
+	var ok := button("确定", true, 20)
+	ok.custom_minimum_size = Vector2(150, 48)
+	row.add_child(ok)
+	var cancel := button("取消", false, 20)
+	cancel.custom_minimum_size = Vector2(150, 48)
+	row.add_child(cancel)
+	var state := {"done": false, "value": null}
+	var submit := func():
+		if e.text.strip_edges() != "":
+			state.value = e.text.strip_edges()
+			state.done = true
+	ok.pressed.connect(submit)
+	e.text_submitted.connect(func(_t): submit.call())
+	cancel.pressed.connect(func(): state.done = true)
+	m.overlay.visible = true
+	e.grab_focus()
+	e.select_all()
+	while not state.done and is_instance_valid(m.overlay) and m.overlay.is_inside_tree():
+		await m.overlay.get_tree().process_frame
+	if is_instance_valid(m.overlay):
+		m.overlay.queue_free()
+	return state.value
+
+
+## 关键词说明（来自 keyword.json）拼成 BBCode
+static func keyword_help(card: Dictionary) -> String:
+	var out := ""
+	var seen := {}
+	for k in (card.get("keywords", []) as Array):
+		var key := str(k)
+		if seen.has(key) or not Net.keywords.has(key):
+			continue
+		seen[key] = true
+		out += "[color=#f5c766][b]%s[/b][/color]：%s\n" % [key, Net.keywords[key]]
+	return out

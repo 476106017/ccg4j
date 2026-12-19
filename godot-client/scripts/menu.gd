@@ -3,10 +3,14 @@ extends Control
 ## 主菜单：选择对战模式、切换预设卡组、匹配等待。
 
 signal logout
+signal open_screen(name: String)
 
 var last_mode := "practice"
 var name_label: Label
 var deck_label: Label
+var profile_label: Label
+var guest_tip: Label
+var login_only: Array = []
 var deck_overlay: ColorRect
 var deck_list: VBoxContainer
 var wait_overlay: ColorRect
@@ -22,7 +26,7 @@ func _ready() -> void:
 	add_child(center)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 18)
-	v.custom_minimum_size = Vector2(460, 0)
+	v.custom_minimum_size = Vector2(620, 0)
 	center.add_child(v)
 
 	var title := UI.label("CCG4J", 96, UI.GOLD, true)
@@ -39,33 +43,52 @@ func _ready() -> void:
 	info.add_child(iv)
 	name_label = UI.label("", 22, UI.TEXT, true)
 	iv.add_child(name_label)
+	profile_label = UI.label("", 17, UI.GOLD)
+	iv.add_child(profile_label)
 	deck_label = UI.label("当前卡组：读取中……", 17, UI.TEXT_DIM)
 	deck_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	iv.add_child(deck_label)
 
-	var practice := UI.button("练习对战（AI）", true, 26)
-	practice.custom_minimum_size = Vector2(0, 66)
-	practice.pressed.connect(func(): start_match("practice"))
-	v.add_child(practice)
-	var ladder := UI.button("天梯匹配（真人）", false, 24)
-	ladder.custom_minimum_size = Vector2(0, 60)
-	ladder.pressed.connect(func(): start_match("normal"))
-	v.add_child(ladder)
-	var decks := UI.button("选择预设卡组", false, 20)
-	decks.custom_minimum_size = Vector2(0, 50)
-	decks.pressed.connect(func(): Net.send("usedeck::"))
-	v.add_child(decks)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	v.add_child(grid)
+	var practice := _menu_button(grid, "练习对战（AI）", true, func(): start_match("practice"))
+	practice.add_theme_font_size_override("font_size", 24)
+	_menu_button(grid, "天梯匹配（真人）", false, func(): start_match("normal"))
+	login_only.append(_menu_button(grid, "卡牌收藏", false, func(): open_screen.emit("collection")))
+	login_only.append(_menu_button(grid, "抽卡", false, func(): open_screen.emit("packs")))
+	login_only.append(_menu_button(grid, "我的卡组", false, func(): open_screen.emit("decks")))
+	_menu_button(grid, "预设卡组", false, func(): Net.send("usedeck::"))
+	var borderland := UI.button("弥留之国", false, 24)
+	borderland.custom_minimum_size = Vector2(0, 62)
+	borderland.add_theme_stylebox_override("normal", UI.box(Color(0.22, 0.06, 0.10), 10, Color(0.85, 0.35, 0.4), 2, 6, Color(0, 0, 0, 0.45)))
+	borderland.add_theme_stylebox_override("hover", UI.box(Color(0.32, 0.09, 0.14), 10, Color(1, 0.5, 0.55), 2, 10, Color(1, 0.3, 0.3, 0.35)))
+	borderland.pressed.connect(func(): open_screen.emit("borderland"))
+	v.add_child(borderland)
+	login_only.append(borderland)
 	var out := UI.button("退出登录", false, 18)
 	out.custom_minimum_size = Vector2(0, 44)
 	out.pressed.connect(func(): logout.emit())
 	v.add_child(out)
 
-	var tip := UI.label("练习模式不计天梯积分；天梯匹配需要另一位玩家同时匹配", 15, UI.TEXT_DIM)
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(tip)
+	guest_tip = UI.label("游客只能对战；登录后可以收藏卡牌、抽卡、编辑卡组、进入弥留之国", 15, UI.TEXT_DIM)
+	guest_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	guest_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(guest_tip)
 
 	_build_deck_overlay()
 	_build_wait_overlay()
+
+
+func _menu_button(parent: Control, text: String, primary: bool, cb: Callable) -> Button:
+	var b := UI.button(text, primary, 22)
+	b.custom_minimum_size = Vector2(300, 60)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
 
 
 func _build_deck_overlay() -> void:
@@ -147,7 +170,24 @@ func on_show() -> void:
 	name_label.text = Net.username + ("（游客）" if Net.is_guest else "")
 	wait_overlay.visible = false
 	deck_overlay.visible = false
+	for b in login_only:
+		(b as Button).disabled = Net.is_guest
+	guest_tip.visible = Net.is_guest
+	profile_label.visible = not Net.is_guest
 	Net.send("deck")
+	if not Net.is_guest:
+		_load_profile()
+
+
+## 登录用户的天梯分、抽奖券、奥术之尘
+func _load_profile() -> void:
+	var r: Dictionary = await Net.api("/api/auth/session")
+	if r.ok and r.data is Dictionary:
+		var d: Dictionary = r.data
+		profile_label.text = "天梯分 %s   ·   抽奖券 %s   ·   奥术之尘 %s" % [
+			str(d.get("matchRating", "-")) if d.get("matchRating") != null else "-",
+			str(d.get("tickets", 0)) if d.get("tickets") != null else "0",
+			str(d.get("arcaneDust", 0)) if d.get("arcaneDust") != null else "0"]
 
 
 ## 开始匹配：practice = 练习 AI；normal = 天梯

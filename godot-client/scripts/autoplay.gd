@@ -4,6 +4,8 @@ extends Node
 ## 用法（Godot 命令行，"--" 之后是用户参数）：
 ##   godot --path godot-client -- --autoplay --server=http://localhost:8080 --user=名字 --pass=密码 \
 ##         --mode=practice --games=2 --shots=/tmp/shots --timeout=900
+##   --mode 可以是 practice / normal / borderland-ai（弥留之国，需要登录账号，没有签证时自动办理）
+##   --tour 对战前先走一遍收藏、抽卡（开 1 包）、卡组（新建并设为对战卡组）、弥留之国界面并截图（需要登录账号）
 ## 不传 --pass 则以游客身份进入。结束时退出码 0 表示全部对局正常结束。
 
 var main: Node
@@ -22,6 +24,8 @@ var _warns := 0
 var _plays := 0
 var _attacks := 0
 var _result_handled := false
+var _tour_done := false
+var _starting := false
 
 
 func setup(m: Node) -> void:
@@ -101,19 +105,137 @@ func _process(delta: float) -> void:
 	if _tick < 0.35:
 		return
 	_tick = 0.0
-	if main.login.visible:
+	if main.login.visible or _starting:
 		return
+	var mode: String = opts.get("mode", "practice")
 	if main.menu.visible:
 		if not main.menu.wait_overlay.visible and not main.menu.deck_overlay.visible:
 			_shot("02_menu")
-			_log("开始匹配：" + opts.get("mode", "practice"))
-			main.menu.start_match(opts.get("mode", "practice"))
+			if OS.get_cmdline_user_args().has("--tour") and not _tour_done:
+				_tour_done = true
+				_starting = true
+				await _tour()
+				_starting = false
+				main.show_menu()
+				return
+			_log("开始匹配：" + mode)
+			if mode.begins_with("borderland"):
+				_starting = true
+				await _start_borderland()
+				_starting = false
+			else:
+				main.menu.start_match(mode)
+		return
+	if main.borderland.visible and not battle.visible:
+		if not main.borderland._wait.visible:
+			_starting = true
+			await _start_borderland()
+			_starting = false
 		return
 	if not battle.visible:
 		return
 	if _now() < _busy_until:
 		return
 	_step_battle()
+
+
+## 弥留之国：没有有效签证时先办理，然后搜寻 AI
+func _start_borderland() -> void:
+	var bl: BorderlandScreen = main.borderland
+	if not bl.visible:
+		main.show_screen("borderland")
+	await bl.reload()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("20_borderland")
+	if bl.visa_status() != "ACTIVE":
+		_log("签证状态 %s，办理签证" % bl.visa_status())
+		await bl.apply_visa()
+		await get_tree().create_timer(0.8).timeout
+		await _shot("21_borderland_visa")
+	if bl.visa_status() != "ACTIVE":
+		_log("无法办理签证，退出")
+		get_tree().quit(4)
+		return
+	_log("弥留之国：搜寻 AI（签证 %d 天，卡组 %d 张）" % [int(bl.visa.get("daysRemaining", 0)), bl._visa_codes().size()])
+	bl.start_ai()
+	await get_tree().create_timer(2.0).timeout
+	await _shot("22_borderland_waiting")
+
+
+## 界面巡检：收藏 → 抽卡 → 卡组 → 弥留之国
+func _tour() -> void:
+	_log("界面巡检开始")
+	# 收藏
+	main.show_screen("collection")
+	await get_tree().create_timer(2.5).timeout
+	await _shot("10_collection")
+	var col: CollectionScreen = main.collection
+	_log("收藏：%d 种已拥有，抽奖券 %d，奥术之尘 %d" % [col.counts.size(), col.tickets, col.dust])
+	if not Catalog.cards.is_empty():
+		col._open_detail(Catalog.cards[min(40, Catalog.cards.size() - 1)])
+		await get_tree().create_timer(0.6).timeout
+		await _shot("11_collection_detail")
+		col._detail.overlay.visible = false
+	col.browser._owned.button_pressed = true
+	await get_tree().create_timer(0.5).timeout
+	await _shot("12_collection_owned")
+	col.browser._owned.button_pressed = false
+	# 抽卡
+	main.show_screen("packs")
+	await get_tree().create_timer(2.0).timeout
+	await _shot("13_packs")
+	var pk: PackScreen = main.packs
+	if pk.tickets > 0 and not pk.packs.is_empty():
+		var before := pk.tickets
+		await pk.open_pack(str(pk.packs[0].get("code", "")))
+		await get_tree().create_timer(1.0).timeout
+		await _shot("14_pack_backs")
+		pk.flip_all()
+		await get_tree().create_timer(2.0).timeout
+		await _shot("15_pack_revealed")
+		_log("开包：抽奖券 %d -> %d，翻开 %d 张" % [before, pk.tickets, pk._cells.size()])
+		pk._reveal.visible = false
+	else:
+		_log("没有抽奖券，跳过开包")
+	# 卡组：新建一副，放入 30 张（优先已拥有的卡），保存并设为对战卡组
+	main.show_screen("decks")
+	await get_tree().create_timer(2.0).timeout
+	await _shot("16_decks")
+	var dk: DeckScreen = main.decks
+	var before_n := dk.decks.size()
+	var r: Dictionary = await Net.api("/api/user/deck/create", HTTPClient.METHOD_POST, {"deckName": "自动测试卡组", "deckData": ""})
+	if r.ok and r.data is Dictionary:
+		await dk.edit_deck(r.data)
+		await get_tree().create_timer(1.0).timeout
+		var pool: Array = []
+		for c in Catalog.cards:
+			if int(dk.collection.get(c.code, 0)) > 0:
+				pool.append(c.code)
+		for c in Catalog.cards:
+			if not pool.has(c.code):
+				pool.append(c.code)
+		var i := 0
+		while dk.deck_codes.size() < 30 and i < pool.size() * 3:
+			dk.add_card(str(pool[i % pool.size()]))
+			i += 1
+		await get_tree().create_timer(0.6).timeout
+		await _shot("17_deck_edit")
+		await dk.save_deck()
+		dk.use_codes(dk.deck_codes, "自动测试卡组")
+		await get_tree().create_timer(0.8).timeout
+		_log("卡组：%d -> 新建并保存 %d 张，已设为对战卡组" % [before_n, dk.deck_codes.size()])
+		dk.dirty = false
+		await dk.show_list()
+		await get_tree().create_timer(0.8).timeout
+		await _shot("18_deck_list")
+	else:
+		_log("新建卡组失败：" + str(r.get("message", "")))
+	# 弥留之国
+	main.show_screen("borderland")
+	await get_tree().create_timer(2.0).timeout
+	await _shot("19_borderland")
+	_log("弥留之国：签证状态 %s" % main.borderland.visa_status())
+	_log("界面巡检结束")
 
 
 func _step_battle() -> void:

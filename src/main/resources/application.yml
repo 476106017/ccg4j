@@ -1,5 +1,9 @@
 server:
   port: 80
+  error:
+    # 把 ResponseStatusException 的原因（如“抽奖券不足”）返回给客户端；不返回堆栈
+    include-message: always
+    include-stacktrace: never
   max-http-header-size: 1000000
   servlet:
     session:

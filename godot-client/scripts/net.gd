@@ -19,7 +19,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 var server_url := "http://localhost:8080"
 var username := ""
-var session_cookie := ""      ## 形如 "SESSION=xxxx"，游客为空
+var session_cookie := ""      ## 形如 "SESSIONID=xxxx"（可能有多个，用“; ”分隔），游客为空
 var is_guest := true
 var keywords := {}            ## 关键词 -> 说明，来自服务端 keyword.json
 var verbose := false          ## 命令行 --verbose-net 时打印收发内容
@@ -90,6 +90,28 @@ func http_request(path: String, method := HTTPClient.METHOD_GET, body := "") -> 
 	return {"ok": code >= 200 and code < 300, "code": code, "body": text, "headers": resp_headers}
 
 
+## 调用 REST 接口并解析 JSON。返回 {ok, code, data, message}
+## message 是给玩家看的错误说明（失败时才有意义）。401 时说明需要重新登录。
+func api(path: String, method := HTTPClient.METHOD_GET, body: Variant = null) -> Dictionary:
+	var text: String = "" if body == null else (str(body) if body is String else JSON.stringify(body))
+	var r := await http_request(path, method, text)
+	var data = JSON.parse_string(r.body) if r.body != "" else null
+	var msg := ""
+	if not r.ok:
+		msg = str(r.get("error", ""))
+		if msg == "":
+			if r.code == 401:
+				msg = "请先登录（会话可能已过期）"
+			elif data is Dictionary:
+				for key in ["message", "error"]:
+					if data.has(key) and str(data[key]) != "":
+						msg = str(data[key])
+						break
+			if msg == "" or msg == "Bad Request" or msg == "Internal Server Error":
+				msg = "请求失败（HTTP %d）" % r.code
+	return {"ok": r.ok, "code": r.code, "data": data, "message": msg}
+
+
 func _result_name(result: int) -> String:
 	match result:
 		HTTPRequest.RESULT_CANT_CONNECT: return "连接被拒绝"
@@ -110,14 +132,15 @@ func login(user: String, password: String, register := false) -> Dictionary:
 		if msg == "":
 			msg = _error_message(r.body, r.code, register)
 		return {"ok": false, "message": msg}
+	# 保存服务端设置的全部 Cookie（会话 Cookie 名由服务端配置决定，例如 SESSIONID、SESSION、JSESSIONID）
+	var cookies := []
 	for h in r.headers:
 		var hs := str(h)
 		if hs.to_lower().begins_with("set-cookie:"):
-			var value := hs.substr(11).strip_edges()
-			var pair := value.split(";")[0].strip_edges()
-			# Spring Session JDBC 默认 Cookie 名是 SESSION；兼容 JSESSIONID
-			if pair.begins_with("SESSION=") or pair.begins_with("JSESSIONID="):
-				session_cookie = pair
+			var pair := hs.substr(11).strip_edges().split(";")[0].strip_edges()
+			if pair.contains("=") and not pair.ends_with("="):
+				cookies.append(pair)
+	session_cookie = "; ".join(cookies)
 	var data = JSON.parse_string(r.body)
 	username = user
 	if data is Dictionary and data.has("username"):

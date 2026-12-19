@@ -85,6 +85,8 @@ var banner_label: Label
 var deck_pile: Control
 
 var turn_count := 0
+var timer_label: Label
+var _turn_deadline := 0.0        ## 本回合超时的时刻（秒，Time.get_ticks_msec 基准），0 表示未知
 var _actions_this_turn := 0
 
 
@@ -157,6 +159,10 @@ func _build() -> void:
 	end_btn.add_theme_font_size_override("font_size", 24)
 	end_btn.pressed.connect(_on_end_pressed)
 	layer_ui.add_child(end_btn)
+	timer_label = UI.label("", 20, UI.TEXT_DIM, true)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.size = Vector2(180, 30)
+	layer_ui.add_child(timer_label)
 
 	hint = UI.label("", 20, Color(1, 0.9, 0.7), true)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -416,6 +422,7 @@ func _relayout_all() -> void:
 	enemy_leader.position = Vector2(34, 28)
 	my_leader.position = Vector2(34, _h() - 190)
 	end_btn.position = Vector2(_w() - 196, _h() * 0.46 - 75)
+	timer_label.position = Vector2(_w() - 211, _h() * 0.46 + 82)
 	deck_pile.position = Vector2(_w() - 150, _h() * 0.46 + 110)
 	hint.position = Vector2(_board_cx() - 300, _h() * 0.46 - 16)
 	hint.size = Vector2(600, 32)
@@ -474,8 +481,18 @@ func on_message(channel: String, data: Variant) -> void:
 		"discover":
 			_show_discover(data if data is Array else [])
 		"msg":
-			_log(str(data), false)
-			_maybe_enemy_attack(str(data))
+			var text := str(data)
+			# 服务端每回合开始发“倒计时N秒！”，据此在结束回合按钮下显示剩余时间
+			if text.begins_with("倒计时") and text.contains("秒"):
+				var sec := text.trim_prefix("倒计时").get_slice("秒", 0)
+				if sec.is_valid_int():
+					_turn_deadline = Time.get_ticks_msec() / 1000.0 + int(sec)
+				return
+			_log(text, false)
+			_maybe_enemy_attack(text)
+		"borderland-invaded":
+			_show_banner("被猎杀者入侵！", Color(1, 0.4, 0.35))
+			_log(str(data), true)
 		"warn":
 			var w := str(data)
 			# 服务端在发 target/skill 目标列表时会顺带发一条“请指定目标……”的文字说明，界面已经高亮目标，不用再提示
@@ -499,6 +516,7 @@ func reset() -> void:
 		v.queue_free()
 	enemy_hand_views.clear()
 	board = {}
+	_turn_deadline = 0.0
 	my_turn = false
 	started = false
 	game_over = false
@@ -1017,7 +1035,20 @@ func _update_highlights() -> void:
 
 
 var _pulse_t := 0.0
+func _update_timer_label() -> void:
+	if game_over or not started or _turn_deadline <= 0.0:
+		timer_label.text = ""
+		return
+	var left := int(ceil(_turn_deadline - Time.get_ticks_msec() / 1000.0))
+	if left < 0:
+		left = 0
+	timer_label.text = ("剩余 %d 秒" if my_turn else "对手 %d 秒") % left
+	var urgent := left <= 20
+	timer_label.add_theme_color_override("font_color", UI.RED if urgent and my_turn else (UI.TEXT if my_turn else UI.TEXT_DIM))
+
+
 func _process(delta: float) -> void:
+	_update_timer_label()
 	if end_btn.get_meta("pulse", false):
 		_pulse_t += delta
 		var k := 1.0 + 0.05 * sin(_pulse_t * 4.0)
