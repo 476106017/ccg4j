@@ -1,0 +1,209 @@
+class_name LeaderView
+extends Control
+## 主战者面板：头像（可作为攻击/效果目标）、生命值、技能按钮、PP 宝石、牌库/墓地/手牌数、状态提示。
+
+signal portrait_input(event: InputEvent)
+signal portrait_hover(on: bool)
+signal skill_pressed
+
+var is_enemy := false
+var player: Dictionary = {}
+var leader_id := -1
+var highlight := ""
+
+var portrait: ColorRect
+var _ring: Panel
+var _ring_style: StyleBoxFlat
+var _hp: Panel
+var _name: Label
+var _leader_name: Label
+var _skill: Button
+var _skill_cost: Label
+var _pp_label: Label
+var _gems: HBoxContainer
+var _stats: Label
+var _status: Label
+var _t := 0.0
+
+
+func _init(enemy := false) -> void:
+	is_enemy = enemy
+	size = Vector2(330, 160)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build()
+
+
+func _build() -> void:
+	_ring = Panel.new()
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.position = Vector2(6, 11)
+	_ring.size = Vector2(128, 128)
+	_ring_style = UI.box(Color(0, 0, 0, 0), 64, Color(0, 0, 0, 0), 0, 0, Color(0, 0, 0, 0))
+	_ring.add_theme_stylebox_override("panel", _ring_style)
+	add_child(_ring)
+
+	portrait = ColorRect.new()
+	portrait.position = Vector2(0, 5)
+	portrait.size = Vector2(140, 140)
+	portrait.pivot_offset = portrait.size / 2.0
+	portrait.material = UI.shader_material("res://shaders/leader.gdshader")
+	var m: ShaderMaterial = portrait.material
+	m.set_shader_parameter("base", Color(0.55, 0.14, 0.14) if is_enemy else Color(0.14, 0.30, 0.62))
+	m.set_shader_parameter("seed", 7.0 if is_enemy else 2.0)
+	portrait.mouse_filter = Control.MOUSE_FILTER_STOP
+	portrait.gui_input.connect(func(e): portrait_input.emit(e))
+	portrait.mouse_entered.connect(func(): portrait_hover.emit(true))
+	portrait.mouse_exited.connect(func(): portrait_hover.emit(false))
+	add_child(portrait)
+
+	_leader_name = UI.label("", 17, Color(1, 0.95, 0.85), true)
+	_leader_name.position = Vector2(0, 52)
+	_leader_name.size = Vector2(140, 40)
+	_leader_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_leader_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	portrait.add_child(_leader_name)
+
+	_hp = UI.badge(Color(0.70, 0.10, 0.12), 54, "20", 26)
+	_hp.position = Vector2(96, 96)
+	_hp.pivot_offset = Vector2(27, 27)
+	add_child(_hp)
+
+	_name = UI.label("", 18, UI.TEXT, true)
+	_name.position = Vector2(156, 8)
+	_name.size = Vector2(170, 26)
+	_name.clip_text = true
+	add_child(_name)
+
+	_skill = Button.new()
+	_skill.focus_mode = Control.FOCUS_NONE
+	_skill.position = Vector2(156, 38)
+	_skill.size = Vector2(168, 40)
+	_skill.add_theme_font_override("font", UI.font(true))
+	_skill.add_theme_font_size_override("font_size", 15)
+	_skill.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_skill.add_theme_constant_override("h_separation", 0)
+	_skill.clip_text = true
+	_skill.pressed.connect(func(): skill_pressed.emit())
+	add_child(_skill)
+	_skill_cost = UI.label("", 15, Color.WHITE, true)
+	_skill_cost.position = Vector2(124, 6)
+	_skill_cost.size = Vector2(38, 28)
+	_skill_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skill_cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_skill.add_child(_skill_cost)
+
+	_pp_label = UI.label("PP 0/0", 16, Color(0.75, 0.88, 1.0), true)
+	_pp_label.position = Vector2(156, 86)
+	add_child(_pp_label)
+	_gems = HBoxContainer.new()
+	_gems.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gems.position = Vector2(232, 90)
+	_gems.add_theme_constant_override("separation", 3)
+	add_child(_gems)
+
+	_stats = UI.label("", 14, UI.TEXT_DIM)
+	_stats.position = Vector2(156, 114)
+	_stats.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_stats)
+
+	_status = UI.label("", 14, Color(1, 0.8, 0.3), true)
+	_status.position = Vector2(156, 134)
+	_status.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_status)
+
+
+func set_player(p: Dictionary) -> void:
+	player = p
+	var leader: Dictionary = p.get("leader", {}) if p.get("leader") is Dictionary else {}
+	leader_id = int(leader.get("id", -1)) if leader.get("id") != null else -1
+	_name.text = str(p.get("name", ""))
+	_leader_name.text = str(leader.get("name", ""))
+	portrait.tooltip_text = str(leader.get("mark", "")) if leader.get("mark") != null else ""
+	(_hp.get_node("Text") as Label).text = str(int(p.get("hp", 0)))
+	_hp.tooltip_text = "%d / %d" % [int(p.get("hp", 0)), int(p.get("hpMax", 0))]
+
+	var skill_cost = leader.get("skillCost", 0)
+	var skill_name := str(leader.get("skillName", "技能")) if leader.get("skillName") != null else "技能"
+	_skill.text = "  " + skill_name
+	_skill_cost.text = str(int(skill_cost if skill_cost != null else 0))
+	_skill.tooltip_text = str(leader.get("skillMark", "")) if leader.get("skillMark") != null else ""
+	# canUseSkill 不考虑 PP，这里再判断一次 PP 是否足够，避免按钮亮着却用不了
+	var cost_n := int(skill_cost if skill_cost != null else 0)
+	var can_use: bool = leader.get("canUseSkill") == true and not is_enemy and int(p.get("ppNum", 0)) >= cost_n
+	_skill.disabled = not can_use
+	var base := Color(0.30, 0.20, 0.55) if can_use else Color(0.14, 0.14, 0.20)
+	var border := UI.GOLD if can_use else Color(0.35, 0.35, 0.45)
+	_skill.add_theme_stylebox_override("normal", UI.box(base, 20, border, 2, 8 if can_use else 0, Color(0.7, 0.5, 1.0, 0.5)))
+	_skill.add_theme_stylebox_override("hover", UI.box(base.lightened(0.2), 20, border, 2, 12, Color(0.7, 0.5, 1.0, 0.6)))
+	_skill.add_theme_stylebox_override("pressed", UI.box(base.darkened(0.2), 20, border, 2))
+	_skill.add_theme_stylebox_override("disabled", UI.box(base, 20, border, 2))
+	_skill.add_theme_color_override("font_disabled_color", Color(0.55, 0.55, 0.62))
+	_skill.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
+	_skill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_use else Control.CURSOR_ARROW
+
+	var pp := int(p.get("ppNum", 0))
+	var pp_max := int(p.get("ppMax", 0))
+	_pp_label.text = "PP %d/%d" % [pp, pp_max]
+	for c in _gems.get_children():
+		c.queue_free()
+	for i in range(min(pp_max, 10)):
+		var g := Panel.new()
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		g.custom_minimum_size = Vector2(9, 15)
+		var lit := i < pp
+		g.add_theme_stylebox_override("panel", UI.box(Color(0.35, 0.75, 1.0) if lit else Color(0.10, 0.14, 0.24), 4,
+			Color(0.75, 0.92, 1.0) if lit else Color(0.25, 0.32, 0.48), 1, 5 if lit else 0, Color(0.3, 0.7, 1.0, 0.6)))
+		_gems.add_child(g)
+
+	var hand_n := (p.get("hand") as Array).size() if p.get("hand") is Array else 0
+	_stats.text = "牌库 %d   墓地 %d   手牌 %d" % [int(p.get("deckCount", 0)), int(p.get("graveyardCount", 0)), hand_n]
+	var over := str(leader.get("overDrawMark", "")) if leader.get("overDrawMark") != null else ""
+	_stats.tooltip_text = "牌库抽空时：" + (over if over != "" else "无特殊效果")
+
+	var statuses: Array = p.get("leaderStatuses", []) if p.get("leaderStatuses") is Array else []
+	if statuses.is_empty():
+		_status.text = ""
+		_status.tooltip_text = ""
+	else:
+		_status.text = "◆ 状态与效果 ×%d" % statuses.size()
+		var lines := []
+		for s in statuses:
+			if s is Dictionary:
+				if s.get("type") == "status":
+					lines.append("%s(%s)：%s" % [s.get("label", ""), str(s.get("value", "")), s.get("description", "")])
+				else:
+					lines.append("效果：" + str(s.get("label", "")))
+		_status.tooltip_text = "\n".join(lines)
+
+
+## 头像中心的全局坐标（用于箭头、攻击动画）
+func portrait_center() -> Vector2:
+	return portrait.global_position + portrait.size / 2.0
+
+
+func hp_badge() -> Control:
+	return _hp
+
+
+func set_highlight(mode: String) -> void:
+	highlight = mode
+	var col := Color(0, 0, 0, 0)
+	match mode:
+		"target": col = Color(1.0, 0.40, 0.20, 0.95)
+		"selected": col = Color(1.0, 0.85, 0.35, 1.0)
+	_ring_style.shadow_color = col
+	_ring_style.shadow_size = 0 if mode == "" else 20
+	_ring.queue_redraw()
+
+
+func flash_hurt() -> void:
+	var m: ShaderMaterial = portrait.material
+	var tw := create_tween()
+	tw.tween_method(func(v): m.set_shader_parameter("hurt", v), 1.0, 0.0, 0.45)
+
+
+func _process(delta: float) -> void:
+	if highlight == "":
+		return
+	_t += delta
+	_ring_style.shadow_size = int(18 + 8 * sin(_t * 5.0))

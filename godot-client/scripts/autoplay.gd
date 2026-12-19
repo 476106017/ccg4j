@@ -1,0 +1,227 @@
+extends Node
+## 自动对战（测试用）。通过和玩家相同的界面入口操作：登录、匹配、换牌、出牌、攻击、选目标、结束回合。
+##
+## 用法（Godot 命令行，"--" 之后是用户参数）：
+##   godot --path godot-client -- --autoplay --server=http://localhost:8080 --user=名字 --pass=密码 \
+##         --mode=practice --games=2 --shots=/tmp/shots --timeout=900
+## 不传 --pass 则以游客身份进入。结束时退出码 0 表示全部对局正常结束。
+
+var main: Node
+var battle: BattleScreen
+var opts := {}
+var games_target := 1
+var games_done := 0
+var shots_dir := ""
+var _tick := 0.0
+var _busy_until := 0.0
+var _turn_seen := -1
+var _tried := {}
+var _shots := {}
+var _started_at := 0.0
+var _warns := 0
+var _plays := 0
+var _attacks := 0
+var _result_handled := false
+
+
+func setup(m: Node) -> void:
+	main = m
+	battle = m.battle
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and arg.contains("="):
+			var kv := arg.substr(2).split("=", true, 1)
+			opts[kv[0]] = kv[1]
+	games_target = int(opts.get("games", "1"))
+	shots_dir = opts.get("shots", "")
+	if shots_dir != "":
+		DirAccess.make_dir_recursive_absolute(shots_dir)
+	_started_at = Time.get_ticks_msec() / 1000.0
+	Net.message.connect(_on_message)
+	await get_tree().create_timer(0.6).timeout
+	_shot("01_login")
+	var login: LoginScreen = m.login
+	if opts.has("server"):
+		login.server_edit.text = opts["server"]
+	login.user_edit.text = opts.get("user", "bot%d" % (randi() % 100000))
+	if opts.has("pass"):
+		login.pass_edit.text = opts["pass"]
+		login.do_login(opts.get("register", "") == "1")
+	else:
+		login.do_guest()
+
+
+func _log(s: String) -> void:
+	print("[bot %6.1fs] %s" % [Time.get_ticks_msec() / 1000.0 - _started_at, s])
+
+
+func _on_message(channel: String, data: Variant) -> void:
+	match channel:
+		"warn":
+			_warns += 1
+			_log("warn: " + str(data))
+		"alert":
+			_log("alert: " + str(data).replace("\n", " "))
+		"yourTurn":
+			_log("我的回合（第 %d 个）" % (battle.turn_count + 1))
+		"target":
+			_log("服务端要求选择目标")
+
+
+func _shot(name: String) -> void:
+	if shots_dir == "" or _shots.has(name):
+		return
+	_shots[name] = true
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(shots_dir.path_join(name + ".png"))
+	_log("截图 " + name)
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _process(delta: float) -> void:
+	var limit := float(opts.get("timeout", "900"))
+	if _now() - _started_at > limit:
+		_log("超时，退出")
+		get_tree().quit(2)
+		set_process(false)
+		return
+	_tick += delta
+	if _tick < 0.35:
+		return
+	_tick = 0.0
+	if main.login.visible:
+		return
+	if main.menu.visible:
+		if not main.menu.wait_overlay.visible and not main.menu.deck_overlay.visible:
+			_shot("02_menu")
+			_log("开始匹配：" + opts.get("mode", "practice"))
+			main.menu.start_match(opts.get("mode", "practice"))
+		return
+	if not battle.visible:
+		return
+	if _now() < _busy_until:
+		return
+	_step_battle()
+
+
+func _step_battle() -> void:
+	if battle.result_overlay.visible:
+		if _result_handled:
+			return
+		_result_handled = true
+		games_done += 1
+		_log("对局结束：%s（已完成 %d/%d，出牌 %d 次，攻击 %d 次，警告 %d 条）" % [
+			battle.result_title.text, games_done, games_target, _plays, _attacks, _warns])
+		await get_tree().create_timer(1.2).timeout
+		_shot("09_result_%d" % games_done)
+		if games_done >= games_target:
+			_log("全部完成")
+			get_tree().quit(0)
+			return
+		_result_handled = false
+		_turn_seen = -1
+		battle.play_again.emit()
+		return
+	if battle.swap_overlay.visible:
+		if battle.swap_confirm.visible:
+			_busy_until = _now() + 5.0
+			await get_tree().create_timer(0.8).timeout
+			var first := battle.swap_row.get_child(0)
+			if first and randf() < 0.6:
+				(first.get_child(0) as CardView).set_marked(true)
+			_shot("03_swap")
+			battle.confirm_swap()
+			_log("换牌完成")
+			_busy_until = _now() + 1.0
+		return
+	if battle.discover_overlay.visible:
+		_busy_until = _now() + 5.0
+		await _shot("06_discover")
+		battle.choose_discover(1)
+		_busy_until = _now() + 1.0
+		return
+	if battle.mode == BattleScreen.Mode.TARGET or battle.mode == BattleScreen.Mode.SKILL_TARGET:
+		_busy_until = _now() + 5.0
+		await _shot("05_target")
+		if battle.mode == BattleScreen.Mode.IDLE:
+			return
+		if battle.target_ids.is_empty():
+			battle._cancel_mode()
+		else:
+			var id: int = battle.target_ids[randi() % battle.target_ids.size()]
+			_log("选择目标 %d" % id)
+			battle._pick_target(id)
+		_busy_until = _now() + 1.2
+		return
+	if not battle.started or battle.game_over:
+		return
+	if battle.board.is_empty():
+		return
+	_shot("04_board_start")
+	if not battle.my_turn:
+		return
+	if battle.turn_count != _turn_seen:
+		_turn_seen = battle.turn_count
+		_tried.clear()
+		_busy_until = _now() + 1.6   # 等回合横幅和抽牌动画
+		if battle.turn_count == 4:
+			_shot("07_midgame")
+		if battle.turn_count == 7:
+			_shot("08_lategame")
+		return
+	if battle._pending_play != null:
+		return
+	var me: Dictionary = battle.board.get("me", {})
+	var pp := int(me.get("ppNum", 0))
+	# 1. 出牌（每张卡每回合最多尝试一次）
+	for v in battle._hand_order():
+		var cost := int(v.data.get("cost", 0) if v.data.get("cost") != null else 0)
+		var key := "h%d" % v.card_id
+		if cost <= pp and not _tried.has(key):
+			_tried[key] = true
+			_log("出牌 %s（%d费）" % [v.data.get("name", "?"), cost])
+			_plays += 1
+			battle.play_hand(v)
+			_busy_until = _now() + 1.3
+			return
+	# 2. 攻击（反战之战生效时不攻击，否则直接判负）
+	for v in ([] if battle.has_pacifist() else battle.my_area_views.values()):
+		var key2 := "a%d" % v.card_id
+		if _tried.has(key2):
+			continue
+		if v.data.get("canAttack") == true or v.data.get("canDash") == true:
+			_tried[key2] = true
+			battle._begin_attack(v)
+			var targets: Array = battle.target_ids.duplicate()
+			if targets.is_empty():
+				battle._cancel_mode()
+				continue
+			var target: Control = battle.enemy_leader
+			if not targets.has(battle.enemy_leader.leader_id) or randf() < 0.4:
+				for e in battle.enemy_area_views.values():
+					if targets.has(e.card_id):
+						target = e
+						break
+			_log("攻击 %s -> %s" % [v.data.get("name", "?"), (target as CardView).data.get("name", "?") if target is CardView else "主战者"])
+			_attacks += 1
+			battle._try_attack_target(target)
+			_busy_until = _now() + 1.3
+			return
+	# 3. 主战者技能
+	var leader = me.get("leader")
+	if leader is Dictionary and leader.get("canUseSkill") == true and not _tried.has("skill") \
+			and pp >= int(leader.get("skillCost", 0) if leader.get("skillCost") != null else 0):
+		_tried["skill"] = true
+		_log("使用技能")
+		battle._on_skill_pressed()
+		_busy_until = _now() + 1.3
+		return
+	# 4. 结束回合
+	if not _tried.has("end"):
+		_tried["end"] = true
+		_log("结束回合")
+		battle._on_end_pressed()
+		_busy_until = _now() + 1.0
