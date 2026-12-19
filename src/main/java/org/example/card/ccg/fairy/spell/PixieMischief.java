@@ -33,7 +33,8 @@ public class PixieMischief extends SpellCard {
                 .map(areaCard -> (GameObj)areaCard).toList(),true,
             gameObj -> {
                 ((AreaCard) gameObj).backToHand();
-                Lists.randOf(enemyPlayer().getAreaFollowsAsFollow()).backToHand();
+                var target = Lists.randOf(enemyPlayer().getAreaFollowsAsFollow());
+                if (target != null) target.backToHand(); // 敌方场上无随从时落空
             }));
     }
 }
