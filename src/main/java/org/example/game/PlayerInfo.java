@@ -637,6 +637,7 @@ public class PlayerInfo implements Serializable {
         info.tempAreaCardEffectBatch(areaCopy,EffectTiming.WhenOthersRecall,recalledCards);
     }
     public void recall(AreaCard areaCard){
+        if (areaCard == null) return;
         recall(List.of(areaCard));
     }
 
@@ -644,6 +645,7 @@ public class PlayerInfo implements Serializable {
         abandon(Lists.randOf(getHandCopy(),num));
     }
     public void abandon(Card card){
+        if (card == null) return;
         abandon(List.of(card));
     }
     public void abandon(List<Card> cards){

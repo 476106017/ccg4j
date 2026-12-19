@@ -21,7 +21,9 @@ public class DamageMulti {
 
     public DamageMulti(GameInfo info, List<Damage> damages) {
         this.info = info;
+        // 过滤掉目标为空的伤害（例如“随机敌方随从”但敌方场上没有随从时 Lists.randOf 返回 null）
         this.damages = new ArrayList<>(damages);
+        this.damages.removeIf(damage -> damage == null || damage.getTo() == null);
     }
 
     public void apply(){

@@ -658,6 +658,7 @@ public class GameInfo implements Serializable {
         }
     }
     public void exile(Card card){
+        if (card == null) return; // 随机目标不存在时落空
         exile(List.of(card));
     }
     public void exile(List<Card> cards){
@@ -738,6 +739,7 @@ public class GameInfo implements Serializable {
             new DamageMulti(this,List.of(new Damage(from,to))).apply();
     }
     public void damageEffect(GameObj from,GameObj to, int damage){
+        if (to == null) return; // 没有可选目标（如敌方场上无随从）时，伤害直接落空
         new DamageMulti(this,List.of(new Damage(from,to,damage))).apply();
     }
 

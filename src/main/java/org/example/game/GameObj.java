@@ -188,7 +188,7 @@ public abstract class GameObj {
     }
 
 
-    public void destroy(AreaCard card){destroy(List.of(card));}
+    public void destroy(AreaCard card){if (card == null) return; destroy(List.of(card));}
     public int destroy(List<AreaCard> cards){
         List<AreaCard> cardsCopy = new ArrayList<>(cards);
         return (int) cardsCopy.stream().filter(card->card.destroyedBy(this)).count();

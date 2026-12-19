@@ -61,7 +61,7 @@ public class BorderlandServiceImpl implements BorderlandService {
         if (currentVisa != null && "PUNISHED".equals(currentVisa.getStatus())) {
             if (currentVisa.getPunishmentEndTime() != null && 
                 OffsetDateTime.now().isBefore(currentVisa.getPunishmentEndTime())) {
-                throw new RuntimeException("还在惩罚期内，无法办理新签证");
+                throw new IllegalStateException("还在惩罚期内，无法办理新签证");
             }
         }
         
