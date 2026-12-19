@@ -17,7 +17,7 @@ signal message(channel: String, data: Variant)
 
 const SETTINGS_PATH := "user://settings.cfg"
 
-var server_url := "http://localhost:8080"
+var server_url := "http://localhost"
 var username := ""
 var session_cookie := ""      ## 形如 "SESSIONID=xxxx"（可能有多个，用“; ”分隔），游客为空
 var is_guest := true

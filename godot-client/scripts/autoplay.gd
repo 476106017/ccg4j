@@ -2,7 +2,7 @@ extends Node
 ## 自动对战（测试用）。通过和玩家相同的界面入口操作：登录、匹配、换牌、出牌、攻击、选目标、结束回合。
 ##
 ## 用法（Godot 命令行，"--" 之后是用户参数）：
-##   godot --path godot-client -- --autoplay --server=http://localhost:8080 --user=名字 --pass=密码 \
+##   godot --path godot-client -- --autoplay --server=http://localhost --user=名字 --pass=密码 \
 ##         --mode=practice --games=2 --shots=/tmp/shots --timeout=900
 ##   --mode 可以是 practice / normal / borderland-ai（弥留之国，需要登录账号，没有签证时自动办理）
 ##   --tour 对战前先走一遍收藏、抽卡（开 1 包）、卡组（新建并设为对战卡组）、弥留之国界面并截图（需要登录账号）

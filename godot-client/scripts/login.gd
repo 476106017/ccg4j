@@ -38,7 +38,7 @@ func _ready() -> void:
 	v.add_child(_spacer(8))
 
 	v.add_child(UI.label("服务器", 16, UI.TEXT_DIM))
-	server_edit = UI.line_edit("http://localhost:8080")
+	server_edit = UI.line_edit("http://localhost")
 	server_edit.text = Net.server_url
 	v.add_child(server_edit)
 	v.add_child(UI.label("用户名", 16, UI.TEXT_DIM))
