@@ -16,6 +16,12 @@ public class CounterKey{
     public static final String BLOCK = "\uD83D\uDEE1️格挡";
     public static final String COIN = "\uD83E\uDE99️金币";
     public static final String POISON = "\uD83D\uDC9A中毒";
+    /** 本局施放过的法术总费用（末日化身尤格-萨隆） */
+    public static final String SPELL_COST_ALL = "本局法术总费用";
+    /** 混乱之星：发现效果触发两次，随机选择（尤格，混乱之星） */
+    public static final String CHAOS_DISCOVER = "混乱之星";
+    /** 牌库永远不会有相同的牌（斯温·银月） */
+    public static final String NO_DUPLICATE_DECK = "银月誓约";
 
 
 }

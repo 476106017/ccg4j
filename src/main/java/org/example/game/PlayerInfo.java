@@ -69,7 +69,9 @@ public class PlayerInfo implements Serializable {
     List<Card> playedCard = new ArrayList<>();// 本回合使用卡牌计数器
 
     private static final Map<String, StatusDescriptor> LEADER_STATUS_MAP = Map.of(
-            CounterKey.POISON, new StatusDescriptor("中毒", "回合结束时受到伤害"));
+            CounterKey.POISON, new StatusDescriptor("中毒", "回合结束时受到伤害"),
+            CounterKey.NO_DUPLICATE_DECK, new StatusDescriptor("银月誓约", "你的牌库永远不会有相同的牌：重复的牌加入牌库时，变成一张同费用的其他牌"),
+            CounterKey.CHAOS_DISCOVER, new StatusDescriptor("混乱之星", "本局剩余时间内，你的发现效果触发两次，但会随机选择"));
 
     public void countToGraveyard(int count) {
         graveyardCount = Math.max(0, graveyardCount + count);
@@ -126,6 +128,17 @@ public class PlayerInfo implements Serializable {
     public void discoverCard(List<Card> cards, Consumer<Card> consumer) {
         if (cards.isEmpty())
             return;
+        // 混乱之星：触发两次，随机选择（不弹窗）。己方现有卡不能重复给，原型卡只有一个选项时给两份
+        if (getCount(CounterKey.CHAOS_DISCOVER) > 0) {
+            List<Card> options = Lists.randOf(cards, getDiscoverMax());
+            List<Card> picks = new ArrayList<>(Lists.randOf(options, Math.min(2, options.size())));
+            if (picks.size() == 1 && picks.getFirst().getInfo() == null)
+                picks.add(picks.getFirst());
+            info.msg(getName() + "的混乱之星：发现效果触发两次，随机选择了"
+                    + picks.stream().map(Card::getName).collect(java.util.stream.Collectors.joining("、")));
+            picks.forEach(c -> giveDiscovered(c, consumer));
+            return;
+        }
         if (cards.size() == 1) {
             consumer.accept(cards.getFirst());
             return;
@@ -144,22 +157,25 @@ public class PlayerInfo implements Serializable {
             else
                 discoverCard = cardsCopy.get(discoverNum - 1);
 
-            // 如果被选中的卡是 prototype（未绑定 GameInfo），先复制一份并绑定到当前 player 再交给 consumer
-            if (discoverCard.getInfo() == null) {
-                try {
-                    Card safeCard = discoverCard.copyBy(this);
-                    consumer.accept(safeCard);
-                } catch (Exception e) {
-                    // 若复制失败，仍然尝试传原始卡以便出现更明确的错误日志
-                    consumer.accept(discoverCard);
-                }
-            } else {
-                consumer.accept(discoverCard);
-            }
+            giveDiscovered(discoverCard, consumer);
             step--;
             discoverNum = 0;
         });
 
+    }
+
+    /** 把发现选中的卡交给 consumer：原型卡（未绑定 GameInfo）先复制一份并绑定到当前玩家 */
+    private void giveDiscovered(Card discoverCard, Consumer<Card> consumer) {
+        if (discoverCard.getInfo() == null) {
+            try {
+                consumer.accept(discoverCard.copyBy(this));
+            } catch (Exception e) {
+                // 若复制失败，仍然尝试传原始卡以便出现更明确的错误日志
+                consumer.accept(discoverCard);
+            }
+        } else {
+            consumer.accept(discoverCard);
+        }
     }
 
     /** 病态生长：还剩几个自己的回合无法抽牌、PP上限不增长 */
@@ -378,9 +394,33 @@ public class PlayerInfo implements Serializable {
         hand.removeAll(added);
     }
 
+    /** 牌库里是否没有同名的牌 */
+    public boolean deckHasNoDuplicates() {
+        return getDeck().stream().map(Card::getName).distinct().count() == getDeck().size();
+    }
+
+    /**
+     * 银月誓约：牌库已有同名牌时，换成一张同费用、本职业或中立、牌库里没有的牌；找不到就不加入（返回 null）
+     */
+    private Card keepDeckUnique(Card card, java.util.Set<String> names) {
+        if (getCount(CounterKey.NO_DUPLICATE_DECK) <= 0 || !names.contains(card.getName())) return card;
+        String job = getLeader().getJob();
+        List<Card> options = Database.getPrototypeBy(c -> c.getCost() == card.getCost() && !names.contains(c.getName())
+                && ("中立".equals(c.getJob()) || c.getJob().equals(job)), 1);
+        if (options.isEmpty()) {
+            info.msg(getName() + "的银月誓约：牌库里已有" + card.getName() + "，它没有被加入牌库");
+            return null;
+        }
+        Card replaced = options.getFirst().copyBy(this);
+        info.msg(getName() + "的银月誓约：牌库里已有" + card.getName() + "，改为加入" + replaced.getName());
+        return replaced;
+    }
+
     public void addDeckBottom(Card card) {
         if (getDeck().size() == deckMax)
             return;
+        card = keepDeckUnique(card, getDeck().stream().map(Card::getName).collect(Collectors.toSet()));
+        if (card == null) return;
         info.msgTo(getEnemy().getSession(), "对手将1张卡放到牌堆底部");
         info.msgTo(getSession(), card.getName() + "被放到牌堆底部");
         getDeck().add(card);
@@ -400,9 +440,12 @@ public class PlayerInfo implements Serializable {
 
         List<Card> cardsToAdd = new ArrayList<>();
         List<Card> overflow = new ArrayList<>();
+        java.util.Set<String> names = getDeck().stream().map(Card::getName).collect(Collectors.toSet());
 
         for (int i = 0; i < cards.size(); i++) {
-            Card card = cards.get(i);
+            Card card = keepDeckUnique(cards.get(i), names);
+            if (card == null) continue;
+            names.add(card.getName());
             if (i < availableSlots) {
                 cardsToAdd.add(card);
             } else {

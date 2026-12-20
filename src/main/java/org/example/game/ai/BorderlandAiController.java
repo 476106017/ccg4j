@@ -213,7 +213,7 @@ public class BorderlandAiController implements AiController {
         }
         try {
             if (leader.isNeedTarget()) {
-                List<GameObj> targets = leader.targetable();
+                List<GameObj> targets = leader.skillTargets();
                 if (targets.isEmpty()) {
                     return false;
                 }

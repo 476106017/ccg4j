@@ -28,7 +28,10 @@ var _skill_cost: Label
 var _evo: EvoOrbs        ## 技能是“进化”时，技能栏改成一排进化豆
 var _pp_label: Label
 var _gems: HBoxContainer
-var _stats: Label
+var _stats: HBoxContainer  ## 牌库 / 墓地 / 手牌：图标 + 数字，悬停看是哪一项
+var _stat_deck: Control
+var _stat_grave: Control
+var _stat_hand: Control
 var _block: BlockShield       ## 血量上方的格挡盾牌（类似炉石护甲），数字是剩余可抵消的伤害
 var block := 0
 var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示概览、点击打开大图详情
@@ -141,19 +144,24 @@ func _build() -> void:
 	_evo.visible = false
 	_skill.add_child(_evo)
 
+	# PP 只用 5 个水晶表示（不再显示“PP x/y”文字），具体数值放在悬停提示里
 	_pp_label = UI.label("PP 0/0", 16, Color(0.75, 0.88, 1.0), true)
-	_pp_label.position = Vector2(156, 86)
+	_pp_label.visible = false
 	add_child(_pp_label)
 	_gems = HBoxContainer.new()
-	_gems.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_gems.position = Vector2(232, 90)
-	_gems.add_theme_constant_override("separation", 3)
+	_gems.mouse_filter = Control.MOUSE_FILTER_STOP
+	_gems.position = Vector2(158, 88)
+	_gems.add_theme_constant_override("separation", 4)
 	add_child(_gems)
 
-	_stats = UI.label("", 14, UI.TEXT_DIM)
-	_stats.position = Vector2(156, 114)
-	_stats.mouse_filter = Control.MOUSE_FILTER_STOP
+	_stats = HBoxContainer.new()
+	_stats.position = Vector2(156, 112)
+	_stats.add_theme_constant_override("separation", 14)
+	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stats)
+	_stat_deck = _make_stat("files")
+	_stat_grave = _make_stat("tombstone")
+	_stat_hand = _make_stat("poker-hand")
 
 	_status = UI.badge(Color(0.95, 0.62, 0.10), 34, "!", 24)
 	_status.position = Vector2(100, 2)
@@ -236,21 +244,29 @@ func set_player(p: Dictionary) -> void:
 	var pp := int(p.get("ppNum", 0))
 	var pp_max := int(p.get("ppMax", 0))
 	_pp_label.text = "PP %d/%d" % [pp, pp_max]
+	_gems.tooltip_text = "PP %d/%d" % [pp, pp_max]
 	for c in _gems.get_children():
 		c.queue_free()
-	for i in range(min(pp_max, 10)):
-		var g := Panel.new()
-		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		g.custom_minimum_size = Vector2(9, 15)
-		var lit := i < pp
-		g.add_theme_stylebox_override("panel", UI.box(Color(0.35, 0.75, 1.0) if lit else Color(0.10, 0.14, 0.24), 4,
-			Color(0.75, 0.92, 1.0) if lit else Color(0.25, 0.32, 0.48), 1, 5 if lit else 0, Color(0.3, 0.7, 1.0, 0.6)))
+	# 固定 5 个水晶，每 5 点 PP 叠一层颜色：1~5 蓝，6~10 紫，11~15 橙，16~20 红（第 i 个水晶在 PP≥5k+i+1 时升到第 k+1 层）
+	# 边框是 PP 上限对应的层，里面的亮色是当前 PP 还剩的层；一层都不剩就是暗的空水晶
+	for i in range(5):
+		var g := Crystal.new()
+		g.tier_top = _crystal_tier(pp_max, i)
+		g.tier_cur = _crystal_tier(pp, i)
+		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_gems.add_child(g)
+	# 21 费以上：5 个都是红水晶，右边加一个“+”表示超出（具体数值看悬停提示）
+	if pp_max > 20:
+		var plus := UI.label("+", 22, Color(1.0, 0.4, 0.32), true)
+		plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_gems.add_child(plus)
 
 	var hand_n := (p.get("hand") as Array).size() if p.get("hand") is Array else 0
-	_stats.text = "牌库 %d   墓地 %d   手牌 %d" % [int(p.get("deckCount", 0)), int(p.get("graveyardCount", 0)), hand_n]
 	var over := str(leader.get("overDrawMark", "")) if leader.get("overDrawMark") != null else ""
-	_stats.tooltip_text = "牌库抽空时：" + (over if over != "" else "无特殊效果")
+	_set_stat(_stat_deck, int(p.get("deckCount", 0)), "牌库 %d 张\n牌库抽空时：%s" % [int(p.get("deckCount", 0)), over if over != "" else "无特殊效果"])
+	_set_stat(_stat_grave, int(p.get("graveyardCount", 0)), "墓地 %d 张" % int(p.get("graveyardCount", 0)))
+	_set_stat(_stat_hand, hand_n, "手牌 %d 张" % hand_n)
 
 	statuses = p.get("leaderStatuses", []) if p.get("leaderStatuses") is Array else []
 	# 有状态或主战者效果时，在头像右上角显示一个“！”图标（类似触发标记），悬停查看是哪些卡牌提供的
@@ -263,6 +279,13 @@ func set_player(p: Dictionary) -> void:
 		_status.scale = Vector2(1.6, 1.6)
 		tw.tween_property(_status, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_status_n = statuses.size()
+
+
+## 第 i 个（0 起）水晶在 PP 为 n 时叠到第几层（0 = 空）
+func _crystal_tier(n: int, i: int) -> int:
+	if n <= i:
+		return 0
+	return mini(4, (n - i - 1) / 5 + 1)
 
 
 ## 头像中心的全局坐标（用于箭头、攻击动画）
@@ -298,23 +321,43 @@ func _process(delta: float) -> void:
 	_ring_style.shadow_size = int(18 + 8 * sin(_t * 5.0))
 
 
-# region 卡牌移动动画的锚点：“牌库 N   墓地 N”文字的位置（相对战斗界面），以及到达时的闪动
-func _stats_part_center(prefix: String, part: String) -> Vector2:
-	var f := _stats.get_theme_font("font")
-	var fs := _stats.get_theme_font_size("font_size")
-	var x0 := f.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var w := f.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	return position + _stats.position + Vector2(x0 + w / 2.0, _stats.size.y / 2.0)
+## 一项统计：图标 + 数字，整块可以悬停看提示
+func _make_stat(icon: String) -> Control:
+	var box := HBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.add_theme_constant_override("separation", 3)
+	var tr := TextureRect.new()
+	tr.texture = load("res://art/icons/%s.svg" % icon)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(18, 18)
+	tr.modulate = Color(0.78, 0.82, 0.92)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(tr)
+	var l := UI.label("0", 15, UI.TEXT_DIM, true)
+	l.name = "Num"
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(l)
+	_stats.add_child(box)
+	return box
+
+
+func _set_stat(box: Control, n: int, tip: String) -> void:
+	(box.get_node("Num") as Label).text = str(n)
+	box.tooltip_text = tip
+
+
+# region 卡牌移动动画的锚点：牌库 / 墓地图标的位置（相对战斗界面），以及到达时的闪动
+func _stat_center(box: Control) -> Vector2:
+	return position + _stats.position + box.position + box.size / 2.0
 
 
 func deck_anchor() -> Vector2:
-	var t := _stats.text
-	return _stats_part_center("", t.get_slice("   ", 0))
+	return _stat_center(_stat_deck)
 
 
 func grave_anchor() -> Vector2:
-	var t := _stats.text
-	return _stats_part_center(t.get_slice("   ", 0) + "   ", t.get_slice("   ", 1))
+	return _stat_center(_stat_grave)
 
 
 func pulse_stats() -> void:
@@ -490,3 +533,60 @@ class EvoOrbs extends Control:
 				draw_arc(c, r - 1, 0, TAU, 24, Color(0.45, 0.38, 0.22, 0.8), 2.0, true)
 				if i == _pop_i and _pop > 0.0:
 					draw_circle(c, r + (1.0 - _pop) * 14.0, Color(1.0, 0.9, 0.4, _pop * 0.7))
+
+
+## PP 水晶：竖长六边形宝石，左右切面明暗不同，顶部高光；满的发光，用掉的变暗只留轮廓
+class Crystal extends Control:
+	const COLORS := [Color(0.35, 0.75, 1.0), Color(0.70, 0.42, 1.0), Color(1.0, 0.60, 0.15), Color(1.0, 0.28, 0.24)]
+	var tier_top := 0   ## PP 上限对应的层（边框颜色），0 = 这个水晶还没解锁
+	var tier_cur := 0   ## 当前 PP 剩下的层（填充颜色），0 = 用掉了
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(16, 22)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _col(t: int) -> Color:
+		return COLORS[clampi(t - 1, 0, 3)]
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var cx := w / 2.0
+		var top := Vector2(cx, 1)
+		var bot := Vector2(cx, h - 1)
+		var lt := Vector2(1.5, h * 0.3)
+		var lb := Vector2(1.5, h * 0.7)
+		var rt := Vector2(w - 1.5, h * 0.3)
+		var rb := Vector2(w - 1.5, h * 0.7)
+		var outline := PackedVector2Array([top, rt, rb, bot, lb, lt, top])
+		if tier_top == 0:
+			# 未解锁：只有一圈暗淡的虚影
+			draw_colored_polygon(PackedVector2Array([top, rt, rb, bot, lb, lt]), Color(0.08, 0.10, 0.16, 0.55))
+			draw_polyline(outline, Color(0.22, 0.26, 0.36, 0.8), 1.0, true)
+			return
+		var edge := _col(tier_top)
+		if tier_cur == 0:
+			# 用掉了：深色宝石 + 上限颜色的轮廓
+			draw_colored_polygon(PackedVector2Array([top, rt, rb, bot, lb, lt]), Color(0.09, 0.10, 0.17))
+			draw_colored_polygon(PackedVector2Array([top, Vector2(cx, h * 0.5), lt]), Color(1, 1, 1, 0.05))
+			draw_polyline(outline, edge.darkened(0.35), 1.4, true)
+			return
+		var c := _col(tier_cur)
+		# 外发光
+		for g in range(3):
+			var k := 1.0 + 0.18 * (g + 1)
+			var glow := PackedVector2Array()
+			for v in [top, rt, rb, bot, lb, lt]:
+				glow.append(Vector2(cx, h / 2.0) + (v - Vector2(cx, h / 2.0)) * k)
+			draw_colored_polygon(glow, Color(c.r, c.g, c.b, 0.16 / (g + 1)))
+		var mid := Vector2(cx, h * 0.5)
+		# 切面：左上亮、右下暗，中间一条棱
+		draw_colored_polygon(PackedVector2Array([top, mid, lt]), c.lightened(0.45))
+		draw_colored_polygon(PackedVector2Array([lt, mid, lb]), c.lightened(0.15))
+		draw_colored_polygon(PackedVector2Array([lb, mid, bot]), c.darkened(0.15))
+		draw_colored_polygon(PackedVector2Array([top, rt, mid]), c.lightened(0.2))
+		draw_colored_polygon(PackedVector2Array([rt, rb, mid]), c.darkened(0.1))
+		draw_colored_polygon(PackedVector2Array([rb, bot, mid]), c.darkened(0.35))
+		draw_polyline(outline, edge.lightened(0.5), 1.4, true)
+		# 高光小星点
+		draw_circle(Vector2(cx - w * 0.16, h * 0.27), 1.6, Color(1, 1, 1, 0.9))

@@ -117,21 +117,28 @@ public abstract class AreaCard extends Card{
         tempEffects(EffectTiming.WhenBackToHand);
     }
     public boolean destroyed(){
-        return destroyedBy!=null && destroyedBy(destroyedBy);
+        // 受伤后生命归零是结算死亡，不是效果破坏：【无法破坏】挡不住
+        boolean zeroHp = this instanceof FollowCard f && f.getHp() <= 0;
+        return destroyedBy!=null && destroyedBy(destroyedBy, zeroHp);
     }
 
     public boolean destroyedBy(GameObj from){
+        return destroyedBy(from, false);
+    }
+
+    /** @param zeroHp 生命归零的结算死亡（不是效果直接破坏），【无法破坏】不生效 */
+    public boolean destroyedBy(GameObj from, boolean zeroHp){
         if(!atArea())return false;
 
-        if(hasKeyword("无法破坏")) {
+        if(!zeroHp && hasKeyword("无法破坏")) {
             info.msg(getNameWithOwner() + "无法破坏！");
             return false;
         }
-        if(hasKeyword("魔法免疫")){
+        if(!zeroHp && hasKeyword("魔法免疫")){
             getInfo().msg(getNameWithOwner() + "免疫了本次破坏！");
             return true;
         }
-        if(hasKeyword("魔法护盾")){
+        if(!zeroHp && hasKeyword("魔法护盾")){
             getInfo().msg(getNameWithOwner() + "的魔法护盾抵消了本次破坏！");
             removeKeyword("魔法护盾");
             return true;

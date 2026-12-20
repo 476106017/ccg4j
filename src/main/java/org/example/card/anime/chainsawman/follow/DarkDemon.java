@@ -24,7 +24,7 @@ import org.example.constant.CardRarity;
     atk = 4,
     hp = 4,
     mark = """
-        战吼：除外自己，永久失去己方战场的1格空间。主战者获得唯一效果【我方回合开始时，除外敌方墓地所有牌，并回复等量生命值】
+        战吼：除外自己，永久失去己方战场的1格空间。主战者获得唯一效果【我方回合开始时，随机除外敌方墓地3张牌，并回复等量生命值】
         """
 )
 public class DarkDemon extends FollowCard {
@@ -38,7 +38,8 @@ public class DarkDemon extends FollowCard {
             ownerPlayer().setAreaMax(ownerPlayer().getAreaMax() - 1);
 
             ownerLeader().addEffect(new Effect(this, ownerLeader(), EffectTiming.BeginTurn,() -> {
-                List<Card> graveyard = enemyPlayer().getGraveyardCopy();
+                List<Card> graveyard = org.example.system.util.Lists.randOf(enemyPlayer().getGraveyardCopy(), 3);
+                if (graveyard.isEmpty()) return;
                 getInfo().exile(graveyard);
                 ownerPlayer().heal(graveyard.size());
             }),true);

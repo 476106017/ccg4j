@@ -5,6 +5,7 @@ import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.game.Damage;
+import org.example.game.GameObj;
 
 import java.util.List;
 
@@ -74,6 +75,10 @@ public enum EffectTiming {
     Transmigration("轮回时"),
     Charge("注能", AreaCard.class,true),
     WhenKill("击杀时",FollowCard.class),
+    /** 被敌方指定为目标时（敌方出牌指定、敌方随从攻击、敌方主战者技能指定），在效果结算之前触发；参数是发起指定的卡或主战者 */
+    WhenTargeted("被指定时", GameObj.class),
+    /** 结算完毕后双方战场上都没有随从时（主战者效果，如完美暴怒者） */
+    WhenBoardsCleared("双方战场都没有随从时"),
 
     // 特殊规则事件
     WhenSwapChara("切换时"),

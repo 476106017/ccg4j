@@ -145,6 +145,7 @@ public abstract class FollowCard extends AreaCard {
             int oldHp = getHp();
             setHp(Math.min(getMaxHp(), getHp() + hp));
             info.msg(this.getNameWithOwner() + "回复" + (getHp() - oldHp) + "点（剩余" + this.getHp() + "点生命值）");
+            if (getHp() > oldHp) addHistory("为其回复" + (getHp() - oldHp) + "点生命", "回复" + (getHp() - oldHp) + "点生命");
             return Math.max(0, hp - (getHp() - oldHp));
         } else {
             info.msg(this.getNameWithOwner() + "没有回复生命值（剩余" + this.getHp() + "点生命值）");
@@ -156,6 +157,7 @@ public abstract class FollowCard extends AreaCard {
         if (!atArea())
             return;
         info.msg(this.getNameWithOwner() + "被沉默！");
+        addHistory("使其被沉默", "被沉默");
         getKeywords().clear();
         // 沉默也会让它提供的光环失效（原来只清了效果，像阿秋霸这种全场守护在沉默后依然生效）
         getAuras().clear();
@@ -172,6 +174,16 @@ public abstract class FollowCard extends AreaCard {
         if (this.baseMaxHp == null) {
             this.baseMaxHp = this.getMaxHp();
         }
+    }
+
+    public void setAtk(int atk) {
+        if (this.atk != atk) noteInfluence();
+        this.atk = atk;
+    }
+
+    public void setMaxHp(int maxHp) {
+        if (this.maxHp != maxHp) noteInfluence();
+        this.maxHp = maxHp;
     }
 
     public void addStatus(int atk, int hp) {
@@ -194,6 +206,8 @@ public abstract class FollowCard extends AreaCard {
             sb.append("+");
         sb.append(hp);
         info.msg(sb.toString());
+        String delta = (atk >= 0 ? "+" : "") + atk + "/" + (hp >= 0 ? "+" : "") + hp;
+        addHistory("使其" + delta, delta);
         // endregion 构造消息
 
         int finalAtk = this.getAtk() + atk;
@@ -211,10 +225,21 @@ public abstract class FollowCard extends AreaCard {
         setTurnAttack(getTurnAttack() + 1);
     }
 
+    /** 被 from 指定为目标：敌方发起时触发“被指定时”（在效果结算之前） */
+    public void targetedBy(GameObj from) {
+        if (from == null || from.getOwner() == getOwner() || !atArea()) return;
+        useEffectsAndSettle(EffectTiming.WhenTargeted, from);
+    }
+
     public void attack(GameObj target) {
         info.msg(getNameWithOwner() + "攻击了对手的" + target.getId() + "！");
 
         turnAttackOnce();// 总之攻击过一次
+        // 攻击主战者只写“敌方/我方主战者”（站在这张卡的立场），攻击随从写随从名
+        addHistory(null, "", target instanceof org.example.game.Leader
+                ? (target.getOwner() == getOwner() ? "攻击了我方主战者" : "攻击了敌方主战者")
+                : "攻击了" + target.getName());
+        if (target instanceof FollowCard defender) defender.targetedBy(this);
 
         Damage damage = new Damage(this, target);
 

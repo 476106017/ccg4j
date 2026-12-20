@@ -46,7 +46,7 @@ public class ChainsawMan extends FollowCard {
             obj -> {
                 FollowCard followCard = (FollowCard) obj;
                 if(followCard.getHp() < 0){
-                    if ("链锯模式".equals(getEquipment().getName())) {
+                    if (equipped() && "链锯模式".equals(getEquipment().getName())) {
                         getEquipment().addCountdown(1);
                     }
                 }

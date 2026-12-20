@@ -34,7 +34,7 @@ public class PathToPurgatory extends AmuletCard {
         addEffects((new Effect(this,this,
             EffectTiming.EndTurn, obj->ownerPlayer().getGraveyardCount()>=30,
             obj -> {
-                final List<GameObj> targets = enemyPlayer().getAreaFollowsAsGameObj();
+                final List<GameObj> targets = new ArrayList<>(enemyPlayer().getAreaFollowsAsGameObj());
                 targets.add(enemyLeader());
                 info.damageMulti(this,targets,6);
             })));

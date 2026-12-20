@@ -6,6 +6,18 @@ import org.example.game.PlayerInfo;
 import java.util.ArrayList;
 
 public abstract class SpellCard extends Card{
+
+    /** 法术的可选目标里去掉有【扰魔】的随从 */
+    @Override
+    public org.example.game.Play getPlay() {
+        org.example.game.Play p = super.getPlay();
+        if (p == null || p.targetNum() <= 0) return p;
+        return new org.example.game.Play(() -> p.canTargets().get().stream()
+                .map(l -> l.stream().filter(o -> !(o instanceof FollowCard f && f.hasKeyword("扰魔")))
+                        .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)))
+                .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)),
+                p.targetNum(), p.mustTarget(), p.choiceNum(), p.effect());
+    }
     public final CardType TYPE = CardType.SPELL;
 
     @Override
@@ -22,6 +34,7 @@ public abstract class SpellCard extends Card{
             return;
         }
         info.msg(getNameWithOwner() + "触发自动施放！");
+        player.count(org.example.constant.CounterKey.SPELL_COST_ALL, getCost());
         player.getGraveyard().add(this);
         player.countToGraveyard(1);
         player.getHand().remove(this);

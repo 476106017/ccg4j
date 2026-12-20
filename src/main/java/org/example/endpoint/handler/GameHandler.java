@@ -422,7 +422,7 @@ public class GameHandler {
         }
 
         Leader leader = player.getLeader();
-        List<GameObj> targetable = leader.targetable();
+        List<GameObj> targetable = leader.skillTargets();
         if (msg.isBlank()) {// 没有输入指定对象
             if (leader.isNeedTarget()) {
                 if (targetable.isEmpty()) {
@@ -450,7 +450,12 @@ public class GameHandler {
                 Msg.warn(client, "指定目标错误！");
                 return;
             }
-            leader.skill(target);
+            info.pushSource(leader);
+            try {
+                leader.skill(target);
+            } finally {
+                info.popSource(leader);
+            }
             info.pushInfo();
         }
     }

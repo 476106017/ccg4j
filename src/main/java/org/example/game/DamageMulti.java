@@ -40,6 +40,7 @@ public class DamageMulti {
             damage.reduce();
             if(to instanceof FollowCard toFollow){
                 toFollow.setHp(toFollow.getHp() - damage.getDamage());
+                toFollow.addHistory(from, "对其造成" + damage.getDamage() + "点伤害", "受到" + damage.getDamage() + "点伤害");
                 String fromName = (from != null) ? from.getNameWithOwner() : "未知来源";
                 info.msg(to.getNameWithOwner()+"受到了来自"+fromName+"的"+damage.getDamage()+"点伤害！" +
                     "（剩余"+ toFollow.getHp()+"点生命值）");

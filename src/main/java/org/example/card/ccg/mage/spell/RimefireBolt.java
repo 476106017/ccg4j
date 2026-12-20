@@ -25,6 +25,7 @@ import org.example.constant.CardRarity;
 @CardInfo(
     name = "霜火击",
     job = "法师",
+    race = {"火焰"},
     rarity = CardRarity.BRONZE,
     cost = 3,
     mark = """

@@ -19,6 +19,7 @@ var compact := false
 var is_back := false
 var card_id := -1
 var highlight := ""          ## ""、"attack"、"dash"、"play"、"target"、"selected"
+var hide_sub := false        ## 悬停大图：副描述（X等于N）不画在卡面上，由战斗界面放到右侧关键词说明下面
 var marked := false          ## 换牌时被选中替换
 
 var _glow: Panel
@@ -700,7 +701,7 @@ func description_bbcode() -> String:
 	if aura != "":
 		text += ("\n" if text.strip_edges() != "" else "") + "[color=#9be38a]" + _escape(aura) + "[/color]"
 	var sub := str(_s("subMarkStr", "")).strip_edges()
-	if sub != "":
+	if sub != "" and not hide_sub:
 		text += "\n[color=#9fb6ff][i]" + _escape(sub) + "[/i][/color]"
 	return text
 

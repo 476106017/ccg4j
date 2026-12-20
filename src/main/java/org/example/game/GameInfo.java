@@ -192,7 +192,7 @@ public class GameInfo implements Serializable {
         Leader skillLeader = thisPlayer.getLeader();
         if (skillLeader != null) {
             boolean available = skillLeader.isCanUseSkill() && (thisPlayer.getPpNum() >= skillLeader.getSkillCost());
-            if (available && skillLeader.isNeedTarget() && skillLeader.targetable().isEmpty()) {
+            if (available && skillLeader.isNeedTarget() && skillLeader.skillTargets().isEmpty()) {
                 available = false;
             }
             skillLeader.setSkillAvailable(available);
@@ -227,6 +227,9 @@ public class GameInfo implements Serializable {
             thisPlayer().setTurnRemainingSeconds(null);
             oppositePlayer().setTurnRemainingSeconds(null);
         }
+
+        // 单元测试里没有 Spring 容器（也没有连接），只算状态不推送
+        if (!SpringContext.isReady()) return;
 
         // 给每一方推送：自己的完整信息 + 对手的“脱敏”信息（手牌只给张数，不给具体卡牌）。
         // 原来直接把对手的 PlayerInfo 整个发过去，打开浏览器控制台就能看到对手手牌。
@@ -628,6 +631,15 @@ public class GameInfo implements Serializable {
 
         consumeEffectChain(chainDeep);
         sweepDeadFollows();
+        // 双方战场都空了：触发主战者的“双方战场都没有随从时”效果（召唤出来的随从可能再引发连锁）
+        if (!gameset && boardsCleared()) {
+            for (PlayerInfo p : playerInfos) {
+                if (p != null && !p.getLeader().getEffects(EffectTiming.WhenBoardsCleared).isEmpty())
+                    p.getLeader().useEffects(EffectTiming.WhenBoardsCleared);
+            }
+            consumeEffectChain(chainDeep);
+            sweepDeadFollows();
+        }
         // 计算主战者死亡状况
         measureLeader();
         inSettle = false;
@@ -637,12 +649,20 @@ public class GameInfo implements Serializable {
      * 导致生命值≤0 的随从留在场上（显示负血）。这里把场上生命值≤0 的随从直接送入墓地，不再触发任何效果。
      * “无法破坏”的随从按原规则保留。
      */
+    boolean boardsCleared() {
+        for (PlayerInfo p : playerInfos) {
+            if (p == null || p.getLeader() == null) return false;
+            if (p.getArea().stream().anyMatch(a -> a instanceof FollowCard)) return false;
+        }
+        return true;
+    }
+
     void sweepDeadFollows(){
         List<FollowCard> dead = new ArrayList<>();
         for (PlayerInfo p : playerInfos) {
             if (p == null) continue;
             p.getArea().forEach(areaCard -> {
-                if (areaCard instanceof FollowCard f && f.getHp() <= 0 && !f.hasKeyword("无法破坏")) dead.add(f);
+                if (areaCard instanceof FollowCard f && f.getHp() <= 0) dead.add(f);// 【无法破坏】只防效果破坏，生命归零照样死亡
             });
         }
         if (dead.isEmpty()) return;
@@ -709,6 +729,7 @@ public class GameInfo implements Serializable {
 
     public void transform(Card fromCard, Card toCard){
         msg(fromCard.getNameWithOwnerWithPlace()+ "变身成了" + toCard.getId());
+        toCard.addHistory("把" + fromCard.getName() + "变成了它", "由" + fromCard.getName() + "变身而来");
         if(fromCard.atArea()){
             if(fromCard.hasKeyword("魔法免疫")){
                 fromCard.getInfo().msg(fromCard.getNameWithOwner() + "免疫了本次变身！");
@@ -825,6 +846,22 @@ public class GameInfo implements Serializable {
         else
             new DamageMulti(this,List.of(new Damage(from,to))).apply();
     }
+    // region 卡牌历史的“来源”：正在结算的卡/效果/攻击者，用于“XX使其+2/+2”
+    private final transient java.util.ArrayDeque<GameObj> historySources = new java.util.ArrayDeque<>();
+
+    public void pushSource(GameObj src) {
+        if (src != null) historySources.push(src);
+    }
+
+    public void popSource(GameObj src) {
+        if (src != null && !historySources.isEmpty()) historySources.pop();
+    }
+
+    public GameObj currentSource() {
+        return historySources.peek();
+    }
+    // endregion
+
     public void damageEffect(GameObj from,GameObj to, int damage){
         if (to == null) return; // 没有可选目标（如敌方场上无随从）时，伤害直接落空
         new DamageMulti(this,List.of(new Damage(from,to,damage))).apply();

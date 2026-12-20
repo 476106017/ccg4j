@@ -53,7 +53,7 @@ public class KingLeoric extends FollowCard {
     @CardInfo(
         name = "冥火暴击",
         job = "dota",
-        race = {"灵魂绑定"},
+        race = {"灵魂绑定", "火焰"},
         rarity = CardRarity.BRONZE,
         cost = 2,
         mark = """

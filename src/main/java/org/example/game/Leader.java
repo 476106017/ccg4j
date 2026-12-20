@@ -61,6 +61,13 @@ public abstract class Leader extends GameObj {
         return new ArrayList<>();
     }
 
+    /** 主战者技能实际可选的目标：去掉有【扰魔】的随从 */
+    public List<GameObj> skillTargets() {
+        List<GameObj> list = new ArrayList<>(targetable());
+        list.removeIf(o -> o instanceof org.example.card.FollowCard f && f.hasKeyword("扰魔"));
+        return list;
+    }
+
     public void skill(GameObj target) {
         GameInfo info = ownerPlayer().getInfo();
         Session me = ownerPlayer().getSession();
@@ -73,13 +80,14 @@ public abstract class Leader extends GameObj {
             Msg.warn(me, "没有足够的pp以使用主战者技能！");
             throw new RuntimeException();
         }
-        if (target != null && targetable().stream().noneMatch(t -> t.id == target.id)) {
+        if (target != null && skillTargets().stream().noneMatch(t -> t.id == target.id)) {
             Msg.warn(me, "无法指定该目标！");
             return;
         }
         info.msg(ownerPlayer().getName() + "使用了" + getName() + "的主战者技能：" + getSkillName());
         setCanUseSkill(false);
         ownerPlayer().setPpNum(ownerPlayer().getPpNum() - getSkillCost());
+        if (target instanceof org.example.card.FollowCard f) f.targetedBy(this);
 
         // 触发激励效果：场上所有我方随从的 WhenLeaderSkill 效果
         ownerPlayer().getAreaCopy().forEach(areaCard -> areaCard.useEffects(EffectTiming.WhenLeaderSkill));

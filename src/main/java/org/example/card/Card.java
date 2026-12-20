@@ -23,6 +23,8 @@ public abstract class Card extends GameObj implements Serializable {
     public static final int APPOSITION = 3;
 
     private transient GameObj parent = null;
+    /** 这张卡在本局里的经历（被谁+x/+x、获得关键词、沉默、受伤……），悬停时客户端显示在大图下方 */
+    private List<String> history = new ArrayList<>();
 
     // region 基础属性：初始值来自 @CardInfo，对局中可被修改
     protected String name = "";
@@ -102,15 +104,47 @@ public abstract class Card extends GameObj implements Serializable {
         return String.join(" ", keywordWithCount);
     }
 
+    /** 记一条历史：有来源时写“来源+withSource”（如“火球术对其造成6点伤害”），否则写 noSource */
+    public void addHistory(String withSource, String noSource) {
+        addHistory(info == null ? null : info.currentSource(), withSource, noSource);
+    }
+
+    /** 费用被改动时，记下是谁改的 */
+    public void setCost(Integer cost) {
+        if (this.cost != null && cost != null && !this.cost.equals(cost)) noteInfluence();
+        this.cost = cost;
+    }
+
+    /**
+     * 被卡牌效果直接改了数值（变为6/7、费用翻倍……）：不描述具体变化，只记来源卡的名字。
+     * 只记场上和手牌里的卡（刚创建出来的衍生物不记）；同一来源连续改动只记一次。
+     */
+    protected void noteInfluence() {
+        if (info == null) return;
+        GameObj src = info.currentSource();
+        if (src == null || src == this) return;
+        if (!(atArea() || atHand())) return;
+        if (!history.isEmpty() && history.getLast().startsWith(src.getName())) return;
+        addHistory(src, "影响了它", "");
+    }
+
+    public void addHistory(GameObj src, String withSource, String noSource) {
+        if (info == null) return;
+        history.add(src == null || src == this ? noSource : src.getName() + withSource);
+        if (history.size() > 30) history.removeFirst();
+    }
+
     public void addKeyword(String k) {
         checkInfoBound("addKeyword");
         info.msg(getNameWithOwner() + "获得了【" + k + "】");
+        addHistory("使其获得【" + k + "】", "获得【" + k + "】");
         getKeywords().add(k);
     }
 
     public void addKeywordN(String k, int n) {
         checkInfoBound("addKeywordN");
         info.msg(getNameWithOwner() + "获得了" + n + "层【" + k + "】");
+        addHistory("使其获得" + n + "层【" + k + "】", "获得" + n + "层【" + k + "】");
         for (int i = 0; i < n; i++) {
             getKeywords().add(k);
         }
@@ -121,6 +155,7 @@ public abstract class Card extends GameObj implements Serializable {
             return;
         checkInfoBound("addKeywords");
         info.msg(getNameWithOwner() + "获得了【" + String.join("】【", ks) + "】");
+        addHistory("使其获得【" + String.join("】【", ks) + "】", "获得【" + String.join("】【", ks) + "】");
         getKeywords().addAll(ks);
     }
 
@@ -406,6 +441,7 @@ public abstract class Card extends GameObj implements Serializable {
         int ppNum = ownerPlayer().getPpNum() - getCost();
         ownerPlayer().setPpNum(ppNum);
         ownerPlayer().count(ALL_COST, getCost());
+        if (this instanceof SpellCard) ownerPlayer().count(SPELL_COST_ALL, getCost());
         // endregion 消耗PP
 
         // region 在使用卡牌造成任何影响前，先计算使用时
@@ -414,6 +450,11 @@ public abstract class Card extends GameObj implements Serializable {
         ownerPlayer().getAreaCopy().forEach(areaCard -> areaCard.useEffects(EffectTiming.WhenPlay, this));
         enemyPlayer().getAreaCopy().forEach(areaCard -> areaCard.useEffects(EffectTiming.WhenEnemyPlay, this));
         // endregion 在使用卡牌造成任何影响前，先计算使用时
+
+        // 被指定的敌方随从先触发“被指定时”，再结算卡牌效果
+        for (GameObj t : targets) {
+            if (t instanceof FollowCard f) f.targetedBy(this);
+        }
 
         ownerPlayer().getHand().remove(this);
         // region 驻场卡召唤到场上(装备卡装备给随从)，法术卡丢到墓地
@@ -435,6 +476,8 @@ public abstract class Card extends GameObj implements Serializable {
         // endregion
 
         // region 发动卡牌效果
+        info.pushSource(this);
+        try {
         if (getPlay() != null) {
             // 没有可选择目标时不发动效果
             if(getPlay().targetNum()>0 && targets.isEmpty() && choiceNeedsTarget(choice)){
@@ -452,6 +495,9 @@ public abstract class Card extends GameObj implements Serializable {
                 } else
                     getPlay().effect().accept(choice,targets);
             }
+        }
+        } finally {
+            info.popSource(this);
         }
         // endregion 发动卡牌效果
 

@@ -95,6 +95,8 @@ var _fx_big: CardView
 var _fx_text: RichTextLabel
 var _fx_thumb_views: Array = []
 var keyword_panel: PanelContainer
+var history_panel: PanelContainer  ## 悬停卡牌时大图下方显示这张卡的历史（谁让它+x/+x、获得关键词、沉默……）
+var history_label: RichTextLabel
 var keyword_label: RichTextLabel
 var ticker: VBoxContainer
 var log_panel: PanelContainer
@@ -309,6 +311,22 @@ func _build() -> void:
 	keyword_label.add_theme_font_size_override("bold_font_size", 14)
 	keyword_panel.add_child(keyword_label)
 	layer_ui.add_child(keyword_panel)
+	history_panel = PanelContainer.new()
+	history_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	history_panel.add_theme_stylebox_override("panel", _panel_box())
+	history_panel.visible = false
+	history_panel.z_index = 95
+	history_label = RichTextLabel.new()
+	history_label.bbcode_enabled = true
+	history_label.fit_content = true
+	history_label.custom_minimum_size = Vector2(CardView.FULL_SIZE.x + 40, 0)
+	history_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	history_label.add_theme_font_override("normal_font", UI.font())
+	history_label.add_theme_font_override("bold_font", UI.font(true))
+	history_label.add_theme_font_size_override("normal_font_size", 13)
+	history_label.add_theme_font_size_override("bold_font_size", 13)
+	history_panel.add_child(history_label)
+	layer_ui.add_child(history_panel)
 
 	banner = Control.new()
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -833,6 +851,7 @@ func reset() -> void:
 	preview.visible = false
 	equip_preview.visible = false
 	keyword_panel.visible = false
+	history_panel.visible = false
 	_hide_arrow()
 	hint.text = ""
 	_set_end_button()
@@ -890,6 +909,7 @@ func _make_overdraw_card(rot: float) -> CardView:
 	c.mouse_exited.connect(func():
 		preview.visible = false
 		keyword_panel.visible = false
+		history_panel.visible = false
 		equip_preview.visible = false)
 	layer_board.add_child(c)
 	return c
@@ -1929,6 +1949,7 @@ func _on_equip_hover(on: bool, v: CardView) -> void:
 	else:
 		preview.visible = false
 		keyword_panel.visible = false
+		history_panel.visible = false
 		equip_preview.visible = false
 
 
@@ -1941,6 +1962,7 @@ func _on_card_hover(v: CardView, on: bool) -> void:
 		preview.visible = false
 		equip_preview.visible = false
 		keyword_panel.visible = false
+		history_panel.visible = false
 		equip_preview.visible = false
 	if v.get_meta("zone", "") == "hand":
 		if on and not _dragging:
@@ -1953,6 +1975,7 @@ func _on_card_hover(v: CardView, on: bool) -> void:
 func _show_preview(card: Dictionary) -> void:
 	if card.is_empty():
 		return
+	preview.hide_sub = true
 	preview.set_card(card)
 	preview.set_highlight("")
 	preview.visible = true
@@ -1975,6 +1998,11 @@ func _show_preview(card: Dictionary) -> void:
 		equip_preview.set_highlight("")
 		kw_x += CardView.FULL_SIZE.x + 12
 		lines.push_front("[color=#c8b6ff][b]装备中：%s[/b][/color]（攻击 +%d，生命 +%d）" % [str(eq.get("name", "")), int(eq.get("addAtk", 0)), int(eq.get("addHp", 0))])
+	_show_history(card)
+	# 副描述（如“X等于1”）放在关键词说明下面
+	var sub := str(card.get("subMarkStr", "")).strip_edges().replace("[", "［").replace("]", "］")
+	if sub != "":
+		lines.append("[color=#9fb6ff][i]%s[/i][/color]" % sub)
 	keyword_panel.position.x = kw_x
 	if lines.is_empty():
 		keyword_panel.visible = false
@@ -1982,6 +2010,23 @@ func _show_preview(card: Dictionary) -> void:
 		keyword_label.text = "\n".join(lines)
 		keyword_panel.visible = true
 		keyword_panel.reset_size()
+
+
+## 卡牌历史：最近 10 条，最新的在最下面
+func _show_history(card: Dictionary) -> void:
+	var hist: Array = card.get("history", []) if card.get("history") is Array else []
+	if hist.is_empty():
+		history_panel.visible = false
+		return
+	var rows := []
+	for h in hist.slice(max(0, hist.size() - 10)):
+		rows.append("· " + str(h))
+	history_label.text = "\n".join(rows)
+	history_panel.visible = true
+	history_panel.reset_size()
+	# 大图可能被缩放过，按实际显示大小摆在它正下方；放不下就往上挪，不超出屏幕底部
+	var r := preview.get_global_rect()
+	history_panel.position = Vector2(r.position.x, min(r.end.y + 8, _h() - history_panel.size.y - 8))
 
 
 func _build_effects_panel() -> void:
@@ -2074,6 +2119,7 @@ func _on_card_input(event: InputEvent, v: CardView) -> void:
 				preview.visible = false
 				equip_preview.visible = false
 				keyword_panel.visible = false
+				history_panel.visible = false
 		return
 	if event.pressed:
 		# 选目标中：点任何高亮的卡就是选中它
@@ -2675,6 +2721,7 @@ func confirm_swap() -> void:
 	preview.visible = false
 	equip_preview.visible = false
 	keyword_panel.visible = false
+	history_panel.visible = false
 	Net.send("swap::" + " ".join(picks))
 
 

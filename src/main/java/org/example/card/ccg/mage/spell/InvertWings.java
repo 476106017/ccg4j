@@ -34,13 +34,10 @@ public class InvertWings extends SpellCard {
                 true,
                 target -> {
                     if (target instanceof AreaCard oldCard) {
-                        int costValue = oldCard.getCost();
-                        FallenAngel token;
-                        if (costValue >= 4) {
-                            token = new FallenAngel(5, 5);
-                        } else {
-                            token = new FallenAngel(1, 1);
-                        }
+                        // 用对方主战者创建，变身后的堕天使归对方、绑定到对局（原来直接 new，变身时报“未绑定的原型”）
+                        boolean big = oldCard.getCost() >= 4;
+                        FallenAngel token = oldCard.ownerLeader().createCard(FallenAngel.class, big ? 5 : 1, big ? 5 : 1);
+                        if (big) token.setCost(4);
                         getInfo().transform(oldCard, token);
                     }
                 }));

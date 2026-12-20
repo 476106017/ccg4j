@@ -148,7 +148,13 @@ public class Effect {
                     }
                 }
                 // endregion 瞬召卡片要在发动效果前召唤/揭示
-                effect.getEffect().accept(param);
+                GameObj src = effect.getParent() != null ? effect.getParent() : effect.getOwnerObj();
+                info.pushSource(src);
+                try {
+                    effect.getEffect().accept(param);
+                } finally {
+                    info.popSource(src);
+                }
             }
         }
 
