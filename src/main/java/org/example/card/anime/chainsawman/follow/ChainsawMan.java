@@ -63,8 +63,8 @@ public class ChainsawMan extends FollowCard {
     public static class ChainsawMode extends EquipmentCard {
 
         private int apposition = 0;
-        public transient int addAtk = 2;
-        public transient int addHp = 2;
+        // 数值写进父类字段（原来子类另声明 transient 同名字段，下发给客户端的是父类的 0，手牌里显示 +0）
+        { setAddAtk(2); setAddHp(2); }
 
         public void init() {
             setCountdown(1);

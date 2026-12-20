@@ -319,6 +319,7 @@ public class PlayerInfo implements Serializable {
         followCard.getEffects().clear();
         followCard.getAuras().clear();
         followCard.getLeaderAuras().clear();
+        followCard.refreshHasAura();
         followCard.addHistory("", "被葬送");
         summon(followCard);
         followCard.death();
@@ -630,6 +631,14 @@ public class PlayerInfo implements Serializable {
                 .map(card -> (FollowCard) card)
                 .toList();
         return Lists.randOf(areaCards);
+    }
+
+    /** 随机一个友方随从，排除 except（战吼时自己已经在场上，“随机友方随从”不能选到自己） */
+    public FollowCard getAreaRandomFollowExcept(AreaCard except) {
+        List<AreaCard> areaCards = getArea().stream()
+                .filter(areaCard -> areaCard instanceof FollowCard && areaCard != except)
+                .toList();
+        return (FollowCard) Lists.randOf(areaCards);
     }
 
     public AreaCard getAreaRandomFollow() {

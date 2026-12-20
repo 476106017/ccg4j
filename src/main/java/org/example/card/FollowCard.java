@@ -164,6 +164,7 @@ public abstract class FollowCard extends AreaCard {
         // 沉默也会让它提供的光环失效（原来只清了效果，像阿秋霸这种全场守护在沉默后依然生效）
         getAuras().clear();
         getLeaderAuras().clear();
+        refreshHasAura();
         List<Effect> noLongerAtArea = new ArrayList<>(getEffects(EffectTiming.WhenNoLongerAtArea));
         getEffects().clear();
         noLongerAtArea.forEach(effect -> effect.getEffect().accept(null));

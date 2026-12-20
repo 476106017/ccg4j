@@ -225,6 +225,40 @@ class ReportedCardsTest {
         assertEquals(0, f.getHp());
     }
 
+    /** 装备在手牌里下发给客户端的加成数值要正确（原来圣剑显示 +0） */
+    @Test
+    void equipmentStatsAreSerialized() {
+        GameInfo info = newGame();
+        var gson = new org.example.system.GsonConfig().gson();
+        var rapier = me(info).getLeader().createCard(org.example.card.dota.equipment.DivineRapier.class);
+        assertTrue(gson.toJson(rapier).contains("\"addAtk\":30"), gson.toJson(rapier));
+        var vanguard = me(info).getLeader().createCard(org.example.card.dota.equipment.Vanguard.class);
+        assertTrue(gson.toJson(vanguard).contains("\"addHp\":2"));
+        // 装备上去后随从确实 +30
+        FollowCard f = me(info).getLeader().createCard(Shiva.class);
+        me(info).summon(f);
+        int atk = f.getAtk();
+        f.equip(rapier);
+        assertEquals(atk + 30, f.getAtk());
+    }
+
+    /** 打Call宅男、服装裁缝：随机友方随从不能选到自己 */
+    @Test
+    void fanfareRandomFriendExcludesSelf() {
+        GameInfo info = newGame();
+        for (int i = 0; i < 20; i++) {
+            var otaku = me(info).getLeader().createCard(org.example.card.paripi.follow.CallingOtaku.class);
+            me(info).summon(otaku);
+            otaku.getPlay().effect().accept(0, List.of());
+            assertEquals(0, otaku.getAtk(), "只有自己在场时不能给自己 +1");
+            otaku.removeWhenAtArea();
+        }
+        var tailor = me(info).getLeader().createCard(org.example.card.ccg.festival.follow.fzcf.class);
+        me(info).summon(tailor);
+        tailor.getPlay().effect().accept(0, List.of());
+        assertEquals(2, tailor.getAtk());
+    }
+
     /** 叉形闪电：敌方前3个位置的随从各受3点伤害，前面的死了也不会漏打后面的 */
     @Test
     void forkedLightningHitsFirstThreeEvenIfOneDies() {

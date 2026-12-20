@@ -28,7 +28,7 @@ public class fzcf extends FollowCard {
     public void init() {
         setMaxHp(getHp());
         setPlay(new Play(()->{
-            FollowCard follow = (FollowCard) ownerPlayer().getAreaRandomFollow();
+            FollowCard follow = ownerPlayer().getAreaRandomFollowExcept(this);// 不能选到自己
             if(follow!=null) follow.addStatus(getAtk(),getHp());// 场上没有随从时原来空指针
         }));
     }

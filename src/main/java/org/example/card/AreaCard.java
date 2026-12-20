@@ -26,11 +26,19 @@ public abstract class AreaCard extends Card{
     private transient List<Aura> auras = new ArrayList<>();
     /** 此卡在场时提供给主战者的光环，见 {@link LeaderAura} */
     private transient List<LeaderAura> leaderAuras = new ArrayList<>();
+    /** 是否提供光环（下发给客户端显示闪电标志；光环列表本身是 transient 不下发） */
+    private boolean hasAura = false;
+
+    /** 光环列表变化后调用，同步 hasAura */
+    public void refreshHasAura() {
+        hasAura = !auras.isEmpty() || !leaderAuras.isEmpty();
+    }
 
     /** 只要此卡在场上，side 一方的主战者拥有【timing：action】（canEffect 为生效条件） */
     public void addLeaderAura(Aura.Side side, EffectTiming timing,
                               java.util.function.Predicate<Object> canEffect, java.util.function.Consumer<Object> action) {
         leaderAuras.add(new LeaderAura(this, side, timing, canEffect, action));
+        hasAura = true;
     }
 
     /** 若此卡在场上，符合条件的我方随从拥有【timing：action】 */
@@ -43,11 +51,13 @@ public abstract class AreaCard extends Card{
     public void addAura(Aura.Side side, Predicate<FollowCard> target, EffectTiming timing, String mark,
                         BiConsumer<FollowCard, Object> action) {
         auras.add(Aura.effect(this, side, target, timing, mark, action));
+        hasAura = true;
     }
 
     /** 若此卡在场上，side 一方符合条件的随从拥有【keyword】 */
     public void addKeywordAura(Aura.Side side, Predicate<FollowCard> target, String keyword) {
         auras.add(Aura.keyword(this, side, target, keyword));
+        hasAura = true;
     }
     public abstract String getType();
     public void fanfare(){

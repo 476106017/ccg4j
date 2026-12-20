@@ -20,8 +20,8 @@ import org.example.constant.CardRarity;
 )
 public class Vanguard extends EquipmentCard {
 
-    public transient int addAtk = 0;
-    public transient int addHp = 2;
+    // 数值写进父类字段（原来子类另声明 transient 同名字段，下发给客户端的是父类的 0，手牌里显示 +0）
+    { setAddAtk(0); setAddHp(2); }
 
     public void init() {
         getKeywords().add("护甲");
