@@ -6,7 +6,10 @@ extends Control
 ##   - 完整（FULL）：手牌、换牌、发现、悬停预览，显示费用和完整描述；
 ##   - 紧凑（COMPACT）：战场上的随从/护符，只显示大插画、关键词和攻防。
 ## 数据就是服务端推送的卡牌 JSON（id、name、TYPE、cost、atk、hp、maxHp、keywords、mark……）。
-## 所有子节点都忽略鼠标，事件统一由卡牌本身接收，交给对战界面处理。
+## 所有子节点都忽略鼠标，事件统一由卡牌本身接收，交给对战界面处理（唯一例外是装备签条，见 equip_hover）。
+
+## 鼠标进入/离开战场随从下沿的装备签条
+signal equip_hover(on: bool)
 
 const FULL_SIZE := Vector2(150, 210)
 const COMPACT_SIZE := Vector2(124, 160)
@@ -75,7 +78,10 @@ func _build() -> void:
 	if compact:
 		# 装备签条加在卡框之前，压在卡框下面，只从卡牌下沿露出一截，看起来像挂在随从身上
 		_equip = Panel.new()
-		_equip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# 签条能单独接收鼠标：悬停时单独查看装备卡（见 equip_hover），点击/滚轮由战场转交给随从处理
+		_equip.mouse_filter = Control.MOUSE_FILTER_STOP
+		_equip.mouse_entered.connect(func(): equip_hover.emit(true))
+		_equip.mouse_exited.connect(func(): equip_hover.emit(false))
 		_equip.position = Vector2(4, h - 10)
 		_equip.size = Vector2(w - 8, 36)
 		_equip.add_theme_stylebox_override("panel", UI.box(Color(0.24, 0.14, 0.38, 0.97), 7, Color(0.78, 0.62, 1.0), 2, 6, Color(0.5, 0.3, 0.9, 0.5)))
@@ -634,6 +640,11 @@ func _on_self_wheel(event: InputEvent) -> void:
 		scroll_desc(d)
 		accept_event()
 # endregion
+
+
+## 战场紧凑版的装备签条（非紧凑版为 null）
+func equip_panel() -> Panel:
+	return _equip
 
 
 ## 随从挂着的装备（服务端字段 equipmentInfo），没有时返回空字典

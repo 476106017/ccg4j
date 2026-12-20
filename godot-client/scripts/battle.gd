@@ -87,6 +87,13 @@ var equip_preview: CardView          ## 悬停装备中的随从时，在大图�
 var effects_panel: PanelContainer    ## 悬停主战者“状态与效果”时显示：状态说明 + 提供效果的卡牌
 var _effects_text: Label
 var _effects_row: HBoxContainer
+var effects_overlay: Control          ## 点击主战者“！”打开：左边来源卡缩略图，右边选中卡的大图 + 完整描述
+var _fx_title: Label
+var _fx_status: Label
+var _fx_thumbs: GridContainer
+var _fx_big: CardView
+var _fx_text: RichTextLabel
+var _fx_thumb_views: Array = []
 var keyword_panel: PanelContainer
 var keyword_label: RichTextLabel
 var ticker: VBoxContainer
@@ -193,6 +200,8 @@ func _build() -> void:
 	my_leader.skill_drag.connect(_on_skill_drag)
 	enemy_leader.effects_hover.connect(_on_leader_effects_hover.bind(true))
 	my_leader.effects_hover.connect(_on_leader_effects_hover.bind(false))
+	enemy_leader.effects_clicked.connect(_open_effects_detail.bind(true))
+	my_leader.effects_clicked.connect(_open_effects_detail.bind(false))
 
 	layer_fx = Control.new()
 	layer_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -319,6 +328,7 @@ func _build() -> void:
 	_build_swap()
 	_build_discover()
 	_build_choice()
+	_build_effects_detail()
 	_build_result()
 	_build_confirm()
 	_set_end_button()
@@ -392,6 +402,125 @@ func _build_discover() -> void:
 
 
 ## 抉择弹窗：带 choices 的手牌打出前先选效果
+func _build_effects_detail() -> void:
+	effects_overlay = _overlay()
+	# 点暗处或右键关闭
+	effects_overlay.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			effects_overlay.visible = false)
+	var v := _centered_box(effects_overlay)
+	v.add_theme_constant_override("separation", 14)
+	_fx_title = UI.label("", 30, UI.GOLD, true)
+	_fx_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_fx_title)
+	_fx_status = UI.label("", 16, UI.TEXT, false)
+	_fx_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_fx_status.custom_minimum_size = Vector2(900, 0)
+	v.add_child(_fx_status)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	v.add_child(row)
+	# 左：来源卡缩略图（多了可以滚动），点一张就在右边放大
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(CardView.FULL_SIZE.x * 0.6 * 2 + 30, CardView.FULL_SIZE.y * 1.6)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(scroll)
+	_fx_thumbs = GridContainer.new()
+	_fx_thumbs.columns = 2
+	_fx_thumbs.add_theme_constant_override("h_separation", 10)
+	_fx_thumbs.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(_fx_thumbs)
+	# 中：选中卡的大图
+	var big_holder := Control.new()
+	big_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big_holder.custom_minimum_size = CardView.FULL_SIZE * 1.6
+	row.add_child(big_holder)
+	_fx_big = CardView.new({"name": ""}, false)
+	_fx_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx_big.pivot_offset = Vector2.ZERO
+	_fx_big.scale = Vector2(1.6, 1.6)
+	big_holder.add_child(_fx_big)
+	# 右：完整描述，按内容撑高，不用滚轮
+	var text_panel := PanelContainer.new()
+	text_panel.add_theme_stylebox_override("panel", _panel_box())
+	text_panel.custom_minimum_size = Vector2(380, 0)
+	text_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(text_panel)
+	_fx_text = RichTextLabel.new()
+	_fx_text.bbcode_enabled = true
+	_fx_text.fit_content = true
+	_fx_text.scroll_active = false
+	_fx_text.custom_minimum_size = Vector2(380, 0)
+	_fx_text.add_theme_font_size_override("normal_font_size", 17)
+	_fx_text.add_theme_font_size_override("bold_font_size", 17)
+	text_panel.add_child(_fx_text)
+	var close := UI.button("关闭", false, 18)
+	close.pressed.connect(func(): effects_overlay.visible = false)
+	close.custom_minimum_size = Vector2(180, 0)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(close)
+
+
+## 点击主战者的“！”：列出状态说明，来源卡逐张放大查看
+func _open_effects_detail(statuses: Array, enemy: bool) -> void:
+	if statuses.is_empty():
+		return
+	effects_panel.visible = false
+	for c in _fx_thumbs.get_children():
+		c.queue_free()
+	_fx_thumb_views = []
+	_fx_title.text = "%s主战者的状态与效果" % ("对方" if enemy else "我方")
+	var lines := []
+	var cards := []
+	for st in statuses:
+		if not (st is Dictionary):
+			continue
+		if st.get("type") == "status":
+			lines.append("%s ×%s：%s" % [str(st.get("label", "")), str(int(st.get("value", 0))), str(st.get("description", ""))])
+		elif st.get("card") is Dictionary:
+			cards.append(st.get("card"))
+		else:
+			lines.append("效果：" + str(st.get("label", "")))
+	_fx_status.text = "\n".join(lines)
+	_fx_status.visible = not lines.is_empty()
+	var s := 0.6
+	for card in cards:
+		var holder := Control.new()
+		holder.custom_minimum_size = CardView.FULL_SIZE * s
+		holder.mouse_filter = Control.MOUSE_FILTER_STOP
+		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var t := CardView.new(card, false)
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.pivot_offset = Vector2.ZERO
+		t.scale = Vector2(s, s)
+		holder.add_child(t)
+		var idx := _fx_thumb_views.size()
+		holder.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				_select_effect_card(idx))
+		holder.mouse_entered.connect(func(): _select_effect_card(idx))
+		_fx_thumbs.add_child(holder)
+		_fx_thumb_views.append(t)
+	var has_cards := not cards.is_empty()
+	_fx_big.get_parent().visible = has_cards
+	_fx_text.get_parent().visible = has_cards
+	_fx_thumbs.get_parent().visible = has_cards
+	if has_cards:
+		_select_effect_card(0)
+	effects_overlay.visible = true
+
+
+func _select_effect_card(i: int) -> void:
+	if i < 0 or i >= _fx_thumb_views.size():
+		return
+	for j in _fx_thumb_views.size():
+		(_fx_thumb_views[j] as CardView).set_highlight("target" if j == i else "")
+	var card: Dictionary = (_fx_thumb_views[i] as CardView).data
+	_fx_big.set_card(card)
+	_fx_big.set_highlight("")
+	_fx_text.text = "[b][color=#f5c862]%s[/color][/b]\n%s" % [str(card.get("name", "")), _fx_big.description_bbcode()]
+
+
 func _build_choice() -> void:
 	choice_overlay = _overlay()
 	var v := _centered_box(choice_overlay)
@@ -700,6 +829,7 @@ func reset() -> void:
 	choice_overlay.visible = false
 	result_overlay.visible = false
 	confirm_overlay.visible = false
+	effects_overlay.visible = false
 	preview.visible = false
 	equip_preview.visible = false
 	keyword_panel.visible = false
@@ -1782,6 +1912,24 @@ func _connect_card(v: CardView, zone: String) -> void:
 	v.gui_input.connect(_on_card_input.bind(v))
 	v.mouse_entered.connect(_on_card_hover.bind(v, true))
 	v.mouse_exited.connect(_on_card_hover.bind(v, false))
+	var tag := v.equip_panel()
+	if tag != null:
+		# 签条上的点击/滚轮当作点在随从身上（滚轮会滚动左侧放大图的描述）
+		tag.gui_input.connect(_on_card_input.bind(v))
+		v.equip_hover.connect(_on_equip_hover.bind(v))
+
+
+## 悬停装备签条：左侧大图单独显示这张装备卡，描述太长可以滚轮滚动
+func _on_equip_hover(on: bool, v: CardView) -> void:
+	if not is_instance_valid(v):
+		return
+	var eq := v.equipment()
+	if on and not eq.is_empty():
+		_show_preview(eq)
+	else:
+		preview.visible = false
+		keyword_panel.visible = false
+		equip_preview.visible = false
 
 
 func _on_card_hover(v: CardView, on: bool) -> void:
@@ -2008,6 +2156,9 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
+			if effects_overlay.visible:
+				effects_overlay.visible = false
+				return
 			_group_queue = []
 			_cancel_mode()
 		elif event.keycode == KEY_SPACE and visible:

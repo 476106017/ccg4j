@@ -81,15 +81,16 @@ public class GsonConfig {
         public boolean shouldSkipClass(Class<?> clazz) { return false; }
     }
 
+    @lombok.extern.slf4j.Slf4j
     public static class MyEncoder implements Encoder.Text<Object> {
 
         @Override
         public String encode(Object object) {
             try {
-
                 return Func.toJson(object);
             }catch (Exception e){
-                e.printStackTrace();
+                // 记下是哪种对象序列化失败（取自 optimize-refactor-game 分支）
+                log.error("WebSocket 消息序列化失败，对象类型：{}", object != null ? object.getClass().getName() : "null", e);
             }
             return "";
         }

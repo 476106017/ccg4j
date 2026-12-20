@@ -7,6 +7,7 @@ signal portrait_hover(on: bool)
 signal skill_pressed
 signal skill_drag(started: bool, global_pos: Vector2)   ## 从技能按钮拖出去：开始 / 松手（松手位置）
 signal effects_hover(on: bool, statuses: Array)   ## 鼠标移到“状态与效果”上：显示来源卡牌
+signal effects_clicked(statuses: Array)   ## 点击“！”：打开大图详情，逐张查看来源卡牌
 
 var is_enemy := false
 var player: Dictionary = {}
@@ -30,7 +31,7 @@ var _gems: HBoxContainer
 var _stats: Label
 var _block: BlockShield       ## 血量上方的格挡盾牌（类似炉石护甲），数字是剩余可抵消的伤害
 var block := 0
-var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示详情
+var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示概览、点击打开大图详情
 var _status_count: Panel     ## 图标右下角的小数字（多于 1 项时）
 var _status_n := 0
 var statuses: Array = []      ## 服务端 leaderStatuses：status（计数类状态）/ effect（某张卡给主战者挂的效果，带 card）
@@ -163,6 +164,9 @@ func _build() -> void:
 	_status.mouse_default_cursor_shape = Control.CURSOR_HELP
 	_status.mouse_entered.connect(func(): effects_hover.emit(true, statuses))
 	_status.mouse_exited.connect(func(): effects_hover.emit(false, statuses))
+	_status.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			effects_clicked.emit(statuses))
 	_status.visible = false
 	add_child(_status)
 	_status_count = UI.badge(Color(0.12, 0.10, 0.08), 18, "", 11)

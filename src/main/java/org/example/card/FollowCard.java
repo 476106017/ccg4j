@@ -130,19 +130,25 @@ public abstract class FollowCard extends AreaCard {
         }
     }
 
-    public void heal(int hp) {
+    /**
+     * 回复生命值
+     * @return 过量治疗量：回复量超出已损失生命的部分（没有回复或无法回复时为 0），供【过量治疗】效果判断
+     */
+    public int heal(int hp) {
         if (!atArea())
-            return;
+            return 0;
         if (hasKeyword("无法回复")) {
             info.msg(this.getNameWithOwner() + "无法回复生命值！（剩余" + this.getHp() + "点生命值）");
-            return;
+            return 0;
         }
         if (hp > 0) {
             int oldHp = getHp();
             setHp(Math.min(getMaxHp(), getHp() + hp));
             info.msg(this.getNameWithOwner() + "回复" + (getHp() - oldHp) + "点（剩余" + this.getHp() + "点生命值）");
+            return Math.max(0, hp - (getHp() - oldHp));
         } else {
             info.msg(this.getNameWithOwner() + "没有回复生命值（剩余" + this.getHp() + "点生命值）");
+            return 0;
         }
     }
 
@@ -151,6 +157,9 @@ public abstract class FollowCard extends AreaCard {
             return;
         info.msg(this.getNameWithOwner() + "被沉默！");
         getKeywords().clear();
+        // 沉默也会让它提供的光环失效（原来只清了效果，像阿秋霸这种全场守护在沉默后依然生效）
+        getAuras().clear();
+        getLeaderAuras().clear();
         List<Effect> noLongerAtArea = new ArrayList<>(getEffects(EffectTiming.WhenNoLongerAtArea));
         getEffects().clear();
         noLongerAtArea.forEach(effect -> effect.getEffect().accept(null));
