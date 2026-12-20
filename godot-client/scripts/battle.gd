@@ -822,6 +822,7 @@ func on_message(channel: String, data: Variant) -> void:
 			_maybe_enemy_attack(text)
 			_maybe_enemy_play(text)
 			_maybe_burial(text)
+			_maybe_hand_fx(text)
 			_maybe_deck_buff(text)
 		"borderland-invaded":
 			_show_banner("被猎杀者入侵！", Color(1, 0.4, 0.35))
@@ -1932,6 +1933,47 @@ func _log(text: String, warn: bool) -> void:
 			l.queue_free())
 	if warn:
 		_toast(text)
+
+
+# region 增幅 / 注能动画
+## 服务端提示：“X、Y发动增幅效果”（只发给持有者）、“玩家的X发动【注能】效果”。
+## 找到我方手牌里同名的卡，闪光 + 弹跳 + 飘字（同名有多张时都会闪）
+func _maybe_hand_fx(text: String) -> void:
+	if text.ends_with("发动增幅效果"):
+		var names := text.trim_suffix("发动增幅效果").split("、", false)
+		var k := 0
+		for n in names:
+			_hand_fx(n.strip_edges(), "增幅", Color(0.45, 0.75, 1.0), k * 0.08)
+			k += 1
+		return
+	var mark := "发动【注能】效果"
+	if text.ends_with(mark):
+		var me = board.get("me")
+		var my_name := str(me.get("name", "")) if me is Dictionary else ""
+		var prefix := my_name + "的"
+		if my_name == "" or not text.begins_with(prefix):
+			return
+		_hand_fx(text.substr(prefix.length(), text.length() - prefix.length() - mark.length()), "注能", Color(1.0, 0.7, 0.3), 0.0)
+
+
+func _hand_fx(card_name: String, label: String, col: Color, delay: float) -> void:
+	for id in my_hand_views.keys():
+		var v: CardView = my_hand_views[id]
+		if not is_instance_valid(v) or str(v.data.get("name", "")) != card_name:
+			continue
+		var tw := v.create_tween()
+		tw.tween_interval(delay)
+		tw.tween_callback(func():
+			v.pivot_offset = v.size / 2.0
+			v.modulate = Color(1.0 + col.r, 1.0 + col.g, 1.0 + col.b)
+			var c := v.get_global_rect().get_center()
+			_burst(c, col, 18)
+			_float_text(c + Vector2(0, -v.get_global_rect().size.y * 0.55), label, col.lightened(0.3), 18))
+		tw.set_parallel(true)
+		tw.tween_property(v, "modulate", Color.WHITE, 0.5)
+		tw.tween_property(v, "scale", v.scale * 1.12, 0.12).set_trans(Tween.TRANS_QUAD)
+		tw.chain().tween_property(v, "scale", v.scale, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+# endregion
 
 
 # region 葬送动画
