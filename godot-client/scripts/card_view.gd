@@ -501,7 +501,8 @@ func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
 	var mech: Array = mechanics(str(data.get("mark", "")) + "\n" + str(_s("auraMark", ""))) if compact and not is_back and not silenced else []
 	_silence.visible = silenced and compact and not is_back
 	# 护符的触发闪电画进六边形徽记中间，不再单独放一行挡住卡面
-	_emblem.bolt = kind == "amulet" and mech.has("trigger")
+	# 只有闪电时画进六边形里；同时有亡语就让图标一起压在六边形上
+	_emblem.bolt = kind == "amulet" and mech.has("trigger") and not mech.has("deathrattle")
 	_emblem.queue_redraw()
 	if _emblem.bolt:
 		mech = mech.filter(func(k): return k != "trigger")
@@ -512,8 +513,8 @@ func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
 		mi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mech.add_child(mi)
 	_mech.visible = not mech.is_empty()
-	# 和守护/护符徽记同在底部中间时，往上挪一点避开
-	_mech.position.y = size.y - (70.0 if _emblem.visible else 36.0)
+	# 和守护徽记同在底部中间时往上挪一点避开；护符：图标直接压在六边形徽记上，不另起一行挡卡面
+	_mech.position.y = size.y - (70.0 if _emblem.visible and kind != "amulet" else 36.0)
 
 
 static func _set_radii(sb: StyleBoxFlat, tl: int, tr: int, bl: int, br: int, detail: int) -> void:
