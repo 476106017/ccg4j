@@ -38,6 +38,8 @@ var block := 0
 var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示概览、点击打开大图详情
 var _status_count: Panel     ## 图标右下角的小数字（多于 1 项时）
 var _status_n := 0
+var _status_keys := {}        ## 上次见到的效果（键见 _status_key），用来找出新获得的
+var _status_seen := false     ## 第一次收到数据时不播动画（进对局/重连时已有的效果）
 var statuses: Array = []      ## 服务端 leaderStatuses：status（计数类状态）/ effect（某张卡给主战者挂的效果，带 card）
 var _t := 0.0
 
@@ -290,6 +292,111 @@ func set_player(p: Dictionary) -> void:
 		_status.scale = Vector2(1.6, 1.6)
 		tw.tween_property(_status, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_status_n = statuses.size()
+	# 新获得的主战者效果 / 状态：播放获得动画
+	var keys := {}
+	var fresh := []
+	for st in statuses:
+		if not (st is Dictionary):
+			continue
+		var k := _status_key(st)
+		keys[k] = true
+		if _status_seen and not _status_keys.has(k):
+			fresh.append(st)
+	_status_keys = keys
+	_status_seen = true
+	for i in fresh.size():
+		_play_gain(fresh[i], i * 0.35, i)
+
+
+# region 获得主战者效果动画
+func _status_key(st: Dictionary) -> String:
+	if str(st.get("type", "")) == "effect":
+		var c = st.get("card")
+		var cid := str(c.get("id", "")) if c is Dictionary else ""
+		return "effect:" + str(st.get("label", "")) + "#" + cid
+	return "status:" + str(st.get("key", st.get("label", "")))
+
+
+## 来源卡牌在头像上方亮出，金色光环扩散，再缩小飞进右上角的效果图标；计数类状态只飘出名字
+func _play_gain(st: Dictionary, delay: float, idx := 0) -> void:
+	var center := portrait.position + portrait.size / 2.0
+	var target := _status.position + _status.size / 2.0
+	var is_effect := str(st.get("type", "")) == "effect"
+	var col := Color(1.0, 0.82, 0.35) if is_effect else Color(0.75, 0.6, 1.0)
+
+	# 光环
+	var ring := GainRing.new()
+	ring.color = col
+	ring.position = center
+	ring.z_index = 60
+	ring.modulate.a = 0.0
+	add_child(ring)
+	var rt := ring.create_tween()
+	rt.tween_interval(delay)
+	rt.tween_property(ring, "modulate:a", 1.0, 0.05)
+	rt.tween_method(func(r: float): ring.radius = r; ring.queue_redraw(), 40.0, 110.0, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	rt.parallel().tween_property(ring, "modulate:a", 0.0, 0.55)
+	rt.tween_callback(ring.queue_free)
+
+	# 文字
+	var label := ("获得效果：" if is_effect else "") + str(st.get("label", ""))
+	var l := UI.label(label, 18, col, true)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0))
+	l.add_theme_constant_override("outline_size", 6)
+	l.z_index = 62
+	l.modulate.a = 0.0
+	add_child(l)
+	l.reset_size()
+	var lift := idx * 26.0   # 同时获得多个时逐行错开
+	l.position = Vector2(center.x - l.size.x / 2.0, center.y - 8 + lift)
+	var lt := l.create_tween()
+	lt.tween_interval(delay + 0.1)
+	lt.tween_property(l, "modulate:a", 1.0, 0.15)
+	lt.parallel().tween_property(l, "position:y", center.y - 44 + lift, 0.6).set_ease(Tween.EASE_OUT)
+	lt.tween_interval(0.5)
+	lt.tween_property(l, "modulate:a", 0.0, 0.35)
+	lt.tween_callback(l.queue_free)
+
+	# 来源卡牌
+	var c = st.get("card")
+	if not (is_effect and c is Dictionary):
+		return
+	var v := CardView.new((c as Dictionary).duplicate(), true)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.z_index = 61
+	v.pivot_offset = v.size / 2.0
+	v.scale = Vector2(0.3, 0.3)
+	v.modulate.a = 0.0
+	v.position = center - v.size / 2.0 + Vector2(0, -20)
+	add_child(v)
+	var ct := v.create_tween()
+	ct.tween_interval(delay)
+	ct.set_parallel(true)
+	ct.tween_property(v, "scale", Vector2(0.9, 0.9), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ct.tween_property(v, "modulate:a", 1.0, 0.2)
+	ct.tween_property(v, "position:y", center.y - v.size.y / 2.0 - 70, 0.3).set_ease(Tween.EASE_OUT)
+	ct.set_parallel(false)
+	ct.tween_interval(0.45)
+	ct.set_parallel(true)
+	ct.tween_property(v, "position", target - v.size / 2.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	ct.tween_property(v, "scale", Vector2(0.12, 0.12), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	ct.tween_property(v, "modulate:a", 0.3, 0.35)
+	ct.set_parallel(false)
+	ct.tween_callback(func():
+		v.queue_free()
+		_status.scale = Vector2(1.6, 1.6)
+		_status.create_tween().tween_property(_status, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+
+
+class GainRing extends Node2D:
+	var radius := 40.0
+	var color := Color.WHITE
+
+	func _draw() -> void:
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 48, color, 5.0, true)
+		draw_arc(Vector2.ZERO, radius * 0.82, 0, TAU, 48, Color(color, 0.4), 3.0, true)
+# endregion
 
 
 ## 第 i 个（0 起）水晶在 PP 为 n 时叠到第几层（0 = 空）
