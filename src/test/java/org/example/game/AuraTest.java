@@ -4,6 +4,9 @@ import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.ccg.fairy.amulet.WoodOfBrambles;
+import org.example.card.ccg.festival.follow.ccgm;
+import org.example.card.ccg.neutral.amulet.TestOfStrength;
+import org.example.card.other.rule.amulet.HearthstoneBattleChess;
 import org.example.card.ccg.neutral.ThePlayer;
 import org.example.card.ccg.shaman.follow.Shiva;
 import org.example.constant.EffectTiming;
@@ -87,5 +90,69 @@ class AuraTest {
         AreaCard b = info.getPlayerInfos()[0].getLeader().createCard(WoodOfBrambles.class);
         assertEquals(1, a.getAuras().size());
         assertNotSame(a.getAuras(), b.getAuras());
+    }
+
+    @Test
+    void achooGivesGuardToBothSidesWhileInPlay() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        PlayerInfo enemy = info.getPlayerInfos()[1];
+        FollowCard ownGuard = follow(me, 1, 1);
+        ownGuard.addKeyword("守护");   // 自带守护
+        me.summon(ownGuard);
+        TestOfStrength achoo = me.getLeader().createCard(TestOfStrength.class);
+        me.summon(achoo);
+        FollowCard mine = follow(me, 1, 1);
+        me.summon(mine);
+        FollowCard theirs = follow(enemy, 1, 1);
+        enemy.summon(theirs);   // 之后敌方召唤的也有
+
+        assertTrue(mine.hasKeyword("守护"));
+        assertTrue(theirs.hasKeyword("守护"));
+        assertFalse(mine.getKeywords().contains("守护"), "光环不改随从自己的关键词");
+        mine.refreshAuraMark();
+        assertEquals(List.of("守护"), mine.getAuraKeywords());
+        ownGuard.refreshAuraMark();
+        assertTrue(ownGuard.getAuraKeywords().isEmpty(), "已自带的关键词不重复下发");
+
+        // 随从回手：不再有守护
+        mine.removeWhenAtArea();
+        assertFalse(mine.hasKeyword("守护"));
+
+        // 阿秋霸离场：光环守护消失，自带守护保留（原实现会把自带的守护也摘掉）
+        achoo.removeWhenAtArea();
+        assertFalse(theirs.hasKeyword("守护"));
+        assertTrue(ownGuard.hasKeyword("守护"));
+    }
+
+    @Test
+    void ccgmDisarmsOnlyChosenEnemyWhileAlive() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        PlayerInfo enemy = info.getPlayerInfos()[1];
+        FollowCard a = follow(enemy, 3, 3);
+        FollowCard b = follow(enemy, 3, 3);
+        enemy.summon(List.of(a, b));
+        ccgm c = me.getLeader().createCard(ccgm.class);
+        me.summon(c);
+        c.getPlay().effect().accept(0, List.of(a));
+        assertTrue(a.hasKeyword("缴械"));
+        assertFalse(b.hasKeyword("缴械"));
+        c.removeWhenAtArea();
+        assertFalse(a.hasKeyword("缴械"));
+    }
+
+    @Test
+    void battleChessRemovesBothKeywordsWhenGone() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        HearthstoneBattleChess chess = me.getLeader().createCard(HearthstoneBattleChess.class);
+        me.summon(chess);
+        FollowCard f = follow(me, 1, 1);
+        me.summon(f);
+        assertTrue(f.hasKeyword("缴械") && f.hasKeyword("疾驰"));
+        chess.removeWhenAtArea();
+        assertFalse(f.hasKeyword("缴械"));
+        assertFalse(f.hasKeyword("疾驰"), "原实现离场后疾驰残留");
     }
 }

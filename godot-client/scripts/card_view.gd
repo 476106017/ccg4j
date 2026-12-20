@@ -276,6 +276,11 @@ func _paint_stat(l: Label, c: Color) -> void:
 
 
 func set_card(card: Dictionary) -> void:
+	# 光环赋予的关键词（如阿秋霸给的守护）并入 keywords，守护银边、关键词图标、守护攻击规则都按它算
+	var aura_kw = card.get("auraKeywords")
+	if aura_kw is Array and not aura_kw.is_empty():
+		card = card.duplicate()
+		card["keywords"] = (card.get("keywords", []) if card.get("keywords") is Array else []) + aura_kw
 	data = card
 	is_back = false
 	card_id = int(card.get("id", -1)) if card.get("id") != null else -1

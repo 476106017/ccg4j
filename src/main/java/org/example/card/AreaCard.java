@@ -27,7 +27,18 @@ public abstract class AreaCard extends Card{
     /** 若此卡在场上，符合条件的我方随从拥有【timing：action】 */
     public void addAura(Predicate<FollowCard> target, EffectTiming timing, String mark,
                         BiConsumer<FollowCard, Object> action) {
-        auras.add(new Aura(this, target, timing, mark, action));
+        addAura(Aura.Side.OWN, target, timing, mark, action);
+    }
+
+    /** 若此卡在场上，side 一方符合条件的随从拥有【timing：action】 */
+    public void addAura(Aura.Side side, Predicate<FollowCard> target, EffectTiming timing, String mark,
+                        BiConsumer<FollowCard, Object> action) {
+        auras.add(Aura.effect(this, side, target, timing, mark, action));
+    }
+
+    /** 若此卡在场上，side 一方符合条件的随从拥有【keyword】 */
+    public void addKeywordAura(Aura.Side side, Predicate<FollowCard> target, String keyword) {
+        auras.add(Aura.keyword(this, side, target, keyword));
     }
     public abstract String getType();
     public void fanfare(){

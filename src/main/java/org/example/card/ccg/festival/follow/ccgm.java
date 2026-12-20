@@ -1,11 +1,11 @@
 package org.example.card.ccg.festival.follow;
 
+
+import org.example.game.Aura;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.CardInfo;
 import org.example.card.FollowCard;
-import org.example.constant.EffectTiming;
-import org.example.game.Effect;
 import org.example.game.Play;
 import org.example.system.util.Lists;
 
@@ -34,17 +34,13 @@ public class ccgm extends FollowCard {
         setMaxHp(getHp());
         setPlay(new Play(
             ()->enemyPlayer().getAreaFollowsAsGameObj(), false,
-            targets->{
-                if(targets!=null){
-                    final FollowCard followCard = (FollowCard) targets;
-                    followCard.addKeyword("缴械");
+            target->{
+                if(target instanceof FollowCard followCard){
                     targetFollow = followCard;
                 }
             }));
-
-        addEffects((new Effect(this,this, EffectTiming.WhenNoLongerAtArea, obj->{
-            if(targetFollow!=null && targetFollow.atArea())targetFollow.removeKeyword("缴械");
-        })));
+        // 光环：本随从在场时，选中的那个敌方随从被缴械
+        addKeywordAura(Aura.Side.ENEMY, f -> f == targetFollow, "缴械");
     }
 
 }

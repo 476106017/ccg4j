@@ -21,6 +21,8 @@ public abstract class FollowCard extends AreaCard{
     /** 原始攻击力/生命上限（卡面印的数字），前端据此把被增益的数字显示成绿色、被削弱的显示成暗黄色 */
     /** 光环赋予的效果说明（每次推送棋盘时刷新），前端追加在描述后面 */
     private String auraMark = "";
+    /** 光环赋予的关键词（每次推送棋盘时刷新），前端并入关键词显示 */
+    private List<String> auraKeywords = new ArrayList<>();
     private Integer baseAtk = null;
     private Integer baseHp = null;
 
@@ -205,35 +207,52 @@ public abstract class FollowCard extends AreaCard{
     }
 
     // region 光环
-    /** 自身效果 + 己方在场卡牌提供的光环效果 */
+    /** 自身效果 + 场上卡牌提供的效果光环 */
     @Override
-    public List<org.example.game.Effect> getEffects(EffectTiming timing) {
-        List<org.example.game.Effect> own = super.getEffects(timing);
+    public List<Effect> getEffects(EffectTiming timing) {
+        List<Effect> own = super.getEffects(timing);
         List<org.example.game.Aura> auras = activeAuras();
         if (auras.isEmpty()) return own;
-        List<org.example.game.Effect> all = new java.util.ArrayList<>(own);
+        List<Effect> all = new ArrayList<>(own);
         for (org.example.game.Aura aura : auras) {
-            if (aura.timing() == timing) all.add(aura.effectFor(this));
+            if (!aura.isKeyword() && aura.timing() == timing) all.add(aura.effectFor(this));
         }
         return all;
     }
 
-    /** 当前对此随从生效的光环 */
+    /** 自身关键词 + 场上卡牌提供的关键词光环 */
+    @Override
+    public boolean hasKeyword(String k) {
+        return super.hasKeyword(k) || activeAuras().stream().anyMatch(a -> k.equals(a.keyword()));
+    }
+
+    @Override
+    public int countKeyword(String k) {
+        return super.countKeyword(k) + (int) activeAuras().stream().filter(a -> k.equals(a.keyword())).count();
+    }
+
+    /** 当前对此随从生效的光环（双方场上的卡都可能提供） */
     public List<org.example.game.Aura> activeAuras() {
         if (getInfo() == null || !atArea()) return List.of();
-        List<org.example.game.Aura> out = new java.util.ArrayList<>();
-        for (AreaCard c : ownerPlayer().getArea()) {
-            for (org.example.game.Aura aura : c.getAuras()) {
-                if (aura.appliesTo(this)) out.add(aura);
+        List<org.example.game.Aura> out = new ArrayList<>();
+        for (List<AreaCard> area : List.of(ownerPlayer().getArea(), enemyPlayer().getArea())) {
+            for (AreaCard c : area) {
+                for (org.example.game.Aura aura : c.getAuras()) {
+                    if (aura.appliesTo(this)) out.add(aura);
+                }
             }
         }
         return out;
     }
 
     public void refreshAuraMark() {
-        auraMark = activeAuras().stream()
+        List<org.example.game.Aura> auras = activeAuras();
+        auraMark = auras.stream().filter(a -> !a.isKeyword())
             .map(a -> "【" + a.source().getName() + "】" + a.mark())
             .collect(java.util.stream.Collectors.joining("\n"));
+        auraKeywords = auras.stream().filter(org.example.game.Aura::isKeyword)
+            .map(org.example.game.Aura::keyword).distinct()
+            .filter(k -> !super.hasKeyword(k)).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
     // endregion 光环
 }
