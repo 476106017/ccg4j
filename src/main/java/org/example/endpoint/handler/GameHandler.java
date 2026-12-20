@@ -240,6 +240,10 @@ public class GameHandler {
                     Msg.send(client, "target",
                             Maps.newMap("pref", msg, "targetLists", targetLists));
                     Msg.warn(client, "请指定目标：play <手牌序号> <目标序号> s<抉择序号>\n" + play.describeCanTargets());
+                } else if (play.mustTarget()) {
+                    // 必须指定目标却没有合法目标（如敌方没有随从时的“愤怒”）：拒绝使用，原来会白白打出
+                    Msg.warn(client, "没有可指定的目标，无法使用！");
+                    info.pushInfo();
                 } else {
                     // 战吼卡在没有目标时也可以打出，但不触发战吼效果
                     card.play(new ArrayList<>(), choice);

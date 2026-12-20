@@ -235,6 +235,10 @@ public abstract class FollowCard extends AreaCard {
     }
 
     public void attack(GameObj target) {
+        // 已离场、或生命值已归零只是还没结算死亡的随从不能再攻击（原来受伤时效果会让 -4 血的随从继续攻击）；
+        // 目标随从已经不在场也不攻击
+        if (!atArea() || getHp() <= 0) return;
+        if (target instanceof FollowCard tf && (!tf.atArea() || tf.getHp() <= 0)) return;
         info.msg(getNameWithOwner() + "攻击了对手的" + target.getId() + "！");
 
         turnAttackOnce();// 总之攻击过一次

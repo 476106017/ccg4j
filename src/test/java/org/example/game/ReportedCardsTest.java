@@ -259,6 +259,33 @@ class ReportedCardsTest {
         assertEquals(2, tailor.getAtk());
     }
 
+    /** 生命值已归零（还没结算死亡）的随从不能再攻击，也不能攻击已归零的随从 */
+    @Test
+    void deadFollowerCannotAttack() {
+        GameInfo info = newGame();
+        FollowCard a = me(info).getLeader().createCard(Shiva.class);
+        me(info).summon(a);
+        FollowCard b = enemy(info).getLeader().createCard(Shiva.class);
+        enemy(info).summon(b);
+        int bHp = b.getHp();
+        a.setHp(0);
+        a.attack(b);
+        assertEquals(bHp, b.getHp(), "0 血随从不应造成攻击伤害");
+        a.setHp(5);
+        int aHp = a.getHp();
+        b.setHp(-1);
+        a.attack(b);
+        assertEquals(aHp, a.getHp(), "不能攻击已归零的随从");
+    }
+
+    /** 满血时吸血不刷“回复0点” */
+    @Test
+    void fullHpHealHasNoZeroMessage() {
+        GameInfo info = newGame();
+        me(info).heal(3);
+        assertTrue(info.getBattleLog().stream().noneMatch(m -> m.contains("回复0点")));
+    }
+
     /** 叉形闪电：敌方前3个位置的随从各受3点伤害，前面的死了也不会漏打后面的 */
     @Test
     void forkedLightningHitsFirstThreeEvenIfOneDies() {

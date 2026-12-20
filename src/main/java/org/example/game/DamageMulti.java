@@ -64,11 +64,11 @@ public class DamageMulti {
                         info.msg(fromFollow.getNameWithOwner() + "发动重伤效果！");
                         toFollow.addKeyword("无法回复");
                     }
-                    if(fromFollow.hasKeyword("自愈")){
+                    if(fromFollow.hasKeyword("自愈") && damage.getDamage() > 0){
                         info.msg(fromFollow.getNameWithOwner() + "发动自愈效果！");
                         fromFollow.heal(damage.getDamage());
                     }
-                    if(fromFollow.hasKeyword("吸血")){
+                    if(fromFollow.hasKeyword("吸血") && damage.getDamage() > 0){
                         info.msg(fromFollow.getNameWithOwner() + "发动吸血效果！");
                         fromFollow.ownerPlayer().heal(damage.getDamage());
                     }
@@ -80,11 +80,11 @@ public class DamageMulti {
                     // 普攻伤害消耗攻击方装备耐久
                     if(damage.isFromAtk() && fromFollow.equipped())
                         fromFollow.expireEquip();
-                    if(fromFollow.hasKeyword("自愈")){
+                    if(fromFollow.hasKeyword("自愈") && damage.getDamage() > 0){
                         info.msg(fromFollow.getNameWithOwner() + "发动自愈效果！");
                         fromFollow.heal(damage.getDamage());
                     }
-                    if(fromFollow.hasKeyword("吸血")){
+                    if(fromFollow.hasKeyword("吸血") && damage.getDamage() > 0){
                         info.msg(fromFollow.getNameWithOwner() + "发动吸血效果！");
                         fromFollow.ownerPlayer().heal(damage.getDamage());
                     }

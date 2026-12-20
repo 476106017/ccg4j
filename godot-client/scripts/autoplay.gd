@@ -338,7 +338,7 @@ func _step_battle() -> void:
 	for v in battle._hand_order():
 		var cost := int(v.data.get("cost", 0) if v.data.get("cost") != null else 0)
 		var key := "h%d" % v.card_id
-		if cost <= pp and not _tried.has(key):
+		if cost <= pp and not _tried.has(key) and v.data.get("canPlay", true) != false:
 			_tried[key] = true
 			_log("出牌 %s（%d费）" % [v.data.get("name", "?"), cost])
 			_plays += 1

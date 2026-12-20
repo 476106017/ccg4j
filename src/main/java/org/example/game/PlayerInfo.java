@@ -258,7 +258,8 @@ public class PlayerInfo implements Serializable {
         if (heal.getDamage() > 0) {
             int oldHp = getHp();
             setHp(Math.min(getHpMax(), getHp() + heal.getDamage()));
-            info.msg(this.getName() + "回复" + (getHp() - oldHp) + "点（剩余" + this.getHp() + "点生命值）");
+            if (getHp() > oldHp)// 满血时不刷“回复0点”
+                info.msg(this.getName() + "回复" + (getHp() - oldHp) + "点（剩余" + this.getHp() + "点生命值）");
         } else {
             info.msg(this.getName() + "没有回复生命值（剩余" + this.getHp() + "点生命值）");
         }
