@@ -30,6 +30,8 @@ var _skill_cost: Label
 var _evo: EvoOrbs        ## 技能是“进化”时，技能栏改成一排进化豆
 var _pp_label: Label
 var _gems: HBoxContainer
+var _last_pp := -1            ## 上次的 PP / 上限，用来识别回合开始的“上限 +1、补满”
+var _last_pp_max := -1
 var _stats: HBoxContainer  ## 牌库 / 墓地 / 手牌：图标 + 数字，悬停看是哪一项
 var _stat_deck: Control
 var _stat_grave: Control
@@ -262,7 +264,16 @@ func set_player(p: Dictionary) -> void:
 	_pp_label.text = "PP %d/%d" % [pp, pp_max]
 	_gems.tooltip_text = "PP %d/%d" % [pp, pp_max]
 	for c in _gems.get_children():
+		_gems.remove_child(c)   # 立刻移出：只 queue_free 的话本帧旧水晶还在，新水晶会被排到后面，动画位置算错
 		c.queue_free()
+	# 回合开始：PP 从没满变成补满（上限可能同时 +1）→ 播放补充仪式。消耗 PP 时不播
+	var refill := _last_pp >= 0 and pp == pp_max and pp > _last_pp
+	var max_up := _last_pp_max >= 0 and pp_max > _last_pp_max
+	var old_pp := _last_pp
+	var old_max := _last_pp_max
+	_last_pp = pp
+	_last_pp_max = pp_max
+	var crystals := []
 	# 固定 5 个水晶，每 5 点 PP 叠一层颜色：1~5 蓝，6~10 紫，11~15 橙，16~20 红（第 i 个水晶在 PP≥5k+i+1 时升到第 k+1 层）
 	# 边框是 PP 上限对应的层，里面的亮色是当前 PP 还剩的层；一层都不剩就是暗的空水晶
 	for i in range(5):
@@ -271,6 +282,9 @@ func set_player(p: Dictionary) -> void:
 		g.tier_cur = _crystal_tier(pp, i)
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_gems.add_child(g)
+		crystals.append(g)
+	if refill or max_up:
+		_play_refill(crystals, old_pp if refill else pp, old_max if max_up else pp_max, pp, pp_max)
 	# 21 费以上：5 个都是红水晶，右边加一个“+”表示超出（具体数值看悬停提示）
 	if pp_max > 20:
 		var plus := UI.label("+", 22, Color(1.0, 0.4, 0.32), true)
@@ -312,12 +326,96 @@ func set_player(p: Dictionary) -> void:
 		_play_gain(fresh[i], i * 0.35, i)
 
 
+# region 回合开始补充 PP 动画
+## 上限 +1：新解锁的水晶弹出并扩散一圈光环；补满：用掉的水晶从左到右依次点亮
+func _play_refill(crystals: Array, old_pp: int, old_max: int, pp: int, pp_max: int) -> void:
+	var lit := []   # [水晶, 新层数]
+	for i in crystals.size():
+		var g: Crystal = crystals[i]
+		var new_cur := g.tier_cur
+		var old_cur := _crystal_tier(maxi(old_pp, 0), i)
+		var new_top := g.tier_top
+		var old_top := _crystal_tier(maxi(old_max, 0), i)
+		g.pivot_offset = g.custom_minimum_size / 2.0
+		if new_top > old_top:
+			# 新解锁（或升了一层颜色）的水晶：先藏起来，稍后弹出
+			g.tier_top = old_top
+			g.tier_cur = mini(old_cur, old_top)
+			g.queue_redraw()
+			_pop_crystal(g, new_top, new_cur, 0.05)
+		elif new_cur > old_cur:
+			g.tier_cur = old_cur
+			g.queue_redraw()
+			lit.append([g, new_cur])
+	if pp_max > old_max and old_max >= 0:
+		_float_pp_text("PP上限 +%d" % (pp_max - old_max))
+	for k in lit.size():
+		var g: Crystal = lit[k][0]
+		var cur: int = lit[k][1]
+		var tw := g.create_tween()
+		tw.tween_interval(0.35 + k * 0.09)
+		tw.tween_callback(func():
+			g.tier_cur = cur
+			g.queue_redraw()
+			g.modulate = Color(2.2, 2.2, 2.2))
+		tw.set_parallel(true)
+		tw.tween_property(g, "modulate", Color.WHITE, 0.35)
+		tw.tween_property(g, "scale", Vector2(1.35, 1.35), 0.1).set_trans(Tween.TRANS_QUAD)
+		tw.chain().tween_property(g, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _pop_crystal(g: Crystal, top: int, cur: int, delay: float) -> void:
+	g.scale = Vector2.ZERO
+	var tw := g.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func():
+		g.tier_top = top
+		g.tier_cur = cur
+		g.queue_redraw()
+		g.modulate = Color(2.5, 2.5, 2.5)
+		# 光环（等布局完成后才有正确位置）
+		var ring := GainRing.new()
+		ring.color = Crystal.COLORS[clampi(top - 1, 0, 3)].lightened(0.3)
+		ring.position = g.position + g.size / 2.0
+		ring.z_index = 60
+		_gems.add_child(ring)   # 挂在水晶栏下（Node2D 不参与容器排版），用水晶的局部坐标
+		var rt := ring.create_tween()
+		rt.tween_method(func(r: float): ring.radius = r; ring.queue_redraw(), 6.0, 34.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		rt.parallel().tween_property(ring, "modulate:a", 0.0, 0.5)
+		rt.tween_callback(ring.queue_free))
+	tw.tween_property(g, "scale", Vector2(1.5, 1.5), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(g, "modulate", Color.WHITE, 0.45)
+	tw.tween_property(g, "scale", Vector2.ONE, 0.2)
+
+
+func _float_pp_text(text: String) -> void:
+	var l := UI.label(text, 16, Color(0.6, 0.85, 1.0), true)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.12))
+	l.add_theme_constant_override("outline_size", 5)
+	l.z_index = 62
+	add_child(l)
+	l.reset_size()
+	var start := _gems.position + Vector2(_gems.size.x + 10, -2)
+	l.position = start
+	l.modulate.a = 0.0
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 1.0, 0.15)
+	tw.parallel().tween_property(l, "position:y", start.y - 22, 0.8).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.4)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+# endregion
+
+
 # region 获得主战者效果动画
 ## 新的一局：清空见过的效果
 func reset_status_memory() -> void:
 	_status_keys = {}
 	_status_seen = false
 	_status_n = 0
+	_last_pp = -1
+	_last_pp_max = -1
 
 
 ## 不能用卡牌 id：服务端每次推送都复制一份来源卡，id 每次都不同
