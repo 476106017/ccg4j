@@ -67,9 +67,8 @@ public class ChainsawMan extends FollowCard {
         public transient int addHp = 2;
 
         public String job = "链锯人";
-        public String mark = """
-        指定：链锯人
-        """;
+        private List<String> race = Lists.ofStr("灵魂绑定");
+        public String mark = "";
 
         public String subMark = "";
 
@@ -80,8 +79,9 @@ public class ChainsawMan extends FollowCard {
             getKeywords().add("重伤");
 
             setPlay(new Play(
+                // 灵魂绑定：只能装备给创造它的那只链锯恶魔
                 ()->ownerPlayer().getAreaFollowsAsGameObj().stream()
-                    .filter(gameObj -> gameObj.getName().equals("链锯恶魔")).toList(),true,
+                    .filter(gameObj -> gameObj == getParent()).toList(),true,
                 gameObjs -> {}));
 
         }

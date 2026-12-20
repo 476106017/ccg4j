@@ -23,6 +23,13 @@ public abstract class Card extends GameObj implements Serializable {
     public static final int APPOSITION = 3;
 
     private transient GameObj parent = null;
+    /** 灵魂绑定对象的 id（前端画连线用）；不是灵魂绑定卡时为 null */
+    private Integer soulBindId = null;
+
+    /** 种族含“灵魂绑定”时记下创造者 id，供前端在手牌和场上绑定对象之间连线 */
+    public void refreshSoulBind(){
+        soulBindId = (parent != null && getRace() != null && getRace().contains("灵魂绑定")) ? parent.id : null;
+    }
 
     protected void checkInfoBound(String operation) {
         if (getInfo() == null) {
@@ -35,6 +42,7 @@ public abstract class Card extends GameObj implements Serializable {
     public void changeParent(GameObj obj){
         info.msg(getNameWithOwner()+"的创造者被变更为："+obj.getName());
         this.parent = obj;
+        refreshSoulBind();
     }
 
     private Map<String,Integer> counter = new HashMap<>();

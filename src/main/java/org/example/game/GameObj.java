@@ -159,6 +159,7 @@ public abstract class GameObj {
             card.setOwner(getOwner());
             card.setInfo(getInfo());
             card.init();
+            card.refreshSoulBind();
             info.useAreaCardEffectBatch(ownerPlayer().getAreaCopy(),EffectTiming.WhenCreateCard,card);
             ownerLeader().useEffects(EffectTiming.WhenCreateCard,card);
             return card;

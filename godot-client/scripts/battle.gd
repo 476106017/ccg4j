@@ -161,6 +161,13 @@ func _build() -> void:
 		lane.add_theme_stylebox_override("panel", UI.box(Color(0.02, 0.03, 0.08, 0.35), 18, Color(0.95, 0.78, 0.4, 0.18), 1))
 		layer_board.add_child(lane)
 
+	# 灵魂绑定连线：画在卡牌下面，所以比卡牌先加入
+	var bind_lines := SoulBindLines.new()
+	bind_lines.battle = self
+	bind_lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bind_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_board.add_child(bind_lines)
+
 	deck_pile = CardView.new({}, false, true)
 	deck_pile.scale = Vector2(0.45, 0.45)
 	deck_pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2562,3 +2569,47 @@ func _show_result(text: String) -> void:
 			get_tree().create_timer(0.15 * i).timeout.connect(func():
 				_burst(Vector2(randf_range(0.2, 0.8) * _w(), randf_range(0.2, 0.5) * _h()), Color.from_hsv(randf(), 0.6, 1.0), 40))
 # endregion
+
+
+## 手牌里的灵魂绑定卡（soulBindId）和场上绑定对象之间的淡紫色细线，线上有光点缓缓流向绑定对象
+class SoulBindLines extends Control:
+	var battle
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _center(v: Control, top: bool) -> Vector2:
+		var local := Vector2(v.size.x / 2.0, 0.0 if top else v.size.y)
+		return get_global_transform().affine_inverse() * (v.get_global_transform() * local)
+
+	func _draw() -> void:
+		if battle == null:
+			return
+		for hid in battle.my_hand_views:
+			var hv: Control = battle.my_hand_views[hid]
+			if not is_instance_valid(hv) or not hv.visible:
+				continue
+			var bind = hv.data.get("soulBindId")
+			if bind == null or not battle.my_area_views.has(int(bind)):
+				continue
+			var av: Control = battle.my_area_views[int(bind)]
+			if not is_instance_valid(av) or not av.visible:
+				continue
+			var a := _center(hv, true)
+			var b := _center(av, false)
+			var ctrl := (a + b) / 2.0 + Vector2((b.x - a.x) * -0.15, -40)
+			var pts := PackedVector2Array()
+			for i in 25:
+				var t := i / 24.0
+				pts.append(a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t))
+			draw_polyline(pts, Color(0.72, 0.58, 1.0, 0.10), 6.0, true)   # 柔光
+			draw_polyline(pts, Color(0.80, 0.70, 1.0, 0.32), 1.6, true)
+			for k in 3:   # 三个光点从手牌流向绑定对象
+				var t := fmod(_t * 0.35 + k / 3.0, 1.0)
+				var q := a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t)
+				var alpha := sin(t * PI) * 0.6
+				draw_circle(q, 4.5, Color(0.80, 0.65, 1.0, alpha * 0.35))
+				draw_circle(q, 2.0, Color(0.95, 0.90, 1.0, alpha))
+			draw_circle(b, 3.0, Color(0.85, 0.75, 1.0, 0.45))
