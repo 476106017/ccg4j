@@ -519,7 +519,10 @@ func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
 		_mech.add_child(mi)
 	_mech.visible = not mech.is_empty()
 	# 和守护徽记同在底部中间时往上挪一点避开；护符：图标直接压在六边形徽记上，不另起一行挡卡面
-	_mech.position.y = size.y - (70.0 if _emblem.visible and kind != "amulet" else 36.0)
+	if kind == "amulet" and _emblem.visible:
+		_mech.position.y = _emblem.position.y + _emblem.size.y / 2.0 - _mech.size.y / 2.0   # 和六边形中心精确对齐
+	else:
+		_mech.position.y = size.y - (70.0 if _emblem.visible else 36.0)
 
 
 static func _set_radii(sb: StyleBoxFlat, tl: int, tr: int, bl: int, br: int, detail: int) -> void:

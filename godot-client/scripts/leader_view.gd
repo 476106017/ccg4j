@@ -295,10 +295,15 @@ func set_player(p: Dictionary) -> void:
 	_status_n = statuses.size()
 	# 新获得的主战者效果 / 状态：播放获得动画
 	var fresh := []
+	var seen_now := {}
 	for st in statuses:
 		if not (st is Dictionary):
 			continue
-		var k := _status_key(st)
+		var skey := _status_key(st)
+		# 同名的第几个（第二张同名卡给的效果算新的）
+		var nth := int(seen_now.get(skey, 0))
+		seen_now[skey] = nth + 1
+		var k := skey + "#" + str(nth)
 		if _status_seen and not _status_keys.has(k):
 			fresh.append(st)
 		_status_keys[k] = true
@@ -315,11 +320,10 @@ func reset_status_memory() -> void:
 	_status_n = 0
 
 
+## 不能用卡牌 id：服务端每次推送都复制一份来源卡，id 每次都不同
 func _status_key(st: Dictionary) -> String:
 	if str(st.get("type", "")) == "effect":
-		var c = st.get("card")
-		var cid := str(c.get("id", "")) if c is Dictionary else ""
-		return "effect:" + str(st.get("label", "")) + "#" + cid
+		return "effect:" + str(st.get("label", ""))
 	return "status:" + str(st.get("key", st.get("label", "")))
 
 
