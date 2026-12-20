@@ -853,6 +853,8 @@ func reset() -> void:
 		v.queue_free()
 	enemy_hand_views.clear()
 	board = {}
+	my_leader.reset_status_memory()
+	enemy_leader.reset_status_memory()
 	_turn_deadline = 0.0
 	my_turn = false
 	started = false

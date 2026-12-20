@@ -38,7 +38,8 @@ var block := 0
 var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示概览、点击打开大图详情
 var _status_count: Panel     ## 图标右下角的小数字（多于 1 项时）
 var _status_n := 0
-var _status_keys := {}        ## 上次见到的效果（键见 _status_key），用来找出新获得的
+var _status_keys := {}        ## 本局见过的效果（键见 _status_key）：只有第一次获得才播动画。
+                              ## 光环类效果（质数盾等）条件满足/不满足时会反复出现、消失，不能每次都当新获得
 var _status_seen := false     ## 第一次收到数据时不播动画（进对局/重连时已有的效果）
 var statuses: Array = []      ## 服务端 leaderStatuses：status（计数类状态）/ effect（某张卡给主战者挂的效果，带 card）
 var _t := 0.0
@@ -293,22 +294,27 @@ func set_player(p: Dictionary) -> void:
 		tw.tween_property(_status, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_status_n = statuses.size()
 	# 新获得的主战者效果 / 状态：播放获得动画
-	var keys := {}
 	var fresh := []
 	for st in statuses:
 		if not (st is Dictionary):
 			continue
 		var k := _status_key(st)
-		keys[k] = true
 		if _status_seen and not _status_keys.has(k):
 			fresh.append(st)
-	_status_keys = keys
+		_status_keys[k] = true
 	_status_seen = true
 	for i in fresh.size():
 		_play_gain(fresh[i], i * 0.35, i)
 
 
 # region 获得主战者效果动画
+## 新的一局：清空见过的效果
+func reset_status_memory() -> void:
+	_status_keys = {}
+	_status_seen = false
+	_status_n = 0
+
+
 func _status_key(st: Dictionary) -> String:
 	if str(st.get("type", "")) == "effect":
 		var c = st.get("card")
