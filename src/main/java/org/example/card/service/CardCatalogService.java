@@ -33,7 +33,7 @@ public class CardCatalogService {
                 if (allCards == null) {
                     List<CardSummary> cards = loadCards();
                     this.cardByCode = cards.stream()
-                        .collect(Collectors.toUnmodifiableMap(CardSummary::getCode, c -> c));
+                            .collect(Collectors.toUnmodifiableMap(CardSummary::getCode, c -> c));
                     this.allCards = Collections.unmodifiableList(cards);
                 }
             }
@@ -51,31 +51,50 @@ public class CardCatalogService {
     private List<CardSummary> loadCards() {
         // 加载Java类卡牌
         Reflections reflections = new Reflections(new ConfigurationBuilder()
-            .forPackage("org.example.card"));
+                .forPackage("org.example.card"));
         List<CardSummary> javaCards = reflections.getSubTypesOf(Card.class).stream()
-            .filter(aClass -> {
-                int modifiers = aClass.getModifiers();
-                // 排除抽象类、接口和衍生物卡（_derivant 包下的卡）
-                boolean isDerivant = aClass.getName().contains("._derivant.");
-                // 排除内部类（通常是衍生物，如 TreasureLost）
-                boolean isInnerClass = aClass.getEnclosingClass() != null;
-                return !Modifier.isAbstract(modifiers) && !Modifier.isInterface(modifiers) 
-                    && !isDerivant && !isInnerClass;
-            })
-            .map(this::toSummarySafely)
-            .filter(summary -> summary != null)
-            .collect(Collectors.toList());
-        
+                .filter(aClass -> {
+                    int modifiers = aClass.getModifiers();
+                    // 排除抽象类、接口和衍生物卡（_derivant 包下的卡）
+                    boolean isDerivant = aClass.getName().contains("._derivant.");
+                    // 排除内部类（通常是衍生物，如 TreasureLost）
+                    boolean isInnerClass = aClass.getEnclosingClass() != null;
+                    return !Modifier.isAbstract(modifiers) && !Modifier.isInterface(modifiers)
+                            && !isDerivant && !isInnerClass;
+                })
+                .map(this::toSummarySafely)
+                .filter(summary -> summary != null)
+                .collect(Collectors.toList());
+
         // 加载数据驱动卡牌
         List<CardSummary> dataCards = CardDataLoader.getAllDataCardPrototypes().values().stream()
-            .map(this::toSummaryFromCard)
-            .filter(summary -> summary != null)
-            .collect(Collectors.toList());
-        
+                .map(this::toSummaryFromCard)
+                .filter(summary -> summary != null)
+                .collect(Collectors.toList());
+
         // 合并并排序
         return Stream.concat(javaCards.stream(), dataCards.stream())
-            .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
-            .collect(Collectors.toList());
+                .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
+                .collect(Collectors.toList());
+    }
+
+    private String getCardTypeStr(Card card) {
+        if (card == null)
+            return "UNKNOWN";
+
+        if (card instanceof org.example.card.FollowCard) {
+            return "FOLLOWER";
+        }
+        if (card instanceof org.example.card.SpellCard) {
+            return "SPELL";
+        }
+        if (card instanceof org.example.card.AmuletCard) {
+            return "AMULET";
+        }
+        if (card instanceof org.example.card.EquipmentCard) {
+            return "EQUIPMENT";
+        }
+        return "UNKNOWN";
     }
 
     private CardSummary toSummarySafely(Class<? extends Card> clazz) {
@@ -91,25 +110,25 @@ public class CardCatalogService {
                 addAtk = equipCard.getAddAtk();
             }
             return CardSummary.builder()
-                .code(clazz.getName())
-                .name(prototype.getName())
-                .type(prototype.getType())
-                .cost(prototype.getCost())
-                .job(prototype.getJob())
-                .race(new ArrayList<>(prototype.getRace()))
-                .keywords(new ArrayList<>(prototype.getKeywords()))
-                .mark(prototype.getMark())
-                .atk(prototype.getAtkAsInteger())
-                .hp(prototype.getHpAsInteger())
-                .countdown(countdown)
-                .addAtk(addAtk)
-                .rarity(prototype.getRarity())
-                .build();
+                    .code(clazz.getName())
+                    .name(prototype.getName())
+                    .type(getCardTypeStr(prototype))
+                    .cost(prototype.getCost())
+                    .job(prototype.getJob())
+                    .race(new ArrayList<>(prototype.getRace()))
+                    .keywords(new ArrayList<>(prototype.getKeywords()))
+                    .mark(prototype.getMark())
+                    .atk(prototype.getAtkAsInteger())
+                    .hp(prototype.getHpAsInteger())
+                    .countdown(countdown)
+                    .addAtk(addAtk)
+                    .rarity(prototype.getRarity())
+                    .build();
         } catch (Exception e) {
             return null;
         }
     }
-    
+
     private CardSummary toSummaryFromCard(Card prototype) {
         try {
             Integer countdown = null;
@@ -124,20 +143,20 @@ public class CardCatalogService {
             // 使用卡牌名称作为code（数据驱动卡牌没有Class名称）
             String code = "data:" + prototype.getName();
             return CardSummary.builder()
-                .code(code)
-                .name(prototype.getName())
-                .type(prototype.getType())
-                .cost(prototype.getCost())
-                .job(prototype.getJob())
-                .race(new ArrayList<>(prototype.getRace()))
-                .keywords(new ArrayList<>(prototype.getKeywords()))
-                .mark(prototype.getMark())
-                .atk(prototype.getAtkAsInteger())
-                .hp(prototype.getHpAsInteger())
-                .countdown(countdown)
-                .addAtk(addAtk)
-                .rarity(prototype.getRarity())
-                .build();
+                    .code(code)
+                    .name(prototype.getName())
+                    .type(getCardTypeStr(prototype))
+                    .cost(prototype.getCost())
+                    .job(prototype.getJob())
+                    .race(new ArrayList<>(prototype.getRace()))
+                    .keywords(new ArrayList<>(prototype.getKeywords()))
+                    .mark(prototype.getMark())
+                    .atk(prototype.getAtkAsInteger())
+                    .hp(prototype.getHpAsInteger())
+                    .countdown(countdown)
+                    .addAtk(addAtk)
+                    .rarity(prototype.getRarity())
+                    .build();
         } catch (Exception e) {
             return null;
         }

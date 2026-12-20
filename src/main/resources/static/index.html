@@ -201,8 +201,22 @@
                           style="color: rgba(255, 255, 255, 0.7)"
                         >
                           胜利可从对手身上夺取分数<br />
-                          分差越大，获得的分数越多
+                          分差越大，获得的分数越多<br />
+                          <span class="text-warning small"
+                            >如果5秒未匹配上则开始ai对战</span
+                          >
                         </p>
+                        <div class="mb-3">
+                           <span class="badge w-100 py-2" style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);">
+                             当前卡组：<span id="current-deck-name" class="text-warning">加载中...</span>
+                           </span>
+                        </div>
+                        <button
+                          class="btn btn-info btn-sm w-100 mb-2 text-white"
+                          onclick="websocket.send('usedeck');"
+                        >
+                          选择预设卡组
+                        </button>
                         <button
                           class="btn btn-outline-light btn-lg w-100 mt-auto shadow"
                           onclick="websocket.send('joinRoom::normal');"
@@ -524,7 +538,7 @@
               </div>
             </div>
           </div>
-          
+
           <!-- 社区标签页 -->
           <div class="tab-pane fade" id="community-panel" role="tabpanel">
             <div class="container-fluid p-0 h-100">
@@ -542,7 +556,7 @@
                     <div class="text-center p-3 text-muted">加载中...</div>
                   </div>
                 </div>
-                
+
                 <!-- 右侧内容区 -->
                 <div class="col-md-9 d-flex flex-column" style="height: calc(100vh - 100px);">
                   <div id="community-content-area" class="flex-grow-1 overflow-hidden d-flex flex-column">
@@ -580,7 +594,7 @@
                         </button>
                     </div>
                 </div>
-                
+
                 <div class="row" id="workshop-card-list">
                     <!-- Cards will be loaded here -->
                 </div>
@@ -891,6 +905,9 @@
         </div>
         <!-- /.modal-dialog -->
       </div>
+
+      <!-- 卡牌使用展示容器 -->
+      <div id="card-play-display"></div>
 
       <!-- 主战者状态/效果弹窗 -->
       <div
@@ -1233,7 +1250,7 @@
             </div>
         </div>
     </div>
-    
+
     <div class="modal fade" id="create-post-modal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -1293,7 +1310,7 @@
     <script src="js/common/unified-modal.js"></script>
     <script src="js/common/auth-interceptor.js"></script>
     <script src="js/common/request.js"></script>
-    
+
     <script src="js/components/card.js"></script>
     <script src="js/components/leader-status.js"></script>
     <script src="js/components/context-menu.js"></script>
@@ -1396,13 +1413,13 @@
                                 <h6 id="workshop-detail-title" class="mb-2"></h6>
                                 <small class="text-muted">提交者：<span id="workshop-detail-author"></span></small>
                             </div>
-                            
+
                             <div class="d-flex gap-2 mb-4">
                                 <button class="btn btn-outline-primary" id="workshop-vote-btn">
                                     <i class="bi bi-hand-thumbs-up"></i> 点赞
                                 </button>
                                 <span class="align-self-center text-muted"><span id="workshop-detail-likes">0</span> 人点赞</span>
-                                
+
                                 <button class="btn btn-success ms-auto d-none" id="workshop-implement-btn">
                                     <i class="bi bi-check-circle"></i> 实装
                                 </button>
@@ -1412,7 +1429,7 @@
                             <div class="workshop-comment-list mb-3" id="workshop-comment-list">
                                 <!-- Comments -->
                             </div>
-                            
+
                             <div class="input-group">
                                 <input type="text" class="form-control" id="workshop-comment-input" placeholder="写下你的评论...">
                                 <button class="btn btn-outline-secondary" type="button" id="workshop-comment-submit">发送</button>

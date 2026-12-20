@@ -1,0 +1,56 @@
+/* Spellboost Animation and Styles */
+
+/* Keyframes for the Spellboost particle/glow effect */
+@keyframes spellboost-glow {
+    0% {
+        box-shadow: 0 0 5px #00bfff, inset 0 0 5px #00bfff;
+        filter: brightness(1);
+    }
+    50% {
+        box-shadow: 0 0 20px #00bfff, inset 0 0 15px #00bfff;
+        filter: brightness(1.3);
+        transform: scale(1.05); /* Slight pop */
+    }
+    100% {
+        box-shadow: 0 0 5px #00bfff, inset 0 0 5px #00bfff;
+        filter: brightness(1);
+    }
+}
+
+/* Class to trigger the animation */
+.spellboost-anim {
+    animation: spellboost-glow 0.8s ease-out;
+    z-index: 200 !important; /* Ensure visibility over other cards */
+}
+
+/* Optional: Particle effect container (if we want to go fancy later with JS) */
+.spellboost-particles {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 201;
+    display: none; /* Hidden by default */
+}
+
+/* If we want a persistent indicator for Boosted cards, we can style a badge */
+.boost-counter {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: radial-gradient(circle, #00bfff, #0077be);
+    color: white;
+    border: 1px solid white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 5px #00bfff;
+    z-index: 10;
+}

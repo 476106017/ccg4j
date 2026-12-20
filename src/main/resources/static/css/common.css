@@ -6,8 +6,8 @@
     box-sizing: border-box;
   }
 
-  /* 
-   * Card Base Styling 
+  /*
+   * Card Base Styling
    */
   .card {
     position: relative;
@@ -63,8 +63,30 @@
       font-family: sans-serif;
   }
 
-  /* 
-   * Card Text & Stats 
+  /* Target Selection State (In-Game) */
+  .card.target-selected {
+      box-shadow: 0 0 25px #00ff00, inset 0 0 15px #00ff00 !important;
+      border-color: #00ff00 !important;
+      transform: scale(1.1);
+      z-index: 50;
+      cursor: crosshair;
+      filter: brightness(1.2);
+      animation: target-pulse 1.5s infinite ease-in-out;
+  }
+  
+  @keyframes target-pulse {
+      0% { transform: scale(1.1); box-shadow: 0 0 25px #00ff00; }
+      50% { transform: scale(1.15); box-shadow: 0 0 40px #00ff00; }
+      100% { transform: scale(1.1); box-shadow: 0 0 25px #00ff00; }
+  }
+
+  /* Ensure target selection doesn't have the X */
+  .card.target-selected::before {
+      display: none;
+  }
+
+  /*
+   * Card Text & Stats
    */
   .card .name {
     z-index: 5;
@@ -83,12 +105,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  
+
   /* Scale down font for really long names (>12 chars) */
   .card .name:is([data-length="long"]) {
     font-size: 0.9rem;
   }
-  
+
   /* On hover, allow name to overflow and display fully */
   .card:hover .name {
     z-index: 105; /* Higher than hover state z-index */
@@ -108,7 +130,7 @@
   .card .type {
     display: none; /* Hide type icon for cleaner look, or move it */
   }
-  
+
   .card .race {
     z-index: 4;
     position: absolute;
@@ -185,10 +207,49 @@
     align-items: center;
     justify-content: center;
   }
+
+  /* Attack and Health Color States (炉石传说风格) */
+  /* 攻击力增加 - 绿色 */
+  .card .attack.buffed {
+      color: #00ff00 !important;
+      text-shadow: 0 0 5px #00ff00, 0 1px 2px rgba(0,0,0,0.8);
+  }
+  /* 攻击力减少 - 黄色 */
+  .card .attack.debuffed {
+      color: #ffff00 !important;
+      text-shadow: 0 0 5px #ffff00, 0 1px 2px rgba(0,0,0,0.8);
+  }
+  /* 生命值增加 - 绿色 (仅在未受伤时显示) */
+  .card .health.buffed:not(.damaged) {
+      color: #00ff00 !important;
+      text-shadow: 0 0 5px #00ff00, 0 1px 2px rgba(0,0,0,0.8);
+  }
+  /* 生命值减少 - 黄色 */
+  .card .health.debuffed {
+      color: #ffff00 !important;
+      text-shadow: 0 0 5px #ffff00, 0 1px 2px rgba(0,0,0,0.8);
+  }
+  /* 生命值不满 - 红白闪烁 */
+  .card .health.damaged {
+      background: radial-gradient(circle at 30% 30%, #444, #222) !important; /* 受伤时背景变暗，突出红字 */
+      animation: health-damaged-blink 0.8s infinite step-end; /* 使用step-end避免渐变过程中的浑浊颜色，直接切换 */
+      font-weight: bold;
+  }
   
+  @keyframes health-damaged-blink {
+      0%, 49% { 
+          color: #ff0000 !important;
+          text-shadow: 0 0 5px #ff0000;
+      }
+      50%, 100% { 
+          color: #ffffff !important;
+          text-shadow: 0 0 5px #ff0000, 0 0 10px #ff0000; /* 白色文字配红色光晕，保证可见度 */
+      }
+  }
+
   .card .health-text {
       /* Helper for centering if needed, but flex on parent handles it */
-      display: block; 
+      display: block;
   }
 
   /* Countdown Bubble (Amulets) */
@@ -196,7 +257,8 @@
       z-index: 10;
       position: absolute;
       bottom: -10px; /* Overhang */
-      right: -10px; /* Overhang */
+      left: 50%;
+      transform: translateX(-50%);
       width: 36px;
       height: 36px;
       font-size: 1.2rem;
@@ -233,13 +295,13 @@
       align-items: center;
       justify-content: center;
   }
-  
+
   .equipment-atk {
       bottom: -10px;
       left: -10px;
       background: radial-gradient(circle at 30% 30%, #ffd700, #ff8c00);
   }
-  
+
   .equipment-durability {
       bottom: -10px;
       right: -10px;
@@ -272,7 +334,7 @@
     border-radius: 6px;
     padding: 4px;
   }
-  
+
   /* Keywords Row */
   .card .keywords-row {
       width: 100%;
@@ -305,7 +367,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.6); /* Darker semi-transparent black overlay */
+      /* background: rgba(0, 0, 0, 0.6);  Removed per user request */
       z-index: 5; /* Above description but below tooltips */
       pointer-events: none;
       border-radius: 8px;
@@ -391,42 +453,69 @@
       letter-spacing: 0.5px;
   }
 
-  /* 
-   * Rarity Styles 
+  /*
+   * Rarity Styles
    */
-  /* Bronze (Common) */
+  /* 
+   * Rarity Styles - Glassmorphism & Translucent Gradients
+   */
+  
+  /* Bronze (Common) - 朴素的铜色半透明 */
   .card.BRONZE {
     border-color: #cd7f32;
+    background: rgba(30, 30, 30, 0.6);
+    backdrop-filter: blur(2px);
   }
-  
-  /* Silver (Rare) */
+  .card.BRONZE .card-inner {
+      background: linear-gradient(135deg, rgba(40, 25, 10, 0.9) 0%, rgba(205, 127, 50, 0.15) 100%);
+  }
+
+  /* Silver (Rare) - 冷酷的银灰色半透明 */
   .card.SILVER {
-    border-color: #c0c0c0;
-    box-shadow: 0 0 10px rgba(192,192,192,0.4);
+    border-color: #dcdcdc; 
+    box-shadow: 0 0 12px rgba(220, 220, 220, 0.35);
+    background: rgba(40, 45, 55, 0.6);
+    backdrop-filter: blur(3px);
   }
   .card.SILVER .card-inner {
-      background: radial-gradient(circle at center, #5a5a5a 0%, #2a2a2a 100%);
+      background: linear-gradient(135deg, rgba(40, 45, 55, 0.9) 0%, rgba(192, 192, 192, 0.2) 100%);
   }
 
-  /* Gold (Epic) */
+  /* Gold (Epic) - 华丽的金色半透明 */
   .card.GOLD {
     border-color: #ffd700;
-    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+    box-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
+    background: rgba(60, 40, 0, 0.6);
+    backdrop-filter: blur(4px);
   }
   .card.GOLD .card-inner {
-      background: radial-gradient(circle at center, #5a4a2a 0%, #2a2a2a 100%);
+      background: linear-gradient(135deg, rgba(66, 44, 0, 0.9) 0%, rgba(255, 215, 0, 0.25) 100%);
   }
 
-  /* Legendary */
+  /* Legendary - 神秘的深红紫色半透明 */
   .card.LEGENDARY {
     border-color: #ff4500;
-    box-shadow: 0 0 20px rgba(255, 69, 0, 0.6);
-    animation: legendary-pulse 3s infinite;
+    box-shadow: 0 0 25px rgba(255, 69, 0, 0.65);
+    animation: legendary-glow 4s infinite alternate ease-in-out; 
+    background: rgba(50, 0, 0, 0.6);
+    backdrop-filter: blur(5px);
+  }
+  .card.LEGENDARY .cost {
+      background: radial-gradient(circle at 30% 30%, #ffd700, #ff8c00);
+      border-color: #ff4500;
+      color: #8b0000;
+      text-shadow: none;
+      box-shadow: 0 0 5px rgba(255, 69, 0, 0.8);
   }
   .card.LEGENDARY .card-inner {
-      background: radial-gradient(circle at center, #5a2a2a 0%, #2a2a2a 100%);
+      /* 结合深红与少许紫色，营造高级感 */
+      background: linear-gradient(135deg, rgba(50, 10, 10, 0.92) 0%, rgba(255, 69, 0, 0.15) 60%, rgba(138, 43, 226, 0.2) 100%);
   }
-  
+  .card.LEGENDARY .description {
+      background: rgba(0, 0, 0, 0.5); 
+      border: 1px solid rgba(255, 69, 0, 0.3);
+  }
+
   /* Rainbow (Special) */
   .card.RAINBOW {
       border-color: transparent;
@@ -456,17 +545,17 @@
       100% { background-position: 0 0; }
   }
 
-  /* 
-   * Animations 
+  /*
+   * Animations
    */
-   
+
   /* Tiktok Glitch Effect for Name on Hover */
   .card:hover .name {
     z-index: 9;
     animation: tiktok 1s infinite;
     transform: translate(-50%, -50%) scale(1.3); /* Scale up but keep centered */
   }
-  
+
   @keyframes tiktok {
     0% {
         text-shadow: -1px -1px 0 #0ff,
@@ -489,16 +578,16 @@
                     1px 1px 0 #f00 ;
     }
   }
-  
+
   /* Draw Card Animation (Slide in) */
   @keyframes drawCard {
-      from { 
-          transform: translate(-100%, 50%) scale(0.5) rotate(-20deg); 
-          opacity: 0; 
+      from {
+          transform: translate(-100%, 50%) scale(0.5) rotate(-20deg);
+          opacity: 0;
       }
-      to { 
-          transform: translate(0, 0) scale(1) rotate(0deg); 
-          opacity: 1; 
+      to {
+          transform: translate(0, 0) scale(1) rotate(0deg);
+          opacity: 1;
       }
   }
   .card.drawing {
@@ -511,8 +600,10 @@
       50% { transform: scale(1.5) translateY(-100px); z-index: 1000; box-shadow: 0 0 50px rgba(255,215,0,0.8); }
       100% { transform: scale(1); z-index: 1; }
   }
-  .card-use-animate {
-      animation: playCard 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  .card.card-use-animate {
+      animation: playCard 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) !important;
+      transition: none !important;
+      z-index: 1000 !important;
   }
 
   /* Attack Animation (Slam) */
@@ -558,8 +649,8 @@
       50% { opacity: 1; }
   }
 
-  /* 
-   * Utility Classes 
+  /*
+   * Utility Classes
    */
   .keyword {
     color: #ffd700;
@@ -588,12 +679,13 @@
 
   /* Not enough PP state */
   .card.not-enough-pp {
-      filter: grayscale(0.8) brightness(0.7);
+      filter: grayscale(0.8) brightness(0.7) !important;
       cursor: not-allowed;
+      animation: none !important; /* 禁用所有动画，包括传说卡的呼吸灯 */
   }
   .card.not-enough-pp:hover {
-      transform: none;
-      box-shadow: none;
+      transform: none !important;
+      box-shadow: none !important;
   }
 
   /* Dragging state */
@@ -784,25 +876,6 @@
 }
 
 .hover-card:hover .btn {
-  transform: scale(1.05);
-  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-}
-
-/* 收藏页面卡牌额外样式 */
-.card .atk {
-  z-index: 5;
-  position: absolute;
-  bottom: 5px;
-  left: 10px;
-  width: 30px;
-  height: 30px;
-  font-size: 1rem;
-  color: #f0ffff;
-  text-shadow: 0px 0px 2px #000080;
-  text-align: center;
-  border-radius: 50%;
-  border: 2px solid #f0ffff;
-  background: radial-gradient(#0000cd, #333333);
   font-weight: bold;
   line-height: 30px;
 }
@@ -1017,13 +1090,6 @@
   margin-bottom: 8px;
 }
 
-/* 弹窗中的卡牌缩小显示 */
-#leader-status-modal .leader-status-cards .card {
-  transform: scale(0.6);
-  transform-origin: top center;
-  margin-bottom: -40px;
-}
-
 #leader-status-modal .leader-status-cards {
   margin-bottom: 10px;
 }
@@ -1087,8 +1153,8 @@
 }
 
 .card.RAINBOW .card-inner {
-  background: linear-gradient(135deg, 
-    #ffb3d9 0%, #b3d9ff 20%, #b3ffcc 40%, 
+  background: linear-gradient(135deg,
+    #ffb3d9 0%, #b3d9ff 20%, #b3ffcc 40%,
     #fff4b3 60%, #e6b3ff 80%, #ffb3d9 100%);
   background-size: 300% 300%;
   animation: rainbow-flow 6s ease infinite;
@@ -1120,6 +1186,10 @@
 }
 
 /* 稀有度动画 */
+@keyframes legendary-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(255, 69, 0, 0.6); }
+  50% { box-shadow: 0 0 35px rgba(255, 69, 0, 0.9); }
+}
 @keyframes legendary-pulse {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.2); }
@@ -1169,3 +1239,81 @@
   }
 }
 
+/* 卡牌使用后的展示动画 */
+#card-play-display {
+  position: fixed;
+  top: 50%;
+  left: 15%; /* 从中央移到左侧 */
+  transform: translate(-50%, -50%) scale(0.8);
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: all 0.3s ease-out;
+}
+
+#card-play-display.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.5); /* 略微减小缩放 */
+}
+
+#card-play-display.fadeout {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(2);
+  transition: all 0.8s ease-out;
+}
+
+/* 中央展示的卡牌需要更大的宽度 */
+#card-play-display .card {
+  width: 200px;
+  margin: 0;
+}
+
+/* 攻击动画 */
+.card.attacking {
+  z-index: 1000;
+  transition: none;
+}
+
+/* 攻击时的发光效果 */
+@keyframes attack-glow {
+  0%, 100% { 
+    filter: brightness(1);
+    box-shadow: 0 0 10px rgba(255, 69, 0, 0.5);
+  }
+  50% { 
+    filter: brightness(1.5);
+    box-shadow: 0 0 30px rgba(255, 69, 0, 0.9), 0 0 60px rgba(255, 165, 0, 0.6);
+  }
+}
+
+.card.attacking {
+  animation: attack-glow 0.3s ease-in-out;
+}
+
+/* 护符卡特殊样式（与随从区分） */
+.card.AMULET {
+  border: 3px solid #9b59b6; /* 紫色边框 */
+  background: linear-gradient(135deg, rgba(155, 89, 182, 0.2) 0%, rgba(142, 68, 173, 0.1) 100%);
+}
+
+.card.AMULET .card-inner {
+  background: radial-gradient(circle at center, rgba(155, 89, 182, 0.3) 0%, rgba(52, 73, 94, 0.8) 100%);
+}
+
+.card.AMULET::before {
+  content: '⚛️'; /* 护符图标 */
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+  opacity: 0.9;
+  z-index: 20;
+  pointer-events: none;
+  text-shadow: 0 0 5px #fff;
+}
+
+.card.AMULET:hover {
+  border-color: #bb8fce;
+  box-shadow: 0 0 20px rgba(155, 89, 182, 0.6);
+}

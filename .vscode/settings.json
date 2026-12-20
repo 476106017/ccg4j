@@ -1,9 +1,19 @@
 {
-  "java.configuration.updateBuildConfiguration": "interactive",
+  "java.configuration.updateBuildConfiguration": "automatic",
   "java.compile.nullAnalysis.mode": "automatic",
   "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx4G -Xms100m -Xlog:disable",
   "java.project.sourcePaths": [
     "src/main/java/org/example",
     "src/main/java/org"
-  ]
+  ],
+  "json.schemas": [
+
+  ],
+  "terminal.integrated.profiles.windows": {
+    "Command Prompt": {
+        "path": "C:\\Windows\\System32\\cmd.exe",
+        "args": ["/K", "chcp 65001"]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "Command Prompt"
 }

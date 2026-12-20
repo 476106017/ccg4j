@@ -83,6 +83,9 @@ public class MatchHandler {
         joinNormalRoom(client);
     }
 
+    // 4. Update the normal match logic
+    private ScheduledFuture<?> normalMatchTimeoutTask;
+
     private void joinNormalRoom(Session client) throws IOException {
         String room = userRoom.get(client);
         if (room != null) {
@@ -97,7 +100,27 @@ public class MatchHandler {
             Msg.send(client, "waitRoom", waitRoom);
 
             WebSocketConfig.broadcast("【全体】有人正在匹配对战，点击匹配以尝试加入该对战！");
+
+            // Schedule AI Match Fallback (5 seconds)
+            if (normalMatchTimeoutTask != null && !normalMatchTimeoutTask.isDone()) {
+                normalMatchTimeoutTask.cancel(false);
+            }
+            normalMatchTimeoutTask = matchScheduler.schedule(() -> {
+                // If the user matches self or waits too long
+                if (waitUser == client) {
+                    // Match failed, start AI
+                    leave(client); // Clear waiting status
+                    startNormalAI(client);
+                }
+            }, 5, TimeUnit.SECONDS);
+
         } else {
+            // Cancel timeout task
+            if (normalMatchTimeoutTask != null) {
+                normalMatchTimeoutTask.cancel(false);
+                normalMatchTimeoutTask = null;
+            }
+
             userRoom.put(client, waitRoom);
             Msg.send(client, "进入房间：" + waitRoom);
             Msg.send(client, "匹配成功【" + userNames.get(client) + "】vs【" + userNames.get(waitUser) + "】");
@@ -111,6 +134,74 @@ public class MatchHandler {
 
             waitRoom = "";
             waitUser = null;
+        }
+    }
+
+    private void startNormalAI(Session client) {
+        PlayerDeck userDeck = userDecks.get(client);
+        if (userDeck == null || userDeck.getActiveDeck().isEmpty()) {
+            Msg.warn(client, "你的卡组为空，无法开始对战。");
+            return;
+        }
+
+        PlayerDeck aiDeck = buildRandomDeck(40);
+        String aiName = "AI对手";
+
+        String room = "normal-ai-" + UUID.randomUUID();
+        GameInfo info = new GameInfo(room);
+
+        info.zeroTurnWithDecks(client, userDeck, userNames.get(client),
+                null, aiDeck, aiName);
+
+        PlayerInfo aiPlayer = info.anotherPlayerBySession(client);
+        aiPlayer.setStep(0);
+        aiPlayer.setAiControlled(true);
+        aiPlayer.setName(aiName);
+
+        userRoom.put(client, room);
+        roomGame.put(room, info);
+        roomSchedule.put(room, Executors.newScheduledThreadPool(1));
+        AiRegistry.register(info, new BorderlandAiController(aiName));
+
+        Msg.send(client, "匹配成功！你将与【" + aiName + "】对战。");
+        log.info("玩家 {} 开始了常规AI对战", sessionUserIds.get(client));
+    }
+
+    public void leave(Session session) {
+        // Clear timeout if leaving
+        if (session == waitUser) {
+            if (normalMatchTimeoutTask != null) {
+                normalMatchTimeoutTask.cancel(false);
+                normalMatchTimeoutTask = null;
+            }
+        }
+
+        String room = userRoom.get(session);
+        if (room == null) {
+            Msg.send(session, "你不在任何房间中！");
+            return;
+        }
+
+        GameInfo info = roomGame.get(room);
+        if (info != null) {
+            PlayerInfo player = info.playerBySession(session);
+            PlayerInfo enemy = info.anotherPlayerBySession(session);
+            if (player != null) {
+                info.msg(player.getName() + "已离开房间！");
+                if (enemy != null) {
+                    info.gameset(enemy);
+                }
+            }
+            roomGame.remove(room);
+        }
+
+        userRoom.remove(session);
+        Msg.send(session, "已退出房间：" + room);
+
+        if (room.equals(waitRoom)) {
+            waitRoom = "";
+            waitUser = null;
+            WebSocketConfig.broadcast("【全体】匹配中的玩家已经退出了！");
         }
     }
 
@@ -145,16 +236,9 @@ public class MatchHandler {
 
         log.info("开始获取签证状态 - UserId: {}", userId);
         BorderlandVisa visa = borderlandService.getVisaStatus(userId);
-        if (visa == null) {
-            log.warn("未找到签证 - UserId: {}", userId);
-            Msg.warn(client, "当前没有有效的弥留之国签证，请先在页面上办理。");
-            return;
-        }
-
-        log.info("签证信息 - UserId: {}, Status: {}, DaysRemaining: {}", userId, visa.getStatus(), visa.getDaysRemaining());
-
-        if (!"ACTIVE".equalsIgnoreCase(visa.getStatus())) {
-            log.warn("签证状态不是ACTIVE - UserId: {}, Status: {}", userId, visa.getStatus());
+        // 自动办理签证逻辑
+        if (visa == null || !"ACTIVE".equalsIgnoreCase(visa.getStatus())) {
+            log.warn("签证状态不是ACTIVE - UserId: {}, Status: {}", userId, visa == null ? "null" : visa.getStatus());
             Msg.warn(client, "当前没有有效的弥留之国签证，请先在页面上办理。");
             return;
         }
@@ -366,6 +450,7 @@ public class MatchHandler {
         deck.setLeaderClass(ThePlayer.class);
         List<String> cards = new ArrayList<>();
         if (visa.getDeckData() == null || visa.getDeckData().isBlank()) {
+            deck.setDeckName("弥留卡组");
             deck.setActiveDeck(cards);
             return deck;
         }
@@ -383,6 +468,7 @@ public class MatchHandler {
         deck.setLeaderClass(ThePlayer.class);
         List<CardSummary> allCards = cardCatalogService.getAllCards();
         if (allCards.isEmpty()) {
+            deck.setDeckName("随机卡组");
             return deck;
         }
         List<String> codes = new ArrayList<>();
@@ -453,33 +539,4 @@ public class MatchHandler {
         Msg.send(client, "等待对手加入...");
     }
 
-    public void leave(Session session) {
-        String room = userRoom.get(session);
-        if (room == null) {
-            Msg.send(session, "你不在任何房间中！");
-            return;
-        }
-
-        GameInfo info = roomGame.get(room);
-        if (info != null) {
-            PlayerInfo player = info.playerBySession(session);
-            PlayerInfo enemy = info.anotherPlayerBySession(session);
-            if (player != null) {
-                info.msg(player.getName() + "已离开房间！");
-                if (enemy != null) {
-                    info.gameset(enemy);
-                }
-            }
-            roomGame.remove(room);
-        }
-
-        userRoom.remove(session);
-        Msg.send(session, "已退出房间：" + room);
-
-        if (room.equals(waitRoom)) {
-            waitRoom = "";
-            waitUser = null;
-            WebSocketConfig.broadcast("【全体】匹配中的玩家已经退出了！");
-        }
-    }
 }

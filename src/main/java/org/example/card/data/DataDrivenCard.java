@@ -14,13 +14,13 @@ import java.util.List;
  * 数据驱动的卡牌实现 - 根据CardData动态生成卡牌行为
  */
 public class DataDrivenCard {
-    
+
     /**
      * 从CardData创建对应类型的卡牌实例
      */
     public static Card createCard(CardData data) {
         Card card;
-        
+
         switch (data.getCardType().toUpperCase()) {
             case "FOLLOW":
                 card = new DataFollowCard(data);
@@ -37,10 +37,10 @@ public class DataDrivenCard {
             default:
                 throw new IllegalArgumentException("Unknown card type: " + data.getCardType());
         }
-        
+
         return card;
     }
-    
+
     /**
      * 数据驱动的随从卡
      */
@@ -53,61 +53,61 @@ public class DataDrivenCard {
         public List<String> race = new ArrayList<>();
         public String mark = "";
         public String subMark = "";
-        
+
         public DataFollowCard(CardData data) {
             this.data = data;
         }
-        
+
         @Override
         public String getName() {
             return name;
         }
-        
+
         @Override
         public void setName(String name) {
             this.name = name;
         }
-        
+
         @Override
         public Integer getCost() {
             return cost;
         }
-        
+
         @Override
         public void setCost(Integer cost) {
             this.cost = cost;
         }
-        
+
         @Override
         public CardRarity getRarity() {
             return rarity;
         }
-        
+
         @Override
         public void setRarity(CardRarity rarity) {
             this.rarity = rarity;
         }
-        
+
         @Override
         public String getJob() {
             return job;
         }
-        
+
         @Override
         public List<String> getRace() {
             return race;
         }
-        
+
         @Override
         public String getSubMark() {
             return subMark;
         }
-        
+
         @Override
         public String getMark() {
             return mark;
         }
-        
+
         @Override
         public void init() {
             setName(data.getName());
@@ -121,11 +121,11 @@ public class DataDrivenCard {
             this.mark = data.getDescription() != null ? data.getDescription() : "";
             this.subMark = data.getSubMark() != null ? data.getSubMark() : "";
             getKeywords().addAll(data.getKeywords());
-            
+
             // 加载效果
             loadEffects();
         }
-        
+
         private void loadEffects() {
             for (CardData.EffectData effectData : data.getEffects()) {
                 Effect effect = EffectBuilder.buildEffect(this, effectData);
@@ -134,7 +134,7 @@ public class DataDrivenCard {
                 }
             }
         }
-        
+
         @Override
         public Card prototype() {
             return new DataFollowCard(data);
@@ -145,7 +145,7 @@ public class DataDrivenCard {
             return new DataFollowCard(data);
         }
     }
-    
+
     /**
      * 数据驱动的法术卡
      */
@@ -158,61 +158,61 @@ public class DataDrivenCard {
         public List<String> race = new ArrayList<>();
         public String mark = "";
         public String subMark = "";
-        
+
         public DataSpellCard(CardData data) {
             this.data = data;
         }
-        
+
         @Override
         public String getName() {
             return name;
         }
-        
+
         @Override
         public void setName(String name) {
             this.name = name;
         }
-        
+
         @Override
         public Integer getCost() {
             return cost;
         }
-        
+
         @Override
         public void setCost(Integer cost) {
             this.cost = cost;
         }
-        
+
         @Override
         public CardRarity getRarity() {
             return rarity;
         }
-        
+
         @Override
         public void setRarity(CardRarity rarity) {
             this.rarity = rarity;
         }
-        
+
         @Override
         public String getJob() {
             return job;
         }
-        
+
         @Override
         public List<String> getRace() {
             return race;
         }
-        
+
         @Override
         public String getSubMark() {
             return subMark;
         }
-        
+
         @Override
         public String getMark() {
             return mark;
         }
-        
+
         @Override
         public void init() {
             setName(data.getName());
@@ -223,10 +223,10 @@ public class DataDrivenCard {
             this.mark = data.getDescription() != null ? data.getDescription() : "";
             this.subMark = data.getSubMark() != null ? data.getSubMark() : "";
             getKeywords().addAll(data.getKeywords());
-            
+
             loadEffects();
         }
-        
+
         private void loadEffects() {
             for (CardData.EffectData effectData : data.getEffects()) {
                 Effect effect = EffectBuilder.buildEffect(this, effectData);
@@ -235,7 +235,7 @@ public class DataDrivenCard {
                 }
             }
         }
-        
+
         @Override
         public Card prototype() {
             return new DataSpellCard(data);
@@ -246,7 +246,7 @@ public class DataDrivenCard {
             return new DataSpellCard(data);
         }
     }
-    
+
     /**
      * 数据驱动的护符卡
      */
@@ -259,61 +259,61 @@ public class DataDrivenCard {
         public List<String> race = new ArrayList<>();
         public String mark = "";
         public String subMark = "";
-        
+
         public DataAmuletCard(CardData data) {
             this.data = data;
         }
-        
+
         @Override
         public String getName() {
             return name;
         }
-        
+
         @Override
         public void setName(String name) {
             this.name = name;
         }
-        
+
         @Override
         public Integer getCost() {
             return cost;
         }
-        
+
         @Override
         public void setCost(Integer cost) {
             this.cost = cost;
         }
-        
+
         @Override
         public CardRarity getRarity() {
             return rarity;
         }
-        
+
         @Override
         public void setRarity(CardRarity rarity) {
             this.rarity = rarity;
         }
-        
+
         @Override
         public String getJob() {
             return job;
         }
-        
+
         @Override
         public List<String> getRace() {
             return race;
         }
-        
+
         @Override
         public String getSubMark() {
             return subMark;
         }
-        
+
         @Override
         public String getMark() {
             return mark;
         }
-        
+
         @Override
         public void init() {
             setName(data.getName());
@@ -325,10 +325,10 @@ public class DataDrivenCard {
             this.mark = data.getDescription() != null ? data.getDescription() : "";
             this.subMark = data.getSubMark() != null ? data.getSubMark() : "";
             getKeywords().addAll(data.getKeywords());
-            
+
             loadEffects();
         }
-        
+
         private void loadEffects() {
             for (CardData.EffectData effectData : data.getEffects()) {
                 Effect effect = EffectBuilder.buildEffect(this, effectData);
@@ -337,7 +337,7 @@ public class DataDrivenCard {
                 }
             }
         }
-        
+
         @Override
         public Card prototype() {
             return new DataAmuletCard(data);
@@ -348,7 +348,7 @@ public class DataDrivenCard {
             return new DataAmuletCard(data);
         }
     }
-    
+
     /**
      * 数据驱动的装备卡
      */
@@ -358,64 +358,58 @@ public class DataDrivenCard {
         public Integer cost = 0;
         public CardRarity rarity = CardRarity.BRONZE;
         public String job = "";
-        public List<String> race = new ArrayList<>();
         public String mark = "";
         public String subMark = "";
-        
+
         public DataEquipmentCard(CardData data) {
             this.data = data;
         }
-        
+
         @Override
         public String getName() {
             return name;
         }
-        
+
         @Override
         public void setName(String name) {
             this.name = name;
         }
-        
+
         @Override
         public Integer getCost() {
             return cost;
         }
-        
+
         @Override
         public void setCost(Integer cost) {
             this.cost = cost;
         }
-        
+
         @Override
         public CardRarity getRarity() {
             return rarity;
         }
-        
+
         @Override
         public void setRarity(CardRarity rarity) {
             this.rarity = rarity;
         }
-        
+
         @Override
         public String getJob() {
             return job;
         }
-        
-        @Override
-        public List<String> getRace() {
-            return race;
-        }
-        
+
         @Override
         public String getSubMark() {
             return subMark;
         }
-        
+
         @Override
         public String getMark() {
             return mark;
         }
-        
+
         @Override
         public void init() {
             setName(data.getName());
@@ -428,10 +422,10 @@ public class DataDrivenCard {
             this.mark = data.getDescription() != null ? data.getDescription() : "";
             this.subMark = data.getSubMark() != null ? data.getSubMark() : "";
             getKeywords().addAll(data.getKeywords());
-            
+
             loadEffects();
         }
-        
+
         private void loadEffects() {
             for (CardData.EffectData effectData : data.getEffects()) {
                 Effect effect = EffectBuilder.buildEffect(this, effectData);
@@ -440,7 +434,7 @@ public class DataDrivenCard {
                 }
             }
         }
-        
+
         @Override
         public Card prototype() {
             return new DataEquipmentCard(data);
@@ -451,5 +445,5 @@ public class DataDrivenCard {
             return new DataEquipmentCard(data);
         }
     }
-    
+
 }

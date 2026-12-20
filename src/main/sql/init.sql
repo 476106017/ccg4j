@@ -7,8 +7,10 @@
 -- 2. 卡牌和卡组相关表
 -- 3. 弥留之国相关表
 -- 4. 对战记录相关表
--- 5. 系统配置表
--- 6. Spring Session表
+-- 5. 卡牌工坊相关表
+-- 6. 社区功能相关表
+-- 7. 系统配置表
+-- 8. Spring Session表
 -- ==========================================
 
 -- ==========================================
@@ -24,7 +26,10 @@ CREATE TABLE IF NOT EXISTS user_account (
     arcane_dust  INTEGER     NOT NULL DEFAULT 0,
     match_rating INTEGER     NOT NULL DEFAULT 1000,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    activity_score INTEGER DEFAULT 0,
+    last_login_date DATE,
+    last_daily_win_date DATE
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_account_updated_at
@@ -34,6 +39,9 @@ COMMENT ON TABLE user_account IS '用户账号表';
 COMMENT ON COLUMN user_account.tickets IS '抽卡券数量';
 COMMENT ON COLUMN user_account.arcane_dust IS '奥术之尘（分解卡牌获得）';
 COMMENT ON COLUMN user_account.match_rating IS '天梯积分';
+COMMENT ON COLUMN user_account.activity_score IS '活跃度积分';
+COMMENT ON COLUMN user_account.last_login_date IS '最后登录日期';
+COMMENT ON COLUMN user_account.last_daily_win_date IS '最后每日首胜日期';
 
 
 -- ==========================================
@@ -183,7 +191,181 @@ COMMENT ON COLUMN battle_record.end_reason IS '结束原因：hp_zero-生命归�
 
 
 -- ==========================================
--- 5. 系统配置表
+-- 5. 卡牌工坊相关表
+-- ==========================================
+
+-- 工坊卡牌表
+CREATE TABLE IF NOT EXISTS workshop_card (
+    id               BIGSERIAL PRIMARY KEY,
+    author_id        BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    name             TEXT        NOT NULL UNIQUE,
+    description      TEXT,
+    cost             INT         NOT NULL DEFAULT 0,
+    attack           INT         NOT NULL DEFAULT 0,
+    health           INT         NOT NULL DEFAULT 0,
+    card_type        TEXT        NOT NULL, -- 'FOLLOWER', 'SPELL', 'AMULET', 'EQUIPMENT'
+    job              TEXT        NOT NULL, -- 职业
+    race             TEXT,                 -- 种族
+    countdown        INT,                  -- 倒计时（护符/装备）
+    image_url        TEXT,
+    status           TEXT        NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('SUBMITTED', 'IMPLEMENTED')),
+    likes            INT         NOT NULL DEFAULT 0,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_workshop_card_author ON workshop_card(author_id);
+CREATE INDEX IF NOT EXISTS idx_workshop_card_status ON workshop_card(status);
+CREATE INDEX IF NOT EXISTS idx_workshop_card_likes ON workshop_card(likes DESC);
+
+COMMENT ON TABLE workshop_card IS '工坊卡牌表';
+COMMENT ON COLUMN workshop_card.card_type IS '卡牌类型：FOLLOWER-随从, SPELL-法术, AMULET-护符, EQUIPMENT-装备';
+COMMENT ON COLUMN workshop_card.status IS '状态：SUBMITTED-已提交, IMPLEMENTED-已实装';
+
+
+-- 工坊评论表
+CREATE TABLE IF NOT EXISTS workshop_comment (
+    id               BIGSERIAL PRIMARY KEY,
+    card_id          BIGINT      NOT NULL REFERENCES workshop_card(id) ON DELETE CASCADE,
+    author_id        BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    content          TEXT        NOT NULL,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_workshop_comment_card ON workshop_comment(card_id);
+CREATE INDEX IF NOT EXISTS idx_workshop_comment_author ON workshop_comment(author_id);
+
+COMMENT ON TABLE workshop_comment IS '工坊评论表';
+
+
+-- 工坊点赞表
+CREATE TABLE IF NOT EXISTS workshop_vote (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    card_id     BIGINT      NOT NULL REFERENCES workshop_card(id) ON DELETE CASCADE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, card_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_workshop_vote_card ON workshop_vote(card_id);
+
+COMMENT ON TABLE workshop_vote IS '工坊点赞表';
+
+
+-- ==========================================
+-- 6. 社区功能相关表
+-- ==========================================
+
+-- 社区频道表
+CREATE TABLE IF NOT EXISTS community_channel (
+    id               BIGSERIAL PRIMARY KEY,
+    name             TEXT        NOT NULL,
+    description      TEXT,
+    type             TEXT        NOT NULL CHECK (type IN ('PUBLIC', 'PRIVATE')),
+    owner_id         BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    is_pinned        BOOLEAN     NOT NULL DEFAULT FALSE,
+    is_restricted    BOOLEAN     NOT NULL DEFAULT FALSE,
+    heat             INT         NOT NULL DEFAULT 0,
+    level            INT         NOT NULL DEFAULT 1,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_activity_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_channel_owner ON community_channel(owner_id);
+CREATE INDEX IF NOT EXISTS idx_community_channel_last_activity ON community_channel(last_activity_at DESC);
+CREATE INDEX IF NOT EXISTS idx_community_channel_heat ON community_channel(heat DESC);
+
+COMMENT ON TABLE community_channel IS '社区频道表';
+COMMENT ON COLUMN community_channel.type IS '频道类型：PUBLIC-公开, PRIVATE-私有';
+
+
+-- 社区帖子表
+CREATE TABLE IF NOT EXISTS community_post (
+    id            BIGSERIAL PRIMARY KEY,
+    channel_id    BIGINT      NOT NULL REFERENCES community_channel(id) ON DELETE CASCADE,
+    author_id     BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    title         TEXT        NOT NULL,
+    content       TEXT        NOT NULL,
+    upvotes       INT         NOT NULL DEFAULT 0,
+    downvotes     INT         NOT NULL DEFAULT 0,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_reply_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_post_channel ON community_post(channel_id);
+CREATE INDEX IF NOT EXISTS idx_community_post_author ON community_post(author_id);
+CREATE INDEX IF NOT EXISTS idx_community_post_last_reply ON community_post(last_reply_at DESC);
+
+COMMENT ON TABLE community_post IS '社区帖子表';
+
+
+-- 社区回复表
+CREATE TABLE IF NOT EXISTS community_reply (
+    id         BIGSERIAL PRIMARY KEY,
+    post_id    BIGINT      NOT NULL REFERENCES community_post(id) ON DELETE CASCADE,
+    parent_id  BIGINT      REFERENCES community_reply(id) ON DELETE CASCADE,
+    author_id  BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    content    TEXT        NOT NULL,
+    upvotes    INT         NOT NULL DEFAULT 0,
+    downvotes  INT         NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_reply_post ON community_reply(post_id);
+CREATE INDEX IF NOT EXISTS idx_community_reply_author ON community_reply(author_id);
+CREATE INDEX IF NOT EXISTS idx_community_reply_parent ON community_reply(parent_id);
+
+COMMENT ON TABLE community_reply IS '社区回复表（支持嵌套回复）';
+
+
+-- 社区投票表
+CREATE TABLE IF NOT EXISTS community_vote (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    target_type TEXT        NOT NULL CHECK (target_type IN ('POST', 'REPLY')),
+    target_id   BIGINT      NOT NULL,
+    vote_type   INT         NOT NULL CHECK (vote_type IN (1, -1)),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, target_type, target_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_vote_target ON community_vote(target_type, target_id);
+
+COMMENT ON TABLE community_vote IS '社区投票表';
+COMMENT ON COLUMN community_vote.vote_type IS '投票类型：1-点赞, -1-点踩';
+
+
+-- 社区封禁表
+CREATE TABLE IF NOT EXISTS community_ban (
+    id          BIGSERIAL PRIMARY KEY,
+    channel_id  BIGINT      NOT NULL REFERENCES community_channel(id) ON DELETE CASCADE,
+    user_id     BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    operator_id BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    end_time    TIMESTAMPTZ NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_ban_channel_user ON community_ban(channel_id, user_id);
+
+COMMENT ON TABLE community_ban IS '社区封禁表';
+
+
+-- 社区白名单表
+CREATE TABLE IF NOT EXISTS community_channel_whitelist (
+    id         BIGSERIAL PRIMARY KEY,
+    channel_id BIGINT      NOT NULL REFERENCES community_channel(id) ON DELETE CASCADE,
+    user_id    BIGINT      NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (channel_id, user_id)
+);
+
+COMMENT ON TABLE community_channel_whitelist IS '社区频道白名单表';
+
+
+-- ==========================================
+-- 7. 系统配置表
 -- ==========================================
 
 -- 系统配置字典表
@@ -217,7 +399,7 @@ CREATE INDEX IF NOT EXISTS idx_config_dict_key ON config_dict(config_key);
 
 
 -- ==========================================
--- 6. Spring Session 表
+-- 8. Spring Session 表
 -- ==========================================
 
 -- Spring Session JDBC 表结构 (PostgreSQL)
@@ -274,3 +456,12 @@ COMMENT ON COLUMN SPRING_SESSION_ATTRIBUTES.ATTRIBUTE_BYTES IS '属性值（二�
 -- 4. 索引已优化，提升查询性能
 -- 5. 添加了详细的注释说明
 -- 6. 已包含初始配置数据
+-- 7. 包含以下功能模块：
+--    - 用户账号系统
+--    - 卡牌收藏和卡组管理
+--    - 弥留之国玩法
+--    - 对战记录
+--    - 卡牌工坊（用户自定义卡牌）
+--    - 社区功能（频道、帖子、回复、投票）
+--    - 系统配置
+--    - Spring Session支持

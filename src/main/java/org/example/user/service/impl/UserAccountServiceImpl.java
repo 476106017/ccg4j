@@ -46,6 +46,9 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
             if (user.getLastDailyWinDate() == null || !user.getLastDailyWinDate().equals(today)) {
                 user.setLastDailyWinDate(today);
                 scoreGain += 20; // First win of day +20
+                if (user.getTickets() == null)
+                    user.setTickets(0);
+                user.setTickets(user.getTickets() + 1); // Reward 1 ticket
             }
         }
 

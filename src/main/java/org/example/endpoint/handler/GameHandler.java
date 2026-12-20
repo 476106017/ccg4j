@@ -20,17 +20,16 @@ import static org.example.system.Database.*;
 @Slf4j
 public class GameHandler {
 
-
     @Autowired
     Gson gson;
-
 
     public void swap(Session client, String msg) {
         // region 获取游戏对象
         String name = userNames.get(client);
 
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.playerBySession(client);
         // endregion
@@ -38,26 +37,27 @@ public class GameHandler {
         // region 交换
         Set<Integer> indexs = new HashSet<>();
         for (String index : msg.split("\\s+")) {
-            if(index.isEmpty()) continue;
+            if (index.isEmpty())
+                continue;
             Integer indexI;
             try {
                 indexI = Integer.valueOf(index);
-            }catch (Exception e){
+            } catch (Exception e) {
                 indexI = -1;
             }
-            if(indexI<1 || indexI>3){
-                Msg.warn(client,"输入序号错误:"+index);
+            if (indexI < 1 || indexI > 3) {
+                Msg.warn(client, "输入序号错误:" + index);
                 return;
             }
-            indexs.add(indexI-1);//这里转成下标
+            indexs.add(indexI - 1);// 这里转成下标
         }
-        if(player.getStep() > -1){
-            Msg.warn(client,"已经过了换牌步骤!");
+        if (player.getStep() > -1) {
+            Msg.warn(client, "已经过了换牌步骤!");
             return;
         }
-        if(indexs.isEmpty()){
-            info.msg(name +"交换了0张卡牌");
-        }else{
+        if (indexs.isEmpty()) {
+            info.msg(name + "交换了0张卡牌");
+        } else {
             List<Card> hand = player.getHand();
             List<Card> back = new ArrayList<>();
             for (Integer index : indexs) {
@@ -65,41 +65,41 @@ public class GameHandler {
             }
             player.draw(back.size());
             player.backToDeck(back);
-            info.msg(name +"交换了"+back.size()+"张卡牌");
+            info.msg(name + "交换了" + back.size() + "张卡牌");
         }
         // endregion
 
         player.setStep(0);
-        if(info.anotherPlayerBySession(client).getStep()==0){
+        if (info.anotherPlayerBySession(client).getStep() == 0) {
             String turnPlayerName = info.getPlayerInfos()[info.getTurnPlayer()].getName();
             // 两名玩家都换完了，开始游戏
-            info.msg("双方均交换完成，游戏开始！由【"+turnPlayerName+"】先攻。");
+            info.msg("双方均交换完成，游戏开始！由【" + turnPlayerName + "】先攻。");
             info.beginGame();
-            roomSchedule.put(room, Executors.newScheduledThreadPool(1));// 房间里面放一个计时器
+            roomSchedule.put(room, Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()));// 房间里面使用虚拟线程调度器
             info.startTurn();
-        }else {
-            Msg.send(client,"请等待对方换牌");
+        } else {
+            Msg.send(client, "请等待对方换牌");
         }
     }
 
     /* 回合结束 */
 
-    public void end(Session client, String msg){
+    public void end(Session client, String msg) {
 
         // region 获取游戏对象
-        String name = userNames.get(client);
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.thisPlayer();
         // endregion
 
-        if(!client.equals(player.getSession())){
-            if("f".equals(msg)){
-                Msg.send(client,"强制结束对手回合！");
+        if (!client.equals(player.getSession())) {
+            if ("f".equals(msg)) {
+                Msg.send(client, "强制结束对手回合！");
                 info.endTurnOfCommand();
-            }else {
-                Msg.warn(client,"当前不是你的回合！");
+            } else {
+                Msg.warn(client, "当前不是你的回合！");
             }
             return;
         }
@@ -111,26 +111,25 @@ public class GameHandler {
 
     public void play(Session client, String msg) {
         // region 获取游戏对象
-        String name = userNames.get(client);
-
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.thisPlayer();
         // endregion
 
         boolean myTurn = client.equals(player.getSession());
-        if(!myTurn){
+        if (!myTurn) {
             player = info.oppositePlayer();
         }
 
-        if(player.getStep() > 0){
-            Msg.warn(client,"请先发现卡牌！");
+        if (player.getStep() > 0) {
+            Msg.warn(client, "请先发现卡牌！");
             return;
         }
 
-        if(msg.isBlank()){
-            Msg.warn(client,"打出卡牌：play <手牌序号> <目标id> s<抉择序号>；");
+        if (msg.isBlank()) {
+            Msg.warn(client, "打出卡牌：play <手牌序号> <目标id> s<抉择序号>；");
             return;
         }
 
@@ -140,31 +139,31 @@ public class GameHandler {
         try {
             indexI = Integer.valueOf(split[0]);
             split[0] = "";
-        }catch (Exception e){
+        } catch (Exception e) {
             indexI = -1;
         }
-        if(indexI <= 0 || indexI > player.getHand().size()){
-            Msg.warn(client,"输入手牌序号错误:"+split[0]);
+        if (indexI <= 0 || indexI > player.getHand().size()) {
+            Msg.warn(client, "输入手牌序号错误:" + split[0]);
             return;
         }
 
         Card card = player.getHand().get(indexI - 1);
 
-        if(!myTurn && !card.hasKeyword("速攻")){
-            Msg.warn(client,"当前不是你的回合！");
+        if (!myTurn && !card.hasKeyword("速攻")) {
+            Msg.warn(client, "当前不是你的回合！");
             return;
         }
 
-        if(card instanceof AreaCard && !(card instanceof EquipmentCard) &&
-            player.getArea().size()==player.getAreaMax()){
-            Msg.warn(client,"场上放不下卡牌了！");
+        if (card instanceof AreaCard && !(card instanceof EquipmentCard) &&
+                player.getArea().size() == player.getAreaMax()) {
+            Msg.warn(client, "场上放不下卡牌了！");
             return;
         }
         // 已选好要出的card
         Play play = card.getPlay();
 
-        if(play==null){
-            card.play(new ArrayList<>(),0);// 没有任何使用效果，直接召唤
+        if (play == null) {
+            card.play(new ArrayList<>(), 0);// 没有任何使用效果，直接召唤
             return;
         }
 
@@ -174,14 +173,14 @@ public class GameHandler {
         for (int i = 0; i < split.length; i++) {
             String targetS = split[i];
             if (targetS.startsWith("s")) {
-                if(play.choiceNum()==0){
-                    Msg.warn(client,"此卡不需要抉择！");
+                if (play.choiceNum() == 0) {
+                    Msg.warn(client, "此卡不需要抉择！");
                     return;
                 }
                 try {
                     choice = Integer.parseInt(targetS.substring(1, 2));
-                    if(choice<=0 || choice > play.choiceNum()){
-                        Msg.warn(client,"指定抉择序号错误！应为：s1-s"+play.choiceNum());
+                    if (choice <= 0 || choice > play.choiceNum()) {
+                        Msg.warn(client, "指定抉择序号错误！应为：s1-s" + play.choiceNum());
                         return;
                     }
                 } catch (Exception e) {
@@ -193,128 +192,125 @@ public class GameHandler {
             Integer targetId;
             try {
                 // 跳过空字符串
-                if(targetS == null || targetS.trim().isEmpty()){
+                if (targetS == null || targetS.trim().isEmpty()) {
                     continue;
                 }
                 targetId = Integer.valueOf(targetS);
                 // 获取选择对象
                 Optional<GameObj> target = play.canTargets().get()
-                    .get(i-1).stream().filter(gameObj -> gameObj.id==targetId).findFirst();
-                if(target.isPresent()){
+                        .get(i - 1).stream().filter(gameObj -> gameObj.id == targetId).findFirst();
+                if (target.isPresent()) {
                     GameObj resolvedTarget = target.get();
-                    if(targets.contains(resolvedTarget)){
-                        Msg.warn(client,"输入了重复的目标");
+                    if (targets.contains(resolvedTarget)) {
+                        Msg.warn(client, "输入了重复的目标");
                         return;
                     }
                     targets.add(resolvedTarget);
                 }
-            }catch (Exception e){
+            } catch (Exception e) {
                 log.error("目标选择异常: {}", e.getMessage());
             }
         }
         // endregion 获取选择目标
 
         // 不指定目标
-        if(targets.size() == 0){
-            if(play.targetNum()==0 )
+        if (targets.size() == 0) {
+            if (play.targetNum() == 0)
                 // 不需要指定目标
-                card.play(new ArrayList<>(),choice);// 不指定目标
-            else{
+                card.play(new ArrayList<>(), choice);// 不指定目标
+            else {
                 // 可以指定目标
                 final List<List<GameObj>> targetLists = play.canTargets().get();
-                if(targetLists.stream().noneMatch(List::isEmpty)) {
+                if (targetLists.stream().noneMatch(List::isEmpty)) {
                     // 多个目标列表没有空的，指定目标
-                    Msg.send(client,"target",
-                        Maps.newMap("pref",msg,"targetLists", targetLists));
-                    Msg.warn(client,"请指定目标：play <手牌序号> <目标序号> s<抉择序号>\n"+play.describeCanTargets());
-                }else{
-                    if(play.mustTarget())//必须指定
-                        Msg.warn(client,"现在无法打出这张卡牌！");
-                    else// 不指定目标
-                        card.play(new ArrayList<>(),choice);
+                    Msg.send(client, "target",
+                            Maps.newMap("pref", msg, "targetLists", targetLists));
+                    Msg.warn(client, "请指定目标：play <手牌序号> <目标序号> s<抉择序号>\n" + play.describeCanTargets());
+                } else {
+                    // 战吼卡在没有目标时也可以打出，但不触发战吼效果
+                    card.play(new ArrayList<>(), choice);
                 }
             }
-        }else{
+        } else {
             // 指定目标
-            if(play.targetNum()==0) {
-                Msg.warn(client,"无法为该卡牌指定目标！");
-            }else {
+            if (play.targetNum() == 0) {
+                Msg.warn(client, "无法为该卡牌指定目标！");
+            } else {
                 // 必须指定目标
-                if(play.mustTarget() && targets.size() != play.targetNum()){
-                    Msg.warn(client,"指定目标数量错误！应为："+ play.targetNum());
+                if (play.mustTarget() && targets.size() != play.targetNum()) {
+                    Msg.warn(client, "指定目标数量错误！应为：" + play.targetNum());
                     info.pushInfo();
                     return;
                 }
-                card.play(targets,choice);// 指定目标
+                card.play(targets, choice);// 指定目标
             }
 
         }
     }
 
-    public void attack(Session client, String msg){
+    public void attack(Session client, String msg) {
 
         // region 获取游戏对象
-        String name = userNames.get(client);
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.thisPlayer();
         PlayerInfo enemy = info.oppositePlayer();
         // endregion
 
-        if(!client.equals(player.getSession())){
-            Msg.warn(client,"当前不是你的回合！");
+        if (!client.equals(player.getSession())) {
+            Msg.warn(client, "当前不是你的回合！");
             return;
         }
 
-        if(player.getStep() > 0){
-            Msg.warn(client,"请先发现卡牌！（输入discover <序号>）");
+        if (player.getStep() > 0) {
+            Msg.warn(client, "请先发现卡牌！（输入discover <序号>）");
             return;
         }
 
         String[] split = msg.split("\\s+");
 
-        if(msg.isBlank() || split.length!=2){
-            Msg.warn(client,"攻击：attack <随从序号> <目标随从序号(敌方主战者序号是0)>");
+        if (msg.isBlank() || split.length != 2) {
+            Msg.warn(client, "攻击：attack <随从序号> <目标随从序号(敌方主战者序号是0)>");
             return;
         }
-
 
         Integer indexI;
         try {
             indexI = Integer.valueOf(split[0]);
-        }catch (Exception e){
+        } catch (Exception e) {
             indexI = -1;
         }
-        if(indexI <= 0 || indexI > player.getArea().size()){
-            Msg.warn(client,"输入随从序号错误:"+split[0]);
+        if (indexI <= 0 || indexI > player.getArea().size()) {
+            Msg.warn(client, "输入随从序号错误:" + split[0]);
             return;
         }
         Card myCard = player.getArea().get(indexI - 1);
-        if(myCard instanceof AmuletCard amuletCard){
-            Msg.warn(client,"无法让护符卡攻击:"+amuletCard.getId());
+        if (myCard instanceof AmuletCard amuletCard) {
+            Msg.warn(client, "无法让护符卡攻击:" + amuletCard.getId());
             return;
         } else if (myCard instanceof FollowCard followCard) {
-            if(followCard.hasKeyword("冻结")){
-                Msg.warn(client,"被冻结的随从无法攻击！");
+            if (followCard.hasKeyword("冻结")) {
+                Msg.warn(client, "被冻结的随从无法攻击！");
                 return;
             }
-            if(followCard.hasKeyword("缴械")){
-                Msg.warn(client,"被缴械的随从无法攻击！");
+            if (followCard.hasKeyword("缴械")) {
+                Msg.warn(client, "被缴械的随从无法攻击！");
                 return;
             }
-            if(followCard.hasKeyword("眩晕")){
-                Msg.warn(client,"眩晕的随从无法攻击！");
+            if (followCard.hasKeyword("眩晕")) {
+                Msg.warn(client, "眩晕的随从无法攻击！");
                 return;
             }
-            if(followCard.getTurnAge() == 0 &&
-                !followCard.hasKeyword("突进") &&
-                !followCard.hasKeyword("疾驰")){
-                Msg.warn(client,"无法让刚入场的随从攻击");
+            if (followCard.getTurnAge() == 0 &&
+                    !followCard.hasKeyword("突进") &&
+                    !followCard.hasKeyword("疾驰")) {
+                Msg.warn(client, "无法让刚入场的随从攻击");
                 return;
             }
-            if(followCard.getTurnAttack() == followCard.getTurnAttackMax()){
-                Msg.warn(client,"该随从已经攻击过了");
+            if (followCard.getTurnAttack() == followCard.getTurnAttackMax()) {
+                Msg.warn(client, "该随从已经攻击过了");
                 return;
             }
         }
@@ -322,59 +318,58 @@ public class GameHandler {
         Integer indexII;
         try {
             indexII = Integer.valueOf(split[1]);
-        }catch (Exception e){
+        } catch (Exception e) {
             indexII = -1;
         }
-        if(indexII < 0 || indexII > enemy.getArea().size()){
-            Msg.warn(client,"输入目标序号错误:"+split[1]);
+        if (indexII < 0 || indexII > enemy.getArea().size()) {
+            Msg.warn(client, "输入目标序号错误:" + split[1]);
             return;
         } else if (indexII == 0) {
             FollowCard myFollow = (FollowCard) myCard;
-            if(myFollow.getTurnAge() == 0 && !myFollow.hasKeyword("疾驰")){
-                Msg.warn(client,"随从在入场回合无法攻击敌方主战者！");
+            if (myFollow.getTurnAge() == 0 && !myFollow.hasKeyword("疾驰")) {
+                Msg.warn(client, "随从在入场回合无法攻击敌方主战者！");
                 return;
             }
             Optional<AreaCard> guard = enemy.getArea().stream().filter(areaCard -> areaCard.hasKeyword("守护")).findAny();
-            if(guard.isPresent() && !myFollow.hasKeyword("无视守护")){
-                Msg.warn(client,"你必须先攻击带有守护效果的随从！");
+            if (guard.isPresent() && !myFollow.hasKeyword("无视守护")) {
+                Msg.warn(client, "你必须先攻击带有守护效果的随从！");
                 return;
             }
-            info.msg(myFollow.getNameWithOwner()+"直接攻击对手的主战者");
+            info.msg(myFollow.getNameWithOwner() + "直接攻击对手的主战者");
             myFollow.attack(enemy.getLeader());
             return;
-        } else if(enemy.getArea().get(indexII-1) instanceof AmuletCard amuletCard){
-            Msg.warn(client,"无法攻击护符卡:"+amuletCard.getId());
+        } else if (enemy.getArea().get(indexII - 1) instanceof AmuletCard amuletCard) {
+            Msg.warn(client, "无法攻击护符卡:" + amuletCard.getId());
             return;
         }
         FollowCard myFollow = (FollowCard) myCard;
-        FollowCard target = (FollowCard)enemy.getArea().get(indexII-1);
+        FollowCard target = (FollowCard) enemy.getArea().get(indexII - 1);
 
         Optional<AreaCard> guard = enemy.getArea().stream().filter(areaCard -> areaCard.hasKeyword("守护")).findAny();
-        if(!target.hasKeyword("守护") && guard.isPresent() && !myFollow.hasKeyword("无视守护")){
-            Msg.warn(client,"你必须先攻击带有守护效果的随从！");
+        if (!target.hasKeyword("守护") && guard.isPresent() && !myFollow.hasKeyword("无视守护")) {
+            Msg.warn(client, "你必须先攻击带有守护效果的随从！");
             return;
         }
         myFollow.attack(target);
 
-
     }
 
-    public void discover(Session client, String msg){
+    public void discover(Session client, String msg) {
 
         // region 获取游戏对象
-        String name = userNames.get(client);
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.thisPlayer();
         PlayerInfo enemy = info.oppositePlayer();
         // endregion
-        if(!client.equals(player.getSession())){
-            Msg.warn(client,"当前不是你的回合！");
+        if (!client.equals(player.getSession())) {
+            Msg.warn(client, "当前不是你的回合！");
             return;
         }
-        if(player.getStep() == 0){
-            Msg.warn(client,"当前状态无法发现卡牌！");
+        if (player.getStep() == 0) {
+            Msg.warn(client, "当前状态无法发现卡牌！");
             return;
         }
 
@@ -383,61 +378,60 @@ public class GameHandler {
             player.setDiscoverNum(indexI);
             player.getDiscoverThread().run();
             info.startEffect();
-            if(player.getStep()==0)// 全部发现完再渲染
+            if (player.getStep() == 0)// 全部发现完再渲染
                 info.pushInfo();
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
-            Msg.warn(client,"输入discover <序号>以发现一张卡牌");
+            Msg.warn(client, "输入discover <序号>以发现一张卡牌");
         }
     }
 
-
-    public void skill(Session client, String msg){
+    public void skill(Session client, String msg) {
         // region 获取游戏对象
-        String name = userNames.get(client);
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.thisPlayer();
         PlayerInfo enemy = info.oppositePlayer();
         // endregion
 
-        if(!client.equals(player.getSession())){
-            Msg.warn(client,"当前不是你的回合！");
+        if (!client.equals(player.getSession())) {
+            Msg.warn(client, "当前不是你的回合！");
             return;
         }
-        if(player.getStep() > 0){
-            Msg.warn(client,"请先发现卡牌！（输入discover <序号>）");
+        if (player.getStep() > 0) {
+            Msg.warn(client, "请先发现卡牌！（输入discover <序号>）");
             return;
         }
 
         Leader leader = player.getLeader();
         List<GameObj> targetable = leader.targetable();
-        if(msg.isBlank()){// 没有输入指定对象
+        if (msg.isBlank()) {// 没有输入指定对象
             if (leader.isNeedTarget()) {
-                if(targetable.isEmpty()){
-                    Msg.warn(client,"现在无法使用主战者技能！");
-                }else {
+                if (targetable.isEmpty()) {
+                    Msg.warn(client, "现在无法使用主战者技能！");
+                } else {
                     // 指定目标
-                    Msg.send(client,"skill",targetable);
-                    Msg.warn(client,"请指定目标");
+                    Msg.send(client, "skill", targetable);
+                    Msg.warn(client, "请指定目标");
                 }
             } else {
                 leader.skill(null);
                 info.pushInfo();
             }
-        }else {// 输入了指定对象
-            if(!leader.isNeedTarget()){
-                Msg.warn(client,"不可指定目标！");
+        } else {// 输入了指定对象
+            if (!leader.isNeedTarget()) {
+                Msg.warn(client, "不可指定目标！");
                 return;
             }
             GameObj target = null;
             try {
                 int indexId = Integer.parseInt(msg);
                 // 获取选择对象
-                target = targetable.stream().filter(gameObj -> gameObj.id==indexId).findFirst().get();
-            }catch (Exception e){
-                Msg.warn(client,"指定目标错误！");
+                target = targetable.stream().filter(gameObj -> gameObj.id == indexId).findFirst().get();
+            } catch (Exception e) {
+                Msg.warn(client, "指定目标错误！");
                 return;
             }
             leader.skill(target);
@@ -445,45 +439,45 @@ public class GameHandler {
         }
     }
 
-
     // TODO 测试用，顺序出牌
 
-    public void test(Session client){
+    public void test(Session client) {
 
         String room = userRoom.get(client);
-        if(room==null)return;
+        if (room == null)
+            return;
         GameInfo info = roomGame.get(room);
         PlayerInfo player = info.thisPlayer();
 
-
         player.getHand().stream().filter(card -> {
-                if(card.getCost() > player.getPpNum())return false;
-                Play play = card.getPlay();
-                if(play !=null && play.mustTarget()){// 如果是必须指定目标，每个可指定列表都不能为空
-                    return play.canTargets().get().stream().noneMatch(List::isEmpty);
-                }
-                return true;
-            })
-            .findAny().ifPresent(card -> {
-            if(card instanceof AreaCard &&
-                player.getArea().size()==player.getAreaMax()){
-                Msg.warn(client,"场上放不下卡牌了！");
-                return;
-            }
+            if (card.getCost() > player.getPpNum())
+                return false;
             Play play = card.getPlay();
-
-            if(play==null){
-                card.play(new ArrayList<>(),0);// 没有任何使用效果，直接召唤
-                return;
+            if (play != null && play.mustTarget()) {// 如果是必须指定目标，每个可指定列表都不能为空
+                return play.canTargets().get().stream().noneMatch(List::isEmpty);
             }
-            // 所有效果都随机指定
-            List<GameObj> targets = play.canTargets().get().stream().map(Lists::randOf).toList();
-            int randChoice = (int) (play.choiceNum()* Math.random()+1);
+            return true;
+        })
+                .findAny().ifPresent(card -> {
+                    if (card instanceof AreaCard &&
+                            player.getArea().size() == player.getAreaMax()) {
+                        Msg.warn(client, "场上放不下卡牌了！");
+                        return;
+                    }
+                    Play play = card.getPlay();
 
-            int temp = player.getDiscoverMax();
-            player.setDiscoverMax(1);// 发现效果取随机1张
-            card.play(targets,randChoice);
-            player.setDiscoverMax(temp);
-        });
+                    if (play == null) {
+                        card.play(new ArrayList<>(), 0);// 没有任何使用效果，直接召唤
+                        return;
+                    }
+                    // 所有效果都随机指定
+                    List<GameObj> targets = play.canTargets().get().stream().map(Lists::randOf).toList();
+                    int randChoice = (int) (play.choiceNum() * Math.random() + 1);
+
+                    int temp = player.getDiscoverMax();
+                    player.setDiscoverMax(1);// 发现效果取随机1张
+                    card.play(targets, randChoice);
+                    player.setDiscoverMax(temp);
+                });
     }
 }

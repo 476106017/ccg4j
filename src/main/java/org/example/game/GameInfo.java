@@ -138,10 +138,48 @@ public class GameInfo implements Serializable {
         oppositePlayer.setDeckCount(oppositePlayer.getDeck().size());
         // region 加载补充信息
         thisPlayer.getAreaAsCard().forEach(f -> f.setSubMarkStr(f.getSubMark()));
-        thisPlayer.getHand().forEach(f -> f.setSubMarkStr(f.getSubMark()));
+        thisPlayer.getHand().forEach(f -> {
+            f.setSubMarkStr(f.getSubMark());
+            // 计算卡牌是否真正可用
+            boolean playable = true;
+            if (thisPlayer.getPpNum() < f.getCost()) {
+                playable = false;
+            } else if (f instanceof org.example.card.AreaCard && !(f instanceof org.example.card.EquipmentCard) &&
+                    thisPlayer.getArea().size() >= thisPlayer.getAreaMax()) {
+                playable = false;
+            } else if (!thisPlayer.getHandPlayable().test(f)) {
+                playable = false;
+            } else if (f.getPlay() != null && f.getPlay().mustTarget()) {
+                // 如果必须指定目标，检查是否有合法目标
+                java.util.List<java.util.List<GameObj>> targetLists = f.getPlay().canTargets().get();
+                if (targetLists.isEmpty() || targetLists.stream().anyMatch(java.util.List::isEmpty)) {
+                    playable = false;
+                }
+            } else if (f instanceof org.example.card.EquipmentCard) {
+                // 装备牌特殊检查：必须有一个随从可装备
+                if (thisPlayer.getAreaFollowsAsGameObj().isEmpty()
+                        && oppositePlayer.getAreaFollowsAsGameObj().isEmpty()) {
+                    playable = false;
+                }
+            }
+            f.setCanPlay(playable);
+        });
         oppositePlayer.getAreaAsCard().forEach(f -> f.setSubMarkStr(f.getSubMark()));
         // endregion 加载补充信息
-        thisPlayer.getAreaAsCard().forEach(f -> f.setSubMarkStr(f.getSubMark()));
+
+        // 更新英雄技能可用性细节
+        Leader leader = thisPlayer.getLeader();
+        if (leader != null) {
+            // skillAvailable 用于 UI 高亮提示，独立于 canUseSkill 状态
+            boolean available = leader.isCanUseSkill() && (thisPlayer.getPpNum() >= leader.getSkillCost());
+            if (available && leader.isNeedTarget()) {
+                if (leader.targetable().isEmpty()) {
+                    available = false;
+                }
+            }
+            leader.setSkillAvailable(available);
+        }
+
         thisPlayer.getAreaFollowsAsFollow().forEach(f -> {
             // 回合可攻击数没有打满
             final boolean notAttacked = f.getTurnAttack() < f.getTurnAttackMax();
@@ -158,6 +196,13 @@ public class GameInfo implements Serializable {
 
         thisPlayer.refreshLeaderStatuses();
         oppositePlayer.refreshLeaderStatuses();
+
+        if (rope != null && !rope.isDone()) {
+            thisPlayer().setTurnRemainingSeconds((int) rope.getDelay(TimeUnit.SECONDS));
+        } else {
+            thisPlayer().setTurnRemainingSeconds(null);
+            oppositePlayer().setTurnRemainingSeconds(null);
+        }
 
         Msg.send(thisPlayer.getSession(), "battleInfo",
                 Maps.newMap("me", thisPlayer, "enemy", oppositePlayer));
@@ -227,6 +272,24 @@ public class GameInfo implements Serializable {
         final PlayerInfo loser = anotherPlayerBySession(winnerSession);
         final Session loserSession = loser != null ? loser.getSession() : null;
 
+        Long winnerId = winnerSession != null ? sessionUserIds.get(winnerSession) : null;
+        Long loserId = loserSession != null ? sessionUserIds.get(loserSession) : null;
+
+        // Record Daily Win / Game Result
+        try {
+            org.example.user.service.UserAccountService userAccountService = org.example.system.util.SpringContext
+                    .getBean(org.example.user.service.UserAccountService.class);
+
+            if (winnerId != null) {
+                userAccountService.recordGameResult(winnerId, true);
+            }
+            if (loserId != null) {
+                userAccountService.recordGameResult(loserId, false);
+            }
+        } catch (Exception e) {
+            log.error("Failed to record game result for daily win", e);
+        }
+
         // 保存对战记录
         try {
             saveBattleRecord(winner, loser, battleDuration);
@@ -239,8 +302,10 @@ public class GameInfo implements Serializable {
         if (isBorderlandMode) {
             // 弥留之国对战结算
             try {
-                Long winnerId = winnerSession != null ? sessionUserIds.get(winnerSession) : null;
-                Long loserId = loserSession != null ? sessionUserIds.get(loserSession) : null;
+                // Long winnerId = winnerSession != null ? sessionUserIds.get(winnerSession) :
+                // null;
+                // Long loserId = loserSession != null ? sessionUserIds.get(loserSession) :
+                // null;
 
                 if (winnerId != null && loserId == null) {
                     // 玩家击败AI的情况
@@ -774,6 +839,7 @@ public class GameInfo implements Serializable {
         PlayerInfo p0 = thisPlayer();
         p0.setSession(u0);
         p0.setName(name0 != null ? name0 : "Player A");
+        p0.setDeckName(deck0.getDeckName());
         // 为玩家1随机分配英雄技能
         Class<? extends Leader> skill0 = LeaderSkillFactory.getRandomSkill();
         p0.setLeader(createLeader(skill0, 0));
@@ -783,6 +849,7 @@ public class GameInfo implements Serializable {
         PlayerInfo p1 = oppositePlayer();
         p1.setSession(u1);
         p1.setName(name1 != null ? name1 : "Player B");
+        p1.setDeckName(deck1.getDeckName());
         // 为玩家2随机分配英雄技能
         Class<? extends Leader> skill1 = LeaderSkillFactory.getRandomSkill();
         p1.setLeader(createLeader(skill1, 1));
@@ -848,15 +915,8 @@ public class GameInfo implements Serializable {
         pushInfo();
         msgToThisPlayer("请出牌！");
         msgToOppositePlayer("等待对手出牌......");
-        Msg.send(thisPlayer().getSession(), "yourTurn", "");
+        Msg.send(thisPlayer().getSession(), "yourTurn", timeoutSeconds);
         Msg.send(oppositePlayer().getSession(), "enemyTurn", "");
-
-        if (turn == 10) {// TODO 活动模式，第10回合奖励
-            final List<Class<? extends Card>> classes = CardPackage.randCard("passive", 3);
-            final List<Card> list = classes.stream().map(clazz -> (Card) thisPlayer().getLeader().createCard(clazz))
-                    .toList();
-            thisPlayer().discoverCard(list, card -> card.getPlay().effect().accept(0, new ArrayList<>()));
-        }
 
         AiRegistry.onTurnStart(this);
     }

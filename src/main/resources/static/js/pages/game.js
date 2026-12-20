@@ -1,11 +1,133 @@
 // 工具函数和组件已提取到 common/utils.js, components/card.js, components/leader-status.js
 
+// 展示卡牌使用动画
+// 展示卡牌使用动画
+var showCardPlay = function(card) {
+  if (!card) {
+      return;
+    }
+
+    // 数据清洗与容错
+  try {
+      // 强制 cost 转为数字或显示值
+      if (card.cost !== undefined && card.cost !== null) {
+          // 如果是数字字符串，转数字；否则保留（可能是特殊符号？）
+          var parsedCost = parseInt(card.cost);
+          if (!isNaN(parsedCost)) card.cost = parsedCost;
+      }
+      // 确保 keywords 是数组
+      if (!Array.isArray(card.keywords)) {
+          card.keywords = [];
+      }
+      // 规范化稀有度（全大写）
+      if (card.rarity) card.rarity = card.rarity.toUpperCase();
+      else card.rarity = 'BRONZE';
+
+  } catch (e) {
+  }
+
+  
+  var $display = $('#card-play-display');
+  
+  try {
+      var html = cardHtml(card);
+      if (!html) throw new Error("生成的HTML为空");
+      $display.html(html);
+  } catch (e) {
+      // Fallback 显示
+      $display.html('<div class="card"><div class="card-inner"><div class="name">' + (card.name || '未知卡牌') + '</div><div class="description">显示错误</div></div></div>');
+  }
+  
+  // 显示卡牌
+  setTimeout(function() {
+    $display.addClass('show');
+  }, 50);
+  
+  // 1秒后开始淡出
+  setTimeout(function() {
+    $display.removeClass('show').addClass('fadeout');
+  }, 1000);
+  
+  // 淡出完成后清空
+  setTimeout(function() {
+    $display.removeClass('fadeout').html('');
+  }, 1800);
+};
+
+// 攻击动画
+var playAttackAnimation = function($attacker, $target) {
+  if (!$attacker || !$attacker.length) return;
+  
+  try {
+    var deltaX = 0;
+    var deltaY = 0;
+    
+    // 检测目标是否为主战者信息框
+    var isLeader = $target && ($target.is('#enemy-info') || $target.is('#my-info'));
+    
+    if (isLeader) {
+      // 攻击主战者：往正前方（向上）移动
+      deltaY = -100; // 向上移动100px
+      deltaX = 0;
+    } else if ($target && $target.length) {
+      // 攻击随从：移动到目标位置
+      var attackerOffset = $attacker.offset();
+      var targetOffset = $target.offset();
+      deltaX = targetOffset.left - attackerOffset.left;
+      deltaY = targetOffset.top - attackerOffset.top;
+    } else {
+      return; // 没有有效目标
+    }
+    
+    // 保存原始位置
+    var originalPosition = $attacker.css('position');
+    var originalTop = $attacker.css('top');
+    var originalLeft = $attacker.css('left');
+    var originalZIndex = $attacker.css('z-index');
+    
+    // 设置为相对定位以便移动
+    $attacker.css({
+      'position': 'relative',
+      'z-index': 1000
+    });
+    
+    // 添加攻击类
+    $attacker.addClass('attacking');
+    
+    // 快速移动到目标位置（0.2秒）
+    $attacker.animate({
+      top: deltaY + 'px',
+      left: deltaX + 'px'
+    }, 200, 'swing', function() {
+      // 到达目标后，稍微停顿然后返回
+      setTimeout(function() {
+        // 返回原位
+        $attacker.animate({
+          top: '0px',
+          left: '0px'
+        }, 200, 'swing', function() {
+          // 恢复原始样式
+          $attacker.css({
+            'position': originalPosition,
+            'top': originalTop,
+            'left': originalLeft,
+            'z-index': originalZIndex
+          });
+          $attacker.removeClass('attacking');
+        });
+      }, 100);
+    });
+  } catch (e) {
+    console.log('攻击动画失败:', e);
+  }
+};
+
 // 进入某个模式（选择/攻击）后用这个
 var initBoard = function () {
   $(document).off("click.cancelSkill");
-  $("#enemy-info").removeClass("selected");
+  $("#enemy-info").removeClass("selected target-selected leader-targetable");
   $("#enemy-info").unbind();
-  $("#my-info").removeClass("selected");
+  $("#my-info").removeClass("selected target-selected leader-targetable");
   $("#my-info").unbind();
   $(".end-button").html("结束<br/>回合");
   $(".end-button").removeAttr("disabled");
@@ -20,7 +142,97 @@ var clearBoard = function () {
   $("#my-hand").empty();
   $("#my-hero").empty();
 };
+
+// 播放魔力增幅动画
+// cardIndex: unique ID or index in hand?
+// Typically we get a signal like "Card X boosted".
+// If we just re-render, we might miss the animation trigger unless we track state.
+// Let's assume we receive a specific event.
+function playSpellboostAnimation(handIndex) {
+    var $card = $("#my-hand .card").eq(handIndex);
+    if ($card.length) {
+        $card.addClass("spellboost-anim");
+        // Play sound if available?
+        // var audio = new Audio('/sounds/spellboost.mp3'); audio.play();
+
+        // Remove class after animation completes to allow re-triggering
+        setTimeout(function() {
+            $card.removeClass("spellboost-anim");
+        }, 800);
+    }
+}
+window.playSpellboostAnimation = playSpellboostAnimation;
+
+function updateTurnCountdown(info) {
+  if (info && info.me && info.me.turnRemainingSeconds !== undefined && info.me.turnRemainingSeconds !== null) {
+      localRemainingSeconds = info.me.turnRemainingSeconds;
+      startLocalTimer();
+  } else {
+      stopLocalTimer();
+  }
+}
+
+function startLocalTimer() {
+  if (turnCountdownTimer) return;
+  turnCountdownTimer = setInterval(function() {
+      if (localRemainingSeconds > 0) {
+          localRemainingSeconds--;
+      }
+      // 每一秒都检查一次高亮状态（时间或操作）
+      checkTurnHighlight();
+  }, 1000);
+}
+
+function stopLocalTimer() {
+  if (turnCountdownTimer) {
+      clearInterval(turnCountdownTimer);
+      turnCountdownTimer = null;
+  }
+  localRemainingSeconds = 0;
+  // 不再这里强制移出 end-turn-danger，交给 checkTurnHighlight 统一管理
+  checkTurnHighlight();
+}
+
+function checkTurnHighlight() {
+  var $btn = $(".end-button");
+  var isMyTurn = !$btn.attr("disabled") && $btn.text().includes("结束");
+  
+  if (!isMyTurn) {
+    $btn.removeClass("end-turn-danger end-turn-highlight");
+    return;
+  }
+
+  // 1. 时间低 (<= 20s)
+  var timeLow = localRemainingSeconds <= 20 && localRemainingSeconds > 0;
+  
+  // 2. 检查动作 (使用后端预计算的标志位)
+  var hasHandAction = (boardInfo && boardInfo.me && boardInfo.me.hand || []).some(card => card.canPlay === true);
+  var hasSkillAction = boardInfo && boardInfo.me && boardInfo.me.leader && boardInfo.me.leader.skillAvailable === true;
+  var hasPpAction = hasHandAction || hasSkillAction;
+  
+  var hasAttackAction = (boardInfo && boardInfo.me && boardInfo.me.area || []).some(card => {
+      if (card.canAttack) return true;
+      if (card.canDash) {
+          // 突进需要对方场上有随从才可以执行攻击动作
+          return boardInfo.enemy && boardInfo.enemy.area && boardInfo.enemy.area.some(c => c.TYPE === 'FOLLOW');
+      }
+      return false;
+  });
+
+  // 是否该闪红光：(时间低) 或 (没有 PP 操作) 或 (完全没有任何操作)
+  // 如果完全无操作，或者用户认为该结束了（无PP），则闪红光
+  if (timeLow || !hasPpAction || (!hasPpAction && !hasAttackAction)) {
+      $btn.addClass("end-turn-danger");
+      $btn.removeClass("end-turn-highlight");
+  } else {
+      $btn.removeClass("end-turn-danger");
+      // 如果还有可操作动作（且非紧急时间），显示绿色高亮引导用户
+      $btn.addClass("end-turn-highlight");
+  }
+}
+
 var drawBoard = function () {
+  isAnimating = false;
   clearBoard();
 
   $("#enemy-info").addClass("id-" + boardInfo.enemy.leader.id);
@@ -121,7 +333,8 @@ var drawBoard = function () {
       boardInfo.enemy.leader.mark +
       "'>主战者：" +
       boardInfo.enemy.leader.name +
-      "</p>"
+      "</p>" +
+      "<p class='deck-name'>卡组：" + (boardInfo.enemy.deckName || "未知卡组") + "</p>"
   );
   if (boardInfo.enemy.leader.canUseSkill) {
     $("#enemy-info-detail .skill").addClass("canUse");
@@ -143,9 +356,10 @@ var drawBoard = function () {
       "(" +
       boardInfo.me.leader.skillCost +
       ")</p>" +
-      myStatusWarning
+      myStatusWarning +
+      "<p class='deck-name'>卡组：" + (boardInfo.me.deckName || "未知卡组") + "</p>"
   );
-  if (boardInfo.me.leader.canUseSkill) {
+  if (boardInfo.me.leader.skillAvailable === true) {
     $("#my-info-detail .skill").addClass("canUse");
     $("#my-info-detail .skill")
       .unbind()
@@ -253,16 +467,19 @@ var drawBoard = function () {
           $targetCard.closest("#enemy-battlefield").length
         ) {
           var targetIdx = $targetCard.index() + 1;
-          // 添加撞击动画，等待动画结束再发送指令
-          $attackerCard.addClass("card-attack-animate");
+          // 播放攻击动画
+          playAttackAnimation($attackerCard, $targetCard);
+          
+          // 等待动画结束再发送指令
           setTimeout(function () {
-            $attackerCard.removeClass("card-attack-animate");
             websocket.send("attack::" + attackerIdx + " " + targetIdx);
           }, 500);
         } else if ($(this).is("#enemy-info")) {
-          $attackerCard.addClass("card-attack-animate");
+          var $targetElement = $("#enemy-info");
+          // 播放攻击动画
+          playAttackAnimation($attackerCard, $targetElement);
+          
           setTimeout(function () {
-            $attackerCard.removeClass("card-attack-animate");
             websocket.send("attack::" + attackerIdx + " 0");
           }, 500);
         }
@@ -307,7 +524,7 @@ var drawBoard = function () {
         // $(".end-button").css("background", "radial-gradient(grey, #2f4f4f9f)");
 
         $("#my-battlefield .card").unbind();
-        $(this).addClass("selected");
+        $(this).addClass("target-selected");
         $(this)
           .unbind()
           .click(() => {
@@ -316,15 +533,19 @@ var drawBoard = function () {
 
         // 攻击敌方主战者
         if ($(this).hasClass("canAttack")) {
-          $("#enemy-info").addClass("selected");
+          $("#enemy-info").addClass("leader-targetable");
           $("#enemy-info")
             .unbind()
             .click(() => {
               var $attackerCard = $("#my-battlefield .card").eq(targetMsg - 1);
-              $attackerCard.addClass("card-attack-animate");
+              var $targetElement = $("#enemy-info");
+              
+              // 播放政击动画
+              playAttackAnimation($attackerCard, $targetElement);
+              
+              // 延迟发送攻击命令，等待动画完成
               setTimeout(function () {
-                $attackerCard.removeClass("card-attack-animate");
-                initBoard(); // 先还原棋盘
+                initBoard();
                 websocket.send("attack::" + targetMsg + " 0");
               }, 500);
             });
@@ -333,17 +554,21 @@ var drawBoard = function () {
         // 攻击敌方随从
         $("#enemy-battlefield .card").each((i, card) => {
           if ($(card).hasClass("FOLLOW")) {
-            $(card).addClass("selected");
+            $(card).addClass("target-selected");
             $(card)
               .unbind()
               .click(() => {
                 var $attackerCard = $("#my-battlefield .card").eq(
                   targetMsg - 1
                 );
-                $attackerCard.addClass("card-attack-animate");
+                var $targetCard = $(card);
+                
+                // 播放攻击动画
+                playAttackAnimation($attackerCard, $targetCard);
+                
+                // 延迟发送攻击命令，等待动画完成
                 setTimeout(function () {
-                  $attackerCard.removeClass("card-attack-animate");
-                  initBoard(); // 先还原棋盘
+                  initBoard();
                   websocket.send("attack::" + targetMsg + " " + (i + 1));
                 }, 500);
               });
@@ -356,7 +581,8 @@ var drawBoard = function () {
     var $c = $(cardHtml(card));
     try {
       var curPP = (boardInfo.me && boardInfo.me.ppNum) || 0;
-      if (typeof card.cost === "number" && curPP >= card.cost) {
+      var cost = parseInt(card.cost);
+      if (!isNaN(cost) && curPP >= cost) {
         $c.addClass("can-play");
       } else {
         $c.addClass("not-enough-pp");
@@ -369,16 +595,22 @@ var drawBoard = function () {
   $("#my-hand .card")
     .unbind()
     .click(function () {
+      if (isAnimating) return;
       let select = $(this).index() + 1;
       var $card = $(this);
+      
+      isAnimating = true;
+
       // 添加动画类
       $card.addClass("card-use-animate");
       // 1秒后发送指令并还原动画
       setTimeout(function () {
         $card.removeClass("card-use-animate");
-        drawBoard();
+        // drawBoard(); // 移除重绘，等待后端消息驱动更新，保持动画连贯
         setTimeout(function () {
           websocket.send("play::" + select);
+          // 超时重置锁，防止后端无响应
+          setTimeout(function() { isAnimating = false; }, 2000);
         }, 100);
       }, 1000);
     });
@@ -422,6 +654,9 @@ var drawBoard = function () {
     .on("mouseleave", function () {
       hideCardHover();
     });
+
+  // --- 结束回合高亮逻辑 ---
+  checkTurnHighlight();
 };
 
 // 显示单张卡牌浮动效果
@@ -544,6 +779,7 @@ function swap() {
 }
 
 function endTurn() {
+  stopLocalTimer();
   $(".end-button").html("对方<br/>回合");
   $(".end-button").attr("disabled", "disabled");
   // $(".end-button").css("background", "radial-gradient(red, #2f4f4f9f)");
@@ -594,6 +830,8 @@ let userName = null;
 })();
 
 var boardInfo; // 用于重绘棋盘
+var turnCountdownTimer = null; // 倒计时定时器
+var localRemainingSeconds = 0; // 剩余时间
 var targetMsg; // 需要指定时，把指令存起来
 var targetLists; // 可指定的卡牌
 var boardPath = (window.location.pathname || "").toLowerCase();
@@ -664,6 +902,33 @@ if (hasBoardUi && pendingAutoMatchMode) {
 }
 
 function initWebSocket(userName) {
+    var msgQueue = [];
+    var isMsgProcessing = false;
+    var nextMsgDelay = 50;
+
+    function processMsgQueue() {
+        if (isMsgProcessing) return;
+        if (msgQueue.length === 0) return;
+        isMsgProcessing = true;
+        nextMsgDelay = 50; // reset
+
+        var evt = msgQueue.shift();
+        try {
+            if (typeof internalOnMessage === 'function') {
+                internalOnMessage(evt);
+            }
+        } catch (e) {
+            console.error(e);
+            isMsgProcessing = false;
+            setTimeout(processMsgQueue, 100);
+            return;
+        }
+
+        setTimeout(function () {
+            isMsgProcessing = false;
+            processMsgQueue();
+        }, nextMsgDelay);
+    }
   if ($.trim(userName)) {
     if (window.location.host.indexOf("8.216.80.59") < 0)
       // 本地运行
@@ -685,8 +950,8 @@ function initWebSocket(userName) {
       // alert("连接成功！");
       websocket.send("deck");
     };
-    //      收到消息的回调方法
-    websocket.onmessage = function (msg) {
+    //      收到消息的回调方法（内部处理函数）
+    var internalOnMessage = function (msg) {
       let data = JSON.parse(msg.data);
       let obj = data.data;
       console.log(data);
@@ -698,12 +963,12 @@ function initWebSocket(userName) {
       switch (data.channel) {
         case "msg":
           hideBorderlandWaitingOverlay();
-          mnyAlert(1, obj);
+          if (!boardInfo || !boardInfo.me) mnyAlert(1, obj);
           $("#msg-log-div").prepend(obj + "<br/>");
           break;
         case "warn":
           hideBorderlandWaitingOverlay();
-          mnyAlert(2, obj);
+          if (!boardInfo || !boardInfo.me) mnyAlert(2, obj);
           $("#msg-log-div").prepend(obj + "<br/>");
           break;
         case "alert":
@@ -738,6 +1003,14 @@ function initWebSocket(userName) {
             }
           }
           break;
+
+        case "spellboost":
+          // 手牌增幅动画
+          if (window.playSpellboostAnimation) {
+              window.playSpellboostAnimation(obj);
+          }
+          break;
+
         case "search_results":
           $("#search-results").empty();
           // 更新搜索统计
@@ -779,6 +1052,15 @@ function initWebSocket(userName) {
           break;
 
         case "myDeck":
+          if (!obj) return;
+          
+          // 更新匹配界面上的当前卡组名称
+          if (obj.deckName) {
+            $("#current-deck-name").text(obj.deckName);
+          } else {
+            $("#current-deck-name").text("我的卡组");
+          }
+
           // 清空卡组视图
           $("#card-gridview").html("");
           myDeck = "";
@@ -803,63 +1085,64 @@ function initWebSocket(userName) {
                 mnyAlert(1, "已清空卡组");
               }
             });
-          obj.deck.forEach((card, index) => {
-            const $card = $(cardHtml(card));
+            
+          if (obj.deck) {
+            obj.deck.forEach((card, index) => {
+              const $card = $(cardHtml(card));
 
-            // 添加删除按钮
-            const $deleteBtn = $(
-              '<button type="button" class="btn btn-danger btn-sm delete-card">×</button>'
-            );
+              // 添加删除按钮
+              const $deleteBtn = $(
+                '<button type="button" class="btn btn-danger btn-sm delete-card">×</button>'
+              );
 
-            // 删除按钮点击事件
-            $deleteBtn.click(function (e) {
-              e.stopPropagation(); // 阻止事件冒泡
+              // 删除按钮点击事件
+              $deleteBtn.click(function (e) {
+                e.stopPropagation(); // 阻止事件冒泡
 
-              // 使用Bootstrap的模态框进行二次确认
-              if (confirm("确定要从卡组中移除 " + card.name + " 吗？")) {
-                // 从卡组中移除这张卡
-                let cards = myDeck.split("#").filter((name) => name.length > 0);
-                // 找到第一个匹配的卡牌并移除
-                let removed = false;
-                cards = cards.filter((name) => {
-                  if (!removed && name === card.name) {
-                    removed = true;
-                    return false;
-                  }
-                  return true;
-                });
+                // 使用Bootstrap的模态框进行二次确认
+                if (confirm("确定要从卡组中移除 " + card.name + " 吗？")) {
+                  // 从卡组中移除这张卡
+                  let cards = myDeck.split("#").filter((name) => name.length > 0);
+                  // 找到第一个匹配的卡牌并移除
+                  let removed = false;
+                  cards = cards.filter((name) => {
+                    if (!removed && name === card.name) {
+                      removed = true;
+                      return false;
+                    }
+                    return true;
+                  });
 
-                // 更新卡组
-                myDeck = cards.join("#") + "#";
-                websocket.send("setdeck::" + myDeck);
+                  // 更新卡组
+                  myDeck = cards.join("#") + "#";
+                  websocket.send("setdeck::" + myDeck);
 
-                // 显示删除成功提示
-                mnyAlert(1, "已从卡组中移除 " + card.name);
-              }
+                  // 显示删除成功提示
+                  mnyAlert(1, "已从卡组中移除 " + card.name);
+                }
+              });
+
+              $card.append($deleteBtn);
+              $("#card-gridview").append($card);
+              myDeck += card.name;
+              myDeck += "#";
             });
-
-            $card.append($deleteBtn);
-            $("#card-gridview").append($card);
-            myDeck += card.name;
-            myDeck += "#";
-          });
+          }
 
           // 调整描述字体
           adjustDescriptionFont("#card-gridview");
-          // 调整卡组视图中的描述字体
-          adjustDescriptionFont("#card-gridview");
-          // websocket.send('joinRoom');// test
           break;
         case "presetDeck":
           $("#deck-preset").html("");
           obj.forEach((deck) => {
-            $("#deck-preset").append(
-              '<button type="button" class="btn btn-outline-dark" data-dismiss="modal" onclick="websocket.send(\'usedeck::' +
-                deck.name +
-                "');\">" +
-                deck.name +
-                "</button>"
-            );
+            const btnClass = deck.type === 'custom' ? 'btn-outline-warning' : 'btn-outline-dark';
+            const $btn = $('<button type="button" class="btn ' + btnClass + ' m-1" data-bs-dismiss="modal"></button>')
+              .text(deck.name)
+              .click(() => {
+                const cmd = deck.type === 'custom' ? 'usedeck::id:' + deck.id : 'usedeck::' + deck.name;
+                websocket.send(cmd);
+              });
+            $("#deck-preset").append($btn);
           });
           $("#deck-preset-modal").modal("show");
           break;
@@ -868,6 +1151,14 @@ function initWebSocket(userName) {
           $("#wait-room-modal").modal("show");
           break;
         case "swap":
+          // 清空战场和手牌显示，确保上一局的数据被清除
+          $("#my-hand").html("");
+          $("#my-battlefield").html("");
+          $("#enemy-battlefield").html("");
+          $("#enemy-hand").html("");
+          boardInfo = {};
+          targetLists = [];
+          
           hideBorderlandAutoOverlay();
           $("#wait-room-modal").modal("hide");
           $("#swap-card-modal").modal("show");
@@ -894,17 +1185,69 @@ function initWebSocket(userName) {
         case "enemyTurn":
           $(".end-button").html("对方<br/>回合");
           $(".end-button").attr("disabled", "disabled");
-          // $(".end-button").css("background", "radial-gradient(red, #2f4f4f9f)");
+          stopLocalTimer();
           break;
         case "yourTurn":
           $(".end-button").html("结束<br/>回合");
           $(".end-button").removeAttr("disabled");
-          // $(".end-button").css("background", "radial-gradient(blue, #2f4f4f9f)");
+          // 如果消息带了倒计时时间，初始化它
+          if (typeof obj === 'number') {
+              localRemainingSeconds = obj;
+              startLocalTimer();
+          }
           break;
         case "battleInfo":
-          // 比较上一帧与当前帧，播放受击动画
+          // 比较上一帧与当前帧，播放受击动画和卡牌使用动画
           var prevBoard = boardInfo;
           boardInfo = obj;
+          updateTurnCountdown(boardInfo);
+          
+          // 检测卡牌使用（手牌减少）
+          try {
+            // 检测我方使用的卡牌
+            if (prevBoard && prevBoard.me && prevBoard.me.hand && boardInfo.me && boardInfo.me.hand) {
+              var prevHand = prevBoard.me.hand;
+              var currentHand = boardInfo.me.hand;
+              
+              // 如果手牌减少了，找出被使用的卡牌
+              // 改进检测：找出被移除的卡牌（使用/弃牌）
+              var missingCards = prevHand.filter(function(pc) {
+                  return !currentHand.some(function(cc) { 
+                      // 优先ID匹配
+                      if (pc.id && cc.id) return pc.id === cc.id;
+                      // 降级匹配
+                      return pc.name === cc.name && pc.cost === cc.cost;
+                  });
+              });
+              
+              if (missingCards.length > 0) {
+                  var usedCard = missingCards[0];
+                  showCardPlay(usedCard);
+                  nextMsgDelay = 2000; // 动画延迟
+              }
+            }
+            
+            // 检测对手使用的卡牌（所有类型）
+            if (prevBoard && prevBoard.enemy && boardInfo.enemy) {
+              // 优先使用playedCard列表来检测，这个列表包含所有被使用的卡牌
+              if (boardInfo.enemy.playedCard && boardInfo.enemy.playedCard.length > 0) {
+                var prevPlayed = (prevBoard.enemy.playedCard || []).length;
+                var currentPlayed = boardInfo.enemy.playedCard.length;
+                
+                if (currentPlayed > prevPlayed) {
+                  // 获取最后一张使用的卡牌
+                  var lastPlayedCard = boardInfo.enemy.playedCard[boardInfo.enemy.playedCard.length - 1];
+                  if (lastPlayedCard) {
+                    showCardPlay(lastPlayedCard);
+                    nextMsgDelay = 2000; // 动画延迟
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            console.log('检测卡牌使用失败:', e);
+          }
+          
           drawBoard();
           try {
             if (prevBoard) {
@@ -984,7 +1327,7 @@ function initWebSocket(userName) {
           targetLists = obj; // 加载待选择项
           $("#my-battlefield .card").unbind(); // 禁止攻击事件
 
-          $("#my-info-detail .skill").addClass("selected");
+          $("#my-info-detail .skill").addClass("target-selected");
           $("#my-info-detail .skill")
             .unbind()
             .click(() => {
@@ -992,14 +1335,31 @@ function initWebSocket(userName) {
             });
 
           targetLists.forEach((obj) => {
-            $(".id-" + obj.id).addClass("selected");
-            $(".id-" + obj.id)
-              .unbind()
-              .click(() => {
-                // 选择结束
-                initBoard(); // 先还原棋盘
-                setTimeout("websocket.send('skill::" + obj.id + "')", 500);
-              });
+            // 检查是否为主战者
+            if (obj.TYPE === 'Leader') {
+              // 根据主战者名字判断是己方还是敌方
+              // 根据主战者名字匹配（注意：如果是镜像对局且名字相同，这里可能会有歧义，理想情况应该比较ID或Owner）
+              var isMyLeader = boardInfo.me && boardInfo.me.leader && boardInfo.me.leader.name === obj.name;
+              var infoElement = isMyLeader ? "#my-info" : "#enemy-info";
+              $(infoElement).addClass("leader-targetable");
+              $(infoElement)
+                .unbind()
+                .click(() => {
+                  // 选择结束
+                  initBoard(); // 先还原棋盘
+                  setTimeout("websocket.send('skill::" + obj.id + "')", 500);
+                });
+            } else {
+              // 其他对象（卡牌）
+              $(".id-" + obj.id).addClass("target-selected");
+              $(".id-" + obj.id)
+                .unbind()
+                .click(() => {
+                  // 选择结束
+                  initBoard(); // 先还原棋盘
+                  setTimeout("websocket.send('skill::" + obj.id + "')", 500);
+                });
+            }
           });
 
           // 点击空白处取消
@@ -1007,7 +1367,7 @@ function initWebSocket(userName) {
             $(document).on("click.cancelSkill", function (e) {
               // 如果点击的不是目标，也不是技能按钮
               if (
-                !$(e.target).closest(".selected").length &&
+                !$(e.target).closest(".target-selected").length &&
                 !$(e.target).closest(".skill").length
               ) {
                 initBoard();
@@ -1025,43 +1385,137 @@ function initWebSocket(userName) {
           $("#my-battlefield .card").unbind(); // 禁止攻击事件
 
           targetLists[0].forEach((obj) => {
-            $(".id-" + obj.id).addClass("selected");
-            $(".id-" + obj.id)
-              .unbind()
-              .click(() => {
-                targetMsg += obj.id;
+            // 检查是否为主战者
+            if (obj.TYPE === 'Leader') {
+              // 根据主战者名字判断是己方还是敌方
+              // 根据主战者名字匹配
+              var isMyLeader = boardInfo.me && boardInfo.me.leader && boardInfo.me.leader.name === obj.name;
+              var infoElement = isMyLeader ? "#my-info" : "#enemy-info";
+              $(infoElement).addClass("leader-targetable");
+              $(infoElement)
+                .unbind()
+                .click(() => {
+                  targetMsg += obj.id;
 
-                if (targetLists[1]) {
-                  // 选择第二个目标
-                  targetLists[0].forEach((obj) => {
-                    $(".id-" + obj.id).removeClass("selected");
-                    $(".id-" + obj.id).unbind();
-                  });
-                  targetLists[1].forEach((obj) => {
-                    $(".id-" + obj.id).addClass("selected");
-                    $(".id-" + obj.id)
-                      .unbind()
-                      .click(() => {
-                        targetMsg += " " + obj.id;
-                        initBoard(); // 先还原棋盘
-                        setTimeout(
-                          "websocket.send('play::" + targetMsg + "')",
-                          500
-                        );
-                      });
-                  });
-                  $(".end-button").html("第二<br/>目标");
-                  $(".end-button").removeAttr("disabled");
-                  // $(".end-button").css("background", "radial-gradient(grey, #2f4f4f9f)");
-                } else {
-                  // 选择结束
-                  initBoard(); // 先还原棋盘
-                  setTimeout("websocket.send('play::" + targetMsg + "')", 500);
-                }
-              });
+                  if (targetLists[1]) {
+                    // 选择第二个目标
+                    targetLists[0].forEach((obj) => {
+                      if (obj.TYPE === 'Leader') {
+                        var isMyLeader2 = boardInfo.me && boardInfo.me.leader && boardInfo.me.leader.name === obj.name;
+                        var infoEl = isMyLeader2 ? "#my-info" : "#enemy-info";
+                        $(infoEl).removeClass("leader-targetable");
+                        $(infoEl).unbind();
+                      } else {
+                        $(".id-" + obj.id).removeClass("target-selected");
+                        $(".id-" + obj.id).unbind();
+                      }
+                    });
+                    targetLists[1].forEach((obj) => {
+                      if (obj.TYPE === 'Leader') {
+                        var isMyLeader3 = boardInfo.me && boardInfo.me.name === obj.name;
+                        var infoEl2 = isMyLeader3 ? "#my-info" : "#enemy-info";
+                        $(infoEl2).addClass("leader-targetable");
+                        $(infoEl2)
+                          .unbind()
+                          .click(() => {
+                            targetMsg += " " + obj.id;
+                            initBoard(); // 先还原棋盘
+                            setTimeout(
+                              "websocket.send('play::" + targetMsg + "')",
+                              500
+                            );
+                          });
+                      } else {
+                        $(".id-" + obj.id).addClass("target-selected");
+                        $(".id-" + obj.id)
+                          .unbind()
+                          .click(() => {
+                            targetMsg += " " + obj.id;
+                            initBoard(); // 先还原棋盘
+                            setTimeout(
+                              "websocket.send('play::" + targetMsg + "')",
+                              500
+                            );
+                          });
+                      }
+                    });
+                    $(".end-button").html("第二<br/>目标");
+                    $(".end-button").removeAttr("disabled");
+                    // $(".end-button").css("background", "radial-gradient(grey, #2f4f4f9f)");
+                  } else {
+                    // 选择结束
+                    initBoard(); // 先还原棋盘
+                    setTimeout("websocket.send('play::" + targetMsg + "')", 500);
+                  }
+                });
+            } else {
+              // 其他对象（卡牌）
+              $(".id-" + obj.id).addClass("target-selected");
+              $(".id-" + obj.id)
+                .unbind()
+                .click(() => {
+                  targetMsg += obj.id;
+
+                  if (targetLists[1]) {
+                    // 选择第二个目标
+                    targetLists[0].forEach((obj) => {
+                      if (obj.TYPE === 'Leader') {
+                        var isMyLeader4 = boardInfo.me && boardInfo.me.name === obj.name;
+                        var infoEl = isMyLeader4 ? "#my-info" : "#enemy-info";
+                        $(infoEl).removeClass("leader-targetable");
+                        $(infoEl).unbind();
+                      } else {
+                        $(".id-" + obj.id).removeClass("target-selected");
+                        $(".id-" + obj.id).unbind();
+                      }
+                    });
+                    targetLists[1].forEach((obj) => {
+                      if (obj.TYPE === 'Leader') {
+                        var isMyLeader5 = boardInfo.me && boardInfo.me.name === obj.name;
+                        var infoEl2 = isMyLeader5 ? "#my-info" : "#enemy-info";
+                        $(infoEl2).addClass("leader-targetable");
+                        $(infoEl2)
+                          .unbind()
+                          .click(() => {
+                            targetMsg += " " + obj.id;
+                            initBoard(); // 先还原棋盘
+                            setTimeout(
+                              "websocket.send('play::" + targetMsg + "')",
+                              500
+                            );
+                          });
+                      } else {
+                        $(".id-" + obj.id).addClass("target-selected");
+                        $(".id-" + obj.id)
+                          .unbind()
+                          .click(() => {
+                            targetMsg += " " + obj.id;
+                            initBoard(); // 先还原棋盘
+                            setTimeout(
+                              "websocket.send('play::" + targetMsg + "')",
+                              500
+                            );
+                          });
+                      }
+                    });
+                    $(".end-button").html("第二<br/>目标");
+                    $(".end-button").removeAttr("disabled");
+                    // $(".end-button").css("background", "radial-gradient(grey, #2f4f4f9f)");
+                  } else {
+                    // 选择结束
+                    initBoard(); // 先还原棋盘
+                    setTimeout("websocket.send('play::" + targetMsg + "')", 500);
+                  }
+                });
+            }
           });
           break;
       }
+    };
+    // 绑定实际的消息接收到队列
+    websocket.onmessage = function (msg) {
+        msgQueue.push(msg);
+        processMsgQueue();
     };
     //      连接关闭的回调方法
     websocket.onclose = function () {

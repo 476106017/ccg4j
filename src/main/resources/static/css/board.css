@@ -489,6 +489,26 @@
   align-items: center;
 }
 
+/* 主战者可被选择时的高亮样式 */
+/* 主战者可被选择时的高亮样式 */
+#enemy-info.leader-targetable, #my-info.leader-targetable {
+  background: rgba(0, 255, 0, 0.2);
+  border: 3px solid #00ff00;
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 0 25px rgba(0, 255, 0, 0.6);
+  animation: leader-target-pulse 1s infinite ease-in-out;
+  cursor: crosshair;
+  transform: scale(1.05);
+  z-index: 50;
+}
+
+@keyframes leader-target-pulse {
+  0% { box-shadow: 0 0 25px rgba(0, 255, 0, 0.6); transform: scale(1.05); }
+  50% { box-shadow: 0 0 40px rgba(0, 255, 0, 0.9); transform: scale(1.08); background: rgba(0, 255, 0, 0.3); }
+  100% { box-shadow: 0 0 25px rgba(0, 255, 0, 0.6); transform: scale(1.05); }
+}
+
 .leader-health {
   display: inline-block;
   width: 30px;
@@ -513,4 +533,31 @@
   100% {
     box-shadow: 0 0 5px rgba(255, 215, 0, 0.4);
   }
+}
+
+/* End Turn Highlight */
+.end-button.end-turn-highlight {
+  animation: end-turn-pulse 1.5s infinite;
+  border-color: #00ff00;
+  box-shadow: 0 0 20px #00ff00, 0 4px 0 #008000;
+}
+
+@keyframes end-turn-pulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.05); filter: brightness(1.3); box-shadow: 0 0 30px #00ff00, 0 4px 0 #008000; }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* End Turn Danger (Time low) */
+.end-button.end-turn-danger {
+  animation: end-turn-pulse-red 1s infinite !important;
+  border-color: #ff0000 !important;
+  box-shadow: 0 0 20px #ff0000, 0 4px 0 #8b0000 !important;
+  background: linear-gradient(to bottom, #ff4b2b 0%, #ff416c 100%) !important;
+}
+
+@keyframes end-turn-pulse-red {
+  0% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.1); filter: brightness(1.5); box-shadow: 0 0 40px #ff0000, 0 4px 0 #8b0000; }
+  100% { transform: scale(1); filter: brightness(1); }
 }

@@ -9,7 +9,8 @@ public enum CardRarity {
     SILVER("银卡", 2),
     GOLD("金卡", 3),
     RAINBOW("彩虹卡", 4),
-    LEGENDARY("传说卡", 5);
+    LEGENDARY("传说卡", 5),
+    TOKEN("衍生物", 0);
 
     private final String displayName;
     private final int level;

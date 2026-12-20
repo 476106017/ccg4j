@@ -16,8 +16,11 @@ public class CollectionCardResponse {
     List<String> race;
     List<String> keywords;
     String mark;
+    String description;
     String rarity;
     Integer quantity;
     Integer atk;
     Integer hp;
+    Integer countdown;
+    Integer addAtk;
 }

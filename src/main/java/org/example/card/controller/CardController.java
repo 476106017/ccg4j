@@ -24,8 +24,8 @@ public class CardController {
     @GetMapping("/all")
     public List<CardDisplayDto> getAllCards() {
         return cardCatalogService.getAllCards().stream()
-            .map(this::toDisplayDto)
-            .collect(Collectors.toList());
+                .map(this::toDisplayDto)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/{code}")
@@ -43,36 +43,37 @@ public class CardController {
 
         if (name != null && !name.isEmpty()) {
             results = results.stream()
-                .filter(c -> c.getName().contains(name))
-                .collect(Collectors.toList());
+                    .filter(c -> c.getName().contains(name))
+                    .collect(Collectors.toList());
         }
 
         if (cost != null) {
             results = results.stream()
-                .filter(c -> c.getCost().equals(cost))
-                .collect(Collectors.toList());
+                    .filter(c -> c.getCost().equals(cost))
+                    .collect(Collectors.toList());
         }
 
         return results.stream()
-            .map(this::toDisplayDto)
-            .collect(Collectors.toList());
+                .map(this::toDisplayDto)
+                .collect(Collectors.toList());
     }
 
     private CardDisplayDto toDisplayDto(CardSummary summary) {
         return CardDisplayDto.builder()
-            .code(summary.getCode())
-            .name(summary.getName())
-            .cardType(summary.getType())
-            .cost(summary.getCost())
-            .job(summary.getJob())
-            .race(summary.getRace())
-            .mark(summary.getMark())
-            .attack(summary.getAtk())
-            .health(summary.getHp())
-            .countdown(summary.getCountdown())
-            .addAtk(summary.getAddAtk())
-            .keywords(summary.getKeywords())
-            .rarity(summary.getRarity())
-            .build();
+                .code(summary.getCode())
+                .name(summary.getName())
+                .cardType(summary.getType())
+                .cost(summary.getCost())
+                .job(summary.getJob())
+                .race(summary.getRace())
+                .mark(summary.getMark())
+                .atk(summary.getAtk())
+                .hp(summary.getHp())
+                .countdown(summary.getCountdown())
+                .addAtk(summary.getAddAtk())
+                .description(summary.getMark())
+                .keywords(summary.getKeywords())
+                .rarity(summary.getRarity())
+                .build();
     }
 }

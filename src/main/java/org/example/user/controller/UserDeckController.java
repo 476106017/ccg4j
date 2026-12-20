@@ -155,6 +155,7 @@ public class UserDeckController {
             case GOLD -> 800;
             case RAINBOW -> 1600;
             case LEGENDARY -> 3200;
+            case TOKEN -> 0;
         };
     }
 }

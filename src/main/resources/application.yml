@@ -13,6 +13,9 @@ spring:
       table-name: SPRING_SESSION
       flush-mode: on-save # 在请求结束时才保存session
       save-mode: on-set-attribute # 只在属性变更时保存
+  threads:
+    virtual:
+      enabled: true
   datasource:
     url: jdbc:postgresql://db.paiznwpfgrjegswduyot.supabase.co:5432/postgres
     username: postgres

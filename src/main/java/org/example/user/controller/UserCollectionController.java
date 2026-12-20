@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,29 +49,29 @@ public class UserCollectionController {
         UserAccount user = requireUser(session);
         Map<String, Integer> quantities = getUserCardQuantities(user.getId());
         List<CollectionCardResponse> cards = cardCatalogService.getAllCards().stream()
-            .map(summary -> toCollectionCard(summary, quantities.getOrDefault(summary.getCode(), 0)))
-            .collect(Collectors.toList());
+                .map(summary -> toCollectionCard(summary, quantities.getOrDefault(summary.getCode(), 0)))
+                .collect(Collectors.toList());
         return CollectionOverviewResponse.builder()
-            .tickets(user.getTickets())
-            .arcaneDust(user.getArcaneDust())
-            .cards(cards)
-            .build();
+                .tickets(user.getTickets())
+                .arcaneDust(user.getArcaneDust())
+                .cards(cards)
+                .build();
     }
 
     @GetMapping("/packs")
     public CardPackListResponse getPacks(HttpSession session) {
         UserAccount user = requireUser(session);
         List<CardPackView> views = cardPackService.getAvailablePacks().stream()
-            .map(def -> CardPackView.builder()
-                .code(def.code())
-                .name(def.name())
-                .description(def.description())
-                .build())
-            .collect(Collectors.toList());
+                .map(def -> CardPackView.builder()
+                        .code(def.code())
+                        .name(def.name())
+                        .description(def.description())
+                        .build())
+                .collect(Collectors.toList());
         return CardPackListResponse.builder()
-            .tickets(user.getTickets())
-            .packs(views)
-            .build();
+                .tickets(user.getTickets())
+                .packs(views)
+                .build();
     }
 
     @PostMapping("/open-pack")
@@ -92,120 +93,120 @@ public class UserCollectionController {
 
         userCardCollectionService.addCards(user.getId(), additionCounts);
         user.setTickets(user.getTickets() - 1);
-        user.setUpdatedAt(java.time.OffsetDateTime.now());
+        user.setUpdatedAt(OffsetDateTime.now());
         userAccountService.updateById(user);
 
         List<CollectionCardResponse> cardResponses = draws.stream()
-            .map(summary -> toCollectionCard(summary, updatedQuantities.getOrDefault(summary.getCode(), 0)))
-            .collect(Collectors.toList());
+                .map(summary -> toCollectionCard(summary, updatedQuantities.getOrDefault(summary.getCode(), 0)))
+                .collect(Collectors.toList());
 
         return OpenPackResponse.builder()
-            .remainingTickets(user.getTickets())
-            .cards(cardResponses)
-            .build();
+                .remainingTickets(user.getTickets())
+                .cards(cardResponses)
+                .build();
     }
 
     @PostMapping("/disenchant")
     public Map<String, Object> disenchantCard(@RequestParam String cardCode, HttpSession session) {
         UserAccount user = requireUser(session);
-        
+
         // 查找卡牌信息
         CardSummary card = cardCatalogService.getAllCards().stream()
-            .filter(c -> c.getCode().equals(cardCode))
-            .findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "卡牌不存在"));
-        
+                .filter(c -> c.getCode().equals(cardCode))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "卡牌不存在"));
+
         // 获取用户拥有的卡牌数量
         Map<String, Integer> quantities = getUserCardQuantities(user.getId());
         Integer currentQuantity = quantities.getOrDefault(cardCode, 0);
-        
+
         // 检查数量是否大于3
         if (currentQuantity <= 3) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "只能分解多余卡牌（数量>3）");
         }
-        
+
         // 计算分解数量（超过3的部分全部分解）
         int disenchantCount = currentQuantity - 3;
-        
+
         // 根据稀有度计算奥术之尘
         int dustPerCard = getDustValue(card.getRarity());
         int totalDust = dustPerCard * disenchantCount;
-        
+
         // 更新用户卡牌数量
         userCardCollectionService.removeCards(user.getId(), Map.of(cardCode, disenchantCount));
-        
+
         // 更新用户奥术之尘
         int currentDust = user.getArcaneDust() == null ? 0 : user.getArcaneDust();
         user.setArcaneDust(currentDust + totalDust);
-        user.setUpdatedAt(java.time.OffsetDateTime.now());
+        user.setUpdatedAt(OffsetDateTime.now());
         userAccountService.updateById(user);
-        
+
         Map<String, Object> result = new HashMap<>();
         result.put("disenchantCount", disenchantCount);
         result.put("dustGained", totalDust);
         result.put("totalDust", user.getArcaneDust());
         result.put("remainingQuantity", 3);
-        
+
         return result;
     }
-    
+
     @PostMapping("/disenchant-all")
     public Map<String, Object> disenchantAllExcess(HttpSession session) {
         UserAccount user = requireUser(session);
-        
+
         // 获取所有卡牌数量
         Map<String, Integer> quantities = getUserCardQuantities(user.getId());
-        
+
         int totalDustGained = 0;
         int totalCardsDisenchanted = 0;
         Map<String, Integer> cardsToRemove = new HashMap<>();
-        
+
         // 遍历所有卡牌，找出数量>3的
         for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
             String cardCode = entry.getKey();
             Integer quantity = entry.getValue();
-            
+
             if (quantity > 3) {
                 // 查找卡牌信息获取稀有度
                 CardSummary card = cardCatalogService.getAllCards().stream()
-                    .filter(c -> c.getCode().equals(cardCode))
-                    .findFirst()
-                    .orElse(null);
-                
+                        .filter(c -> c.getCode().equals(cardCode))
+                        .findFirst()
+                        .orElse(null);
+
                 if (card != null) {
                     int excessCount = quantity - 3;
                     int dustPerCard = getDustValue(card.getRarity());
                     int dustForThisCard = dustPerCard * excessCount;
-                    
+
                     totalDustGained += dustForThisCard;
                     totalCardsDisenchanted += excessCount;
                     cardsToRemove.put(cardCode, excessCount);
                 }
             }
         }
-        
+
         if (cardsToRemove.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "没有多余的卡牌可分解");
         }
-        
+
         // 批量移除卡牌
         userCardCollectionService.removeCards(user.getId(), cardsToRemove);
-        
+
         // 更新用户奥术之尘
         int currentDust = user.getArcaneDust() == null ? 0 : user.getArcaneDust();
         user.setArcaneDust(currentDust + totalDustGained);
-        user.setUpdatedAt(java.time.OffsetDateTime.now());
+        user.setUpdatedAt(OffsetDateTime.now());
         userAccountService.updateById(user);
-        
+
         Map<String, Object> result = new HashMap<>();
         result.put("totalCardsDisenchanted", totalCardsDisenchanted);
         result.put("totalDustGained", totalDustGained);
         result.put("totalDust", user.getArcaneDust());
         result.put("cardsProcessed", cardsToRemove.size());
-        
+
         return result;
     }
-    
+
     private int getDustValue(CardRarity rarity) {
         if (rarity == null) {
             return 50; // 默认铜卡
@@ -216,6 +217,7 @@ public class UserCollectionController {
             case GOLD -> 800;
             case RAINBOW -> 1600;
             case LEGENDARY -> 2400;
+            case TOKEN -> 0;
         };
     }
 
@@ -234,23 +236,26 @@ public class UserCollectionController {
 
     private Map<String, Integer> getUserCardQuantities(Long userId) {
         return userCardCollectionService.listByUserId(userId).stream()
-            .collect(Collectors.toMap(UserCardCollection::getCardCode, UserCardCollection::getQuantity));
+                .collect(Collectors.toMap(UserCardCollection::getCardCode, UserCardCollection::getQuantity));
     }
 
     private CollectionCardResponse toCollectionCard(CardSummary summary, Integer quantity) {
         return CollectionCardResponse.builder()
-            .code(summary.getCode())
-            .name(summary.getName())
-            .type(summary.getType())
-            .cost(summary.getCost())
-            .job(summary.getJob())
-            .race(summary.getRace())
-            .keywords(summary.getKeywords())
-            .mark(summary.getMark())
-            .rarity(summary.getRarity() == null ? null : summary.getRarity().name())
-            .quantity(quantity == null ? 0 : quantity)
-            .atk(summary.getAtk())
-            .hp(summary.getHp())
-            .build();
+                .code(summary.getCode())
+                .name(summary.getName())
+                .type(summary.getType())
+                .cost(summary.getCost())
+                .job(summary.getJob())
+                .race(summary.getRace())
+                .keywords(summary.getKeywords())
+                .mark(summary.getMark())
+                .description(summary.getMark()) // Map mark to description
+                .rarity(summary.getRarity() == null ? null : summary.getRarity().name())
+                .quantity(quantity == null ? 0 : quantity)
+                .atk(summary.getAtk())
+                .hp(summary.getHp())
+                .countdown(summary.getCountdown())
+                .addAtk(summary.getAddAtk())
+                .build();
     }
 }

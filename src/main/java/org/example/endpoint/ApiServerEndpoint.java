@@ -64,12 +64,36 @@ public class ApiServerEndpoint {
         log.info("=== WebSocket连接开始 ===");
         log.info("Session ID: {}, Username: {}", session.getId(), name);
 
-        if (Strings.isBlank(name) || userNames.containsValue(name)) {
-            log.warn("用户名无效或已被使用 - Name: {}, IsBlank: {}, AlreadyExists: {}",
-                    name, Strings.isBlank(name), userNames.containsValue(name));
-            Msg.send(session, "用户名无法使用！");
+        if (Strings.isBlank(name)) {
+            log.warn("用户名无效 - Name: {}", name);
+            Msg.send(session, "用户名无效！");
             session.close();
             return;
+        }
+
+        // 检查用户名是否已被使用，如果是，则踢出旧连接
+        if (userNames.containsValue(name)) {
+            log.info("用户名已被使用，正在踢出旧连接 - Name: {}", name);
+            List<Session> sessionsToRemove = new ArrayList<>();
+            for (Map.Entry<Session, String> entry : userNames.entrySet()) {
+                if (entry.getValue().equals(name)) {
+                    sessionsToRemove.add(entry.getKey());
+                }
+            }
+
+            for (Session oldSession : sessionsToRemove) {
+                try {
+                    if (oldSession.isOpen()) {
+                        Msg.send(oldSession, "您的账号在其他地方登录！");
+                        oldSession.close();
+                    }
+                } catch (IOException e) {
+                    log.error("关闭旧连接失败", e);
+                }
+                // 显式移除，确保新连接可以立即注册
+                userNames.remove(oldSession);
+                sessionUserIds.remove(oldSession);
+            }
         }
         session.getUserProperties().put("name", name);
         userNames.put(session, name);

@@ -97,6 +97,7 @@ function cardHtml(card){
             "使用时": "在使用此卡片时触发的效果",
             "受到伤害时": "当此随从受到伤害时触发的效果",
             "攻击时": "当此随从发起攻击时触发的效果",
+            "激励": "当你使用英雄技能时触发的效果",
             "揭示": "当此卡符合指定条件时，从牌堆抽到手中并触发效果",
             "腐蚀": "当使用费用高于此卡片的其他卡片时触发的效果",
             "离场时": "当该随从离开战场（返回手牌/被破坏等）时触发的效果",
@@ -137,6 +138,7 @@ function cardHtml(card){
         // Extra triggers from game.js
         if (/受伤时|受到伤害时|受伤/.test(mark)) extraTriggers.push('受伤时');
         if (/增幅|魔力增幅|增幅效果/.test(mark)) extraTriggers.push('增幅');
+        if (/激励/.test(mark)) extraTriggers.push('激励');
         if (/瞬念召唤|瞬念/.test(mark)) extraTriggers.push('瞬念召唤');
         if (/揭示/.test(mark)) extraTriggers.push('揭示');
         if (/腐蚀/.test(mark)) extraTriggers.push('腐蚀');
@@ -181,6 +183,7 @@ function cardHtml(card){
         if (/共鸣/.test(mark)) extraTriggers.push('共鸣');
         if (/受伤时|受到伤害时|受伤/.test(mark)) extraTriggers.push('受伤时');
         if (/增幅|魔力增幅|增幅效果/.test(mark)) extraTriggers.push('增幅');
+        if (/激励/.test(mark)) extraTriggers.push('激励');
         if (/瞬念召唤|瞬念/.test(mark)) extraTriggers.push('瞬念召唤');
         if (/揭示/.test(mark)) extraTriggers.push('揭示');
         if (/腐蚀/.test(mark)) extraTriggers.push('腐蚀');
@@ -206,6 +209,7 @@ function cardHtml(card){
                 '共鸣': '卡组剩余张数为偶数时发动的效果。',
                 '受伤时': '该单位受到伤害时触发的效果（通常在伤害结算后）。',
                 '增幅': '打出其他卡片时触发效果。',
+                '激励': '当你使用英雄技能时触发的效果。',
                 '瞬念召唤': '当此卡符合指定条件时，从牌堆召唤并触发效果。',
                 '揭示': '当此卡符合指定条件时，从牌堆抽到手中并触发效果。',
                 '腐蚀': '当使用费用高于此卡片的其他卡片时触发的效果。',
@@ -268,7 +272,7 @@ function cardHtml(card){
                 ${raceHtml}
                 <div class="description">
                     ${keywordsHtml}
-                    <p>${card.mark}<i>${subMarkText}</i></p>
+                    <p>${card.mark}${subMarkText ? '<br/><i>' + subMarkText + '</i>' : ''}</p>
                 </div>
             </div>
             ${tooltipHtml}
@@ -284,8 +288,8 @@ function cardHtml(card){
             
             
             <div ${showStats}>
-                <div class="attack">${card.atk !== undefined ? card.atk : 0}</div>
-                <div class="health" title="${card.hp !== undefined ? card.hp : 0}/${card.maxHp !== undefined ? card.maxHp : 0}">
+                <div class="attack ${card.baseAtk !== undefined && card.atk > card.baseAtk ? 'buffed' : (card.baseAtk !== undefined && card.atk < card.baseAtk ? 'debuffed' : '')}">${card.atk !== undefined ? card.atk : 0}</div>
+                <div class="health ${card.baseMaxHp !== undefined && card.maxHp > card.baseMaxHp ? 'buffed' : (card.baseMaxHp !== undefined && card.maxHp < card.baseMaxHp ? 'debuffed' : '')} ${card.hp < card.maxHp ? 'damaged' : ''}" title="${card.hp !== undefined ? card.hp : 0}/${card.maxHp !== undefined ? card.maxHp : 0}">
                     <div class="health-text">${card.hp !== undefined ? card.hp : 0}</div>
                 </div>
                 <div class="health-bar-small">

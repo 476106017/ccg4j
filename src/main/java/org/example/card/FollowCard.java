@@ -18,6 +18,8 @@ public abstract class FollowCard extends AreaCard {
     private transient int atk = 0;
     private transient int hp = 0;
     private int maxHp = 0;
+    private Integer baseAtk = null;
+    private Integer baseMaxHp = null;
     private boolean canAttack = false;// 前端展示绿色边缘
     private boolean canDash = false;// 前端展示橙色边缘
     private transient boolean needSettle = false; // 是否需要结算
@@ -114,9 +116,25 @@ public abstract class FollowCard extends AreaCard {
         noLongerAtArea.forEach(effect -> effect.getEffect().accept(null));
     }
 
+    public void captureBaseStats() {
+        if (this.baseAtk == null) {
+            this.baseAtk = this.getAtk();
+        }
+        if (this.baseMaxHp == null) {
+            this.baseMaxHp = this.getMaxHp();
+        }
+    }
+
     public void addStatus(int atk, int hp) {
         if (atk == 0 && hp == 0)
             return;
+
+        // 捕获基础数值（如果还没捕获过）
+        if (this.baseAtk == null)
+            this.baseAtk = this.getAtk();
+        if (this.baseMaxHp == null)
+            this.baseMaxHp = this.getMaxHp();
+
         // region 构造消息
         StringBuilder sb = new StringBuilder();
         sb.append(this.getNameWithOwner()).append("获得了");
