@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.amulet;
 
+
+import org.example.game.Aura;
 import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
@@ -46,34 +48,24 @@ public class PrimeNumberShield extends AmuletCard {
                 }
         }));
 
-        addEffects((new Effect(this,this, EffectTiming.WhenAtArea, ()->{
-            ownerLeader().addEffect(new Effect(this, ownerLeader(), EffectTiming.BeforeDamaged,
-                obj->{
-                    Damage damage = (Damage) obj;
-
-                    int damagei = damage.getDamage();
-                    return damagei<2 || (damagei>2 && isUpgrade()) || damagei > MyMath.maxPrimeNum(damagei);
-                },
-                obj->{
-                    Damage damage = (Damage) obj;
-
-                    int damagei = damage.getDamage();
-                    if(damagei<=2){
-                        damage.setDamage(2);
-                        info.msg("质数盾将本次伤害变成2");
-                        return;
-                    }
-
-                    int i = MyMath.maxPrimeNum(isUpgrade()?damagei-1:damagei);
-                    int reduce = damagei - i;
-
-                    info.msg("质数盾为主战者抵挡了"+reduce+"点伤害");
-                    damage.setDamage(i);
-                }),true);
-        })));
-        addEffects((new Effect(this,this, EffectTiming.WhenNoLongerAtArea, ()->{
-            List<Effect> effectsFrom = ownerLeader().getEffectsFrom(this);
-            ownerLeader().getEffects().removeAll(effectsFrom);
-        })));
+        // 主战者光环：在场期间我方主战者受到的伤害只能是质数
+        addLeaderAura(Aura.Side.OWN, EffectTiming.BeforeDamaged,
+            obj -> {
+                int damagei = ((Damage) obj).getDamage();
+                return damagei<2 || (damagei>2 && isUpgrade()) || damagei > MyMath.maxPrimeNum(damagei);
+            },
+            obj -> {
+                Damage damage = (Damage) obj;
+                int damagei = damage.getDamage();
+                if(damagei<=2){
+                    damage.setDamage(2);
+                    info.msg("质数盾将本次伤害变成2");
+                    return;
+                }
+                int i = MyMath.maxPrimeNum(isUpgrade()?damagei-1:damagei);
+                int reduce = damagei - i;
+                info.msg("质数盾为主战者抵挡了"+reduce+"点伤害");
+                damage.setDamage(i);
+            });
     }
 }

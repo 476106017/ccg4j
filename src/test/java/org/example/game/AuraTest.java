@@ -6,6 +6,7 @@ import org.example.card.FollowCard;
 import org.example.card.ccg.fairy.amulet.WoodOfBrambles;
 import org.example.card.ccg.festival.follow.ccgm;
 import org.example.card.ccg.neutral.amulet.TestOfStrength;
+import org.example.card.ccg.nemesis.amulet.NilpotentEntity;
 import org.example.card.other.rule.amulet.HearthstoneBattleChess;
 import org.example.card.ccg.neutral.ThePlayer;
 import org.example.card.ccg.shaman.follow.Shiva;
@@ -154,5 +155,37 @@ class AuraTest {
         chess.removeWhenAtArea();
         assertFalse(f.hasKeyword("缴械"));
         assertFalse(f.hasKeyword("疾驰"), "原实现离场后疾驰残留");
+    }
+
+    private static int leaderDamageAfterAuras(PlayerInfo p, int dmg) {
+        Damage d = new Damage(p.getEnemy() == null ? p.getLeader() : p.getEnemy().getLeader(), p.getLeader(), dmg);
+        p.getLeader().useEffects(EffectTiming.BeforeDamaged, d);
+        return d.getDamage();
+    }
+
+    @Test
+    void nilpotentEntityLeaderAuraStacksAndCleansUp() {
+        GameInfo info = newGame();
+        PlayerInfo me = info.getPlayerInfos()[0];
+        NilpotentEntity a = me.getLeader().createCard(NilpotentEntity.class);
+        NilpotentEntity b = me.getLeader().createCard(NilpotentEntity.class);
+        me.summon(a);
+        me.summon(b);
+        assertEquals(3, leaderDamageAfterAuras(me, 5));
+        assertEquals(2, leaderDamageAfterAuras(me, 2), "3 点以下不变");
+        assertEquals(2, me.getLeader().snapshotAffectingCards().size(), "状态提示显示两张来源");
+
+        // 原实现：第二张因“不能叠加”没挂上，第一张离场后就没有减伤了
+        a.removeWhenAtArea();
+        assertEquals(3, leaderDamageAfterAuras(me, 5));
+
+        b.removeWhenAtArea();
+        assertEquals(5, leaderDamageAfterAuras(me, 5));
+        assertTrue(me.getLeader().snapshotAffectingCards().isEmpty(), "离场后状态提示不残留");
+        // 敌方主战者不受影响
+        PlayerInfo enemy = info.getPlayerInfos()[1];
+        NilpotentEntity c = me.getLeader().createCard(NilpotentEntity.class);
+        me.summon(c);
+        assertTrue(enemy.getLeader().activeAuras().isEmpty());
     }
 }

@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.amulet;
 
+
+import org.example.game.Aura;
 import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
@@ -44,21 +46,12 @@ public class NilpotentEntity extends AmuletCard {
                 }
         }));
 
-        addEffects((new Effect(this,this, EffectTiming.WhenAtArea, ()->{
-            ownerLeader().addEffect(new Effect(this, ownerLeader(), EffectTiming.BeforeDamaged,
-                obj->{
-                    Damage damage = (Damage) obj;
-                    return damage.getDamage() > 3;
-                },
-                obj->{
-                    Damage damage = (Damage) obj;
-                    damage.setDamage(3);
-                    info.msg("虚数物体将本次伤害变成3");
-                }),true);
-        })));
-        addEffects((new Effect(this,this, EffectTiming.WhenNoLongerAtArea, ()->{
-            List<Effect> effectsFrom = ownerLeader().getEffectsFrom(this);
-            ownerLeader().getEffects().removeAll(effectsFrom);
-        })));
+        // 主战者光环：在场期间我方主战者受到 4 点以上伤害时变为 3
+        addLeaderAura(Aura.Side.OWN, EffectTiming.BeforeDamaged,
+            obj -> ((Damage) obj).getDamage() > 3,
+            obj -> {
+                ((Damage) obj).setDamage(3);
+                info.msg("虚数物体将本次伤害变成3");
+            });
     }
 }
