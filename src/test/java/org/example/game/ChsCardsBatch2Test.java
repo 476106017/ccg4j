@@ -141,10 +141,13 @@ class ChsCardsBatch2Test {
 
         FollowCard theirs = enemy(info).getLeader().createCard(Shiva.class);
         theirs.addKeyword("守护");
-        enemy(info).getArea().add(theirs);
-        // 测试环境里只有 0 号玩家的 getEnemy() 正确，直接触发我方主战者的“敌方召唤时”
-        leader.useEffects(EffectTiming.WhenEnemySummon, new ArrayList<AreaCard>(List.of(theirs)));
-        assertFalse(theirs.hasKeyword("守护"), "敌方召唤的随从也被沉默");
+        enemy(info).summon(theirs);
+        assertTrue(theirs.hasKeyword("守护"), "每回合只沉默第一个被召唤的随从");
+        info.setTotalTurns(info.getTotalTurns() + 1);
+        FollowCard next = enemy(info).getLeader().createCard(Shiva.class);
+        next.addKeyword("守护");
+        enemy(info).summon(next);
+        assertFalse(next.hasKeyword("守护"), "下一回合敌方召唤的第一个随从被沉默");
     }
 
     @Test

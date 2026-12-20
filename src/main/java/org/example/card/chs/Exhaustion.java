@@ -24,7 +24,7 @@ import java.util.function.Consumer;
     rarity = CardRarity.GOLD,
     cost = 5,
     mark = """
-        你的主战者技能变为“被动：一个随从被召唤后，将其沉默”
+        你的主战者技能变为“被动：每回合第一个被召唤的随从，将其沉默”
         """
 )
 public class Exhaustion extends SpellCard {
@@ -57,7 +57,9 @@ public class Exhaustion extends SpellCard {
         private String mark = "";
         private String overDrawMark = "";
         private String skillName = "疲竭";
-        private String skillMark = "被动：一个随从被召唤后，将其沉默";
+        private String skillMark = "被动：每回合第一个被召唤的随从，将其沉默";
+        /** 上次沉默发生在第几回合（双方各自的回合都算一回合） */
+        private transient int silencedTurn = -1;
         private int skillCost = 0;
 
         @Override
@@ -80,8 +82,14 @@ public class Exhaustion extends SpellCard {
             setCanUseSkill(false);
             Consumer<Object> silence = obj -> {
                 if (!(obj instanceof List<?> list)) return;
+                int turn = getInfo().getTotalTurns();
+                if (silencedTurn == turn) return;// 本回合已经沉默过一个
                 for (Object o : list) {
-                    if (o instanceof FollowCard f && f.atArea()) f.purify();
+                    if (o instanceof FollowCard f && f.atArea()) {
+                        silencedTurn = turn;
+                        f.purify();
+                        return;
+                    }
                 }
             };
             getEffects().add(new Effect(this, this, EffectTiming.WhenSummon, silence));

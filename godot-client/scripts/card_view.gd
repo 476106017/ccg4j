@@ -41,6 +41,7 @@ var _mark: Panel
 var _equip: Panel            ## 战场紧凑版：挂在随从下沿的装备签条
 var _deco: Panel             ## 内框线：法术、护符、守护随从各有自己的内框，强化类型辨识
 var _mech: HBoxContainer       ## 战场卡底部：亡语骷髅 / 触发闪电（炉石风格）
+var _silence: Label         ## 战场卡被沉默时底部的“沉默”标记
 var _emblem: Emblem          ## 类型徽记：法术（四角星）、护符（宝石）、守护（盾牌）
 var _equip_label: Label
 var _glow_style: StyleBoxFlat
@@ -197,6 +198,15 @@ func _build() -> void:
 	_mech.position = Vector2(0, h - 36)
 	_mech.visible = false
 	add_child(_mech)
+	_silence = UI.label("沉默", 13, Color(0.85, 0.78, 1.0), true)
+	_silence.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_silence.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_silence.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.22))
+	_silence.add_theme_constant_override("outline_size", 5)
+	_silence.size = Vector2(w, 20)
+	_silence.position = Vector2(0, h - 34)
+	_silence.visible = false
+	add_child(_silence)
 
 	_chips = HBoxContainer.new()
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -487,7 +497,14 @@ func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
 	for ch in _mech.get_children():
 		ch.queue_free()
 	# 光环赋予的效果（auraMark）也算：例如荆棘之森在场时，全体随从显示触发图标
-	var mech: Array = mechanics(str(data.get("mark", "")) + "\n" + str(_s("auraMark", ""))) if compact and not is_back else []
+	var silenced := bool(_s("silenced", false))
+	var mech: Array = mechanics(str(data.get("mark", "")) + "\n" + str(_s("auraMark", ""))) if compact and not is_back and not silenced else []
+	_silence.visible = silenced and compact and not is_back
+	# 护符的触发闪电画进六边形徽记中间，不再单独放一行挡住卡面
+	_emblem.bolt = kind == "amulet" and mech.has("trigger")
+	_emblem.queue_redraw()
+	if _emblem.bolt:
+		mech = mech.filter(func(k): return k != "trigger")
 	for k in mech:
 		var mi := MechIcon.new()
 		mi.kind = k
@@ -558,6 +575,7 @@ class MechIcon extends Control:
 class Emblem extends Control:
 	var kind := ""
 	var tint := Color.WHITE
+	var bolt := false   ## 护符有场上触发效果：宝石换成闪电
 
 	func _draw() -> void:
 		var c := size / 2.0
@@ -586,11 +604,16 @@ class Emblem extends Control:
 					var a := -PI / 2 + i * TAU / 6
 					hexa.append(c + Vector2(cos(a), sin(a)) * 13.0)
 				draw_colored_polygon(hexa, Color(0.04, 0.16, 0.14))
-				var gem := PackedVector2Array()
-				for i in 6:
-					var a := -PI / 2 + i * TAU / 6
-					gem.append(c + Vector2(cos(a), sin(a)) * 7.5)
-				draw_colored_polygon(gem, tint)
+				if bolt:
+					var s := 9.5
+					draw_colored_polygon(PackedVector2Array([c + Vector2(0.2, -1) * s, c + Vector2(-0.55, 0.15) * s, c + Vector2(-0.05, 0.15) * s,
+						c + Vector2(-0.25, 1) * s, c + Vector2(0.55, -0.2) * s, c + Vector2(0.05, -0.2) * s]), Color(1.0, 0.86, 0.3))
+				else:
+					var gem := PackedVector2Array()
+					for i in 6:
+						var a := -PI / 2 + i * TAU / 6
+						gem.append(c + Vector2(cos(a), sin(a)) * 7.5)
+					draw_colored_polygon(gem, tint)
 				hexa.append(hexa[0])
 				draw_polyline(hexa, tint, 1.5, true)
 # endregion
@@ -696,7 +719,11 @@ func description_bbcode() -> String:
 	var text := ""
 	if parts.size() > 0:
 		text += "[color=#f5c862][b]" + " ".join(parts) + "[/b][/color]\n"
-	text += _escape(str(_s("mark", "")).strip_edges())
+	if bool(_s("silenced", false)):
+		# 被沉默：原效果灰色划掉
+		text += "[color=#c8b8ff][b]已被沉默[/b][/color]\n[color=#8a8794][s]" + _escape(str(_s("mark", "")).strip_edges()) + "[/s][/color]"
+	else:
+		text += _escape(str(_s("mark", "")).strip_edges())
 	var aura := str(_s("auraMark", "")).strip_edges()
 	if aura != "":
 		text += ("\n" if text.strip_edges() != "" else "") + "[color=#9be38a]" + _escape(aura) + "[/color]"
@@ -736,6 +763,7 @@ func _show_back() -> void:
 	_deco.visible = false
 	_emblem.visible = false
 	_mech.visible = false
+	_silence.visible = false
 	m.set_shader_parameter("color_a", Color(0.12, 0.06, 0.25))
 	m.set_shader_parameter("color_b", Color(0.55, 0.40, 0.95))
 	m.set_shader_parameter("shimmer", 0.4)

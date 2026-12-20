@@ -55,19 +55,16 @@ public class ShadowShaman extends FollowCard {
 
         public void init() {
             setPlay(new Play(()->{
+                // 先记下前3个位置上的随从再同时结算：原来逐个打，前面的随从一死后面的位置就往前挪，会漏打或打错
                 List<AreaCard> area = enemyPlayer().getArea();
-                if(area.size()>0 && area.get(0) instanceof FollowCard followCard){
-                    info.msg(getNameWithOwner() + "命中了" + followCard.getId());
-                    new Damage(getParent(),followCard,3).apply();
+                List<org.example.game.GameObj> hits = new java.util.ArrayList<>();
+                for (int i = 0; i < Math.min(3, area.size()); i++) {
+                    if (area.get(i) instanceof FollowCard followCard) {
+                        info.msg(getNameWithOwner() + "命中了" + followCard.getId());
+                        hits.add(followCard);
+                    }
                 }
-                if(area.size()>1 && area.get(1) instanceof FollowCard followCard){
-                    info.msg(getNameWithOwner() + "命中了" + followCard.getId());
-                    new Damage(getParent(),followCard,3).apply();
-                }
-                if(area.size()>2 && area.get(2) instanceof FollowCard followCard){
-                    info.msg(getNameWithOwner() + "命中了" + followCard.getId());
-                    new Damage(getParent(),followCard,3).apply();
-                }
+                if (!hits.isEmpty()) info.damageMulti(this, hits, 3);
             }));
         }
     }

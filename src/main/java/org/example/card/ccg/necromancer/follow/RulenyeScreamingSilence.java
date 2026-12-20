@@ -35,6 +35,8 @@ import org.example.constant.CardRarity;
 )
 public class RulenyeScreamingSilence extends FollowCard {
 
+    static final String NAME = "绝叫沉默·鲁鲁纳伊";
+
     public String getSubMark() {
         return subMark.replaceAll("\\{}", ownerPlayer().getCount(DEATH_PREFIX+getName())+"");
     }
@@ -45,7 +47,7 @@ public class RulenyeScreamingSilence extends FollowCard {
             () -> {
                 int x = ownerPlayer().getCount(DEATH_PREFIX+getName());
                 addStatus(x,0);
-                if(x>=10){
+                if(x>10){
                     info.exile(enemyPlayer().getAreaRandomFollow());
                     info.damageEffect(this,enemyLeader(),3);
                     info.exile(this);
@@ -74,13 +76,14 @@ public class RulenyeScreamingSilence extends FollowCard {
     public static class ScreamDiffusion extends SpellCard {
 
         public String getSubMark() {
-            return subMark.replaceAll("\\{}", ownerPlayer().getCount(DEATH_PREFIX+getName())+"");
+            return subMark.replaceAll("\\{}", (getInfo() == null ? 0 : ownerPlayer().getCount(DEATH_PREFIX + NAME)) + "");
         }
 
         public void init() {
             setPlay(new Play(
                 ()->{
-                    int x = ownerPlayer().getCount(DEATH_PREFIX+getName());
+                    // 统计的是鲁鲁纳伊的死亡数（原来用了本法术自己的名字，永远是0，一个都召唤不出来）
+                    int x = ownerPlayer().getCount(DEATH_PREFIX + NAME);
                     List<AreaCard> list = new ArrayList<>();
                     for (int i = 0; i < x; i++) {
                         RulenyeScreamingSilence screamingSilence = createCard(RulenyeScreamingSilence.class);

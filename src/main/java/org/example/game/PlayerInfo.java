@@ -230,7 +230,9 @@ public class PlayerInfo implements Serializable {
     }
 
     public PlayerInfo getEnemy() {
-        return info.anotherPlayerBySession(getSession());
+        // 按对象本身找另一方：原来按 session 找，双方 session 相同（都为 null 等）时会找错人
+        PlayerInfo[] ps = info.getPlayerInfos();
+        return ps[0] == this ? ps[1] : ps[0];
     }
 
     public Integer getCount(String key) {
@@ -309,8 +311,15 @@ public class PlayerInfo implements Serializable {
             return false;
         }
         info.msg(this.name + "正在葬送：" + followCard.getName());
-        followCard.purify();
         followCard.removeWhenNotAtArea();
+        // 以沉默状态出场再死亡：先清掉关键词和全部效果（原来先调 purify，但不在场时 purify 直接返回，
+        // 结果入场效果、亡语、复生照样触发）
+        followCard.setSilenced(true);
+        followCard.getKeywords().clear();
+        followCard.getEffects().clear();
+        followCard.getAuras().clear();
+        followCard.getLeaderAuras().clear();
+        followCard.addHistory("", "被葬送");
         summon(followCard);
         followCard.death();
         return true;
@@ -800,6 +809,14 @@ public class PlayerInfo implements Serializable {
     public void summon(List<AreaCard> summonedCards) {
         String cardsStr = summonedCards.stream().map(AreaCard::getName).collect(Collectors.joining("、"));
         info.msg(getName() + "召唤了" + summonedCards.stream().map(AreaCard::getId).collect(Collectors.joining("、")));
+        // 召唤到谁的场上就归谁：卡牌如果用错了创建方（比如给对手召唤却用自己的 createCard），
+        // 归属和所在战场不一致，引擎会认为它“不在场”，伤害、效果都对它无效
+        int me = info.getPlayerInfos()[0] == this ? 0 : 1;
+        for (AreaCard c : summonedCards) {
+            if (c.owner != me) {
+                c.owner = me;
+            }
+        }
         addArea(summonedCards);
         info.useAreaCardEffectBatch(summonedCards, EffectTiming.Entering);
 

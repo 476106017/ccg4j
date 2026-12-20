@@ -32,9 +32,7 @@ import org.example.constant.CardRarity;
 public class PlaguedGrain extends SpellCard {
 
     public void init() {
-        setPlay(new Play(()->ownerPlayer().getAreaFollowsAsGameObj(),
-            true,
-            obj->{
+        setPlay(new Play(()->{
                 ownerPlayer().countToGraveyard(3);
                 List<Card> addCards = new ArrayList<>();
                 addCards.add(createCard(Crate.class));

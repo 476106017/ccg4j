@@ -24,14 +24,21 @@ import org.example.constant.CardRarity;
     mark = """
         战吼：如果本场对战中发动亡语的卡牌数大于5，则获得+4/+4、突进
         亡语：墓地+1
-        """
+        """,
+    subMark = "本场对战发动亡语{}次"
 )
 public class MinoDaydreamingReaper extends FollowCard {
+
+    @Override
+    public String getSubMark() {
+        int n = getInfo() == null ? 0 : ownerPlayer().getCount(EffectTiming.DeathRattle.getName());
+        return subMark.replace("{}", String.valueOf(n));
+    }
 
     public void init() {
         setMaxHp(getHp());
         setPlay(new Play(()->{
-            if(ownerPlayer().getCount(EffectTiming.DeathRattle.getName()) >= 5){
+            if(ownerPlayer().getCount(EffectTiming.DeathRattle.getName()) > 5){
                 addStatus(4,4);
                 addKeyword("突进");
             }

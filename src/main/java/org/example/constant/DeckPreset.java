@@ -186,15 +186,17 @@ public class DeckPreset {
             ImmortalAegis.class, Focus.class, Focus.class, Scavenge.class, NilpotentEntity.class
         ));
         deckLeader.put("无限造物", Yuwan.class);
+        // 随从 25 / 装备 9 / 法术 6：原来装备 13 张、随从只有 21 张，经常抽到装备却没有随从可装
         decks.put("dota",List.of(
-            Roshan.class, Nevermore.class,Nevermore.class, FacelessVoid.class,FacelessVoid.class,
+            Roshan.class, Nevermore.class,Nevermore.class,Nevermore.class, FacelessVoid.class,FacelessVoid.class,FacelessVoid.class,
             DefenceTower.class,DefenceTower.class,DefenceTower.class,Slark.class,Slark.class,
-            RoosterCrow.class, RoosterCrow.class, RoosterCrow.class,Vanguard.class, Vanguard.class,
-            PoorMansSheild.class, PoorMansSheild.class, PoorMansSheild.class,DragonHeart.class, DragonHeart.class,
-            TeleportToBattleGround.class, TeleportToBattleGround.class, TeleportToBattleGround.class, KingLeoric.class, KingLeoric.class,
-            PhantomAssassin.class, PhantomAssassin.class,Alchemist.class,Alchemist.class, DivineRapier.class,
-            MaskOfMadness.class, MaskOfMadness.class, ArcaneBoots.class,ArcaneBoots.class,ArcaneBoots.class,
-            ShadowShaman.class,ShadowShaman.class,ShadowShaman.class,Zelgenea.class,Zelgenea.class
+            KingLeoric.class, KingLeoric.class, KingLeoric.class,
+            PhantomAssassin.class, PhantomAssassin.class, PhantomAssassin.class,Alchemist.class,Alchemist.class,
+            ShadowShaman.class,ShadowShaman.class,ShadowShaman.class,Zelgenea.class,Zelgenea.class,
+            RoosterCrow.class, RoosterCrow.class, RoosterCrow.class,
+            TeleportToBattleGround.class, TeleportToBattleGround.class, TeleportToBattleGround.class,
+            Vanguard.class, Vanguard.class, PoorMansSheild.class, PoorMansSheild.class, DragonHeart.class,
+            MaskOfMadness.class, ArcaneBoots.class, ArcaneBoots.class, DivineRapier.class
         ));
         decks.put("派对咖",List.of(
             CallingOtaku.class, CallingOtaku.class, CallingOtaku.class, OutOfThinAir.class, OutOfThinAir.class,

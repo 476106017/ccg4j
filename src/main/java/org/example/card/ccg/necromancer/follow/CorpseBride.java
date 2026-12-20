@@ -32,6 +32,7 @@ public class CorpseBride extends FollowCard {
         setPlay(new Play(()->{
             Derivant.Ghost ghost = createCard(Derivant.Ghost.class);
             ownerPlayer().costMoreGraveyardCountTo(8,x -> ghost.addStatus(x,x));
+            ownerPlayer().summon(ghost);// 原来只创建、加了属性，没召唤到场上
         }));
     }
 }

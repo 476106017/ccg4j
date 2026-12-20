@@ -37,6 +37,7 @@ public abstract class FollowCard extends AreaCard {
         }
     }
     private int maxHp = hp;
+    private boolean silenced = false;// 被沉默过：前端把描述划掉、隐藏亡语/触发图标
     private boolean canAttack = false;// 前端展示绿色边缘
     private boolean canDash = false;// 前端展示橙色边缘
     private transient boolean needSettle = false; // 是否需要结算
@@ -158,6 +159,7 @@ public abstract class FollowCard extends AreaCard {
             return;
         info.msg(this.getNameWithOwner() + "被沉默！");
         addHistory("使其被沉默", "被沉默");
+        silenced = true;
         getKeywords().clear();
         // 沉默也会让它提供的光环失效（原来只清了效果，像阿秋霸这种全场守护在沉默后依然生效）
         getAuras().clear();

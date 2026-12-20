@@ -20,7 +20,7 @@ import org.example.constant.CardRarity;
     atk = 3,
     hp = 4,
     mark = """
-        战吼：随机绞碎牌堆的1个随从，墓地+3
+        战吼：葬送牌库中随机1个随从，墓地+2
         """
 )
 public class MeatGrinder extends FollowCard {
@@ -29,11 +29,13 @@ public class MeatGrinder extends FollowCard {
         setMaxHp(getHp());
         setPlay(new Play(()->{
             FollowCard deckRandomFollow = ownerPlayer().getDeckRandomFollow();
-            if(deckRandomFollow==null) return;// 牌库没有随从时原来空指针
-            deckRandomFollow.removeWhenNotAtArea();
-            ownerPlayer().addGraveyard(deckRandomFollow);
-
-            ownerPlayer().countToGraveyard(3);
+            if(deckRandomFollow!=null && !ownerPlayer().burial(deckRandomFollow)){
+                // 场上满了葬送不了：直接绞碎送进墓地（同样亮出来给双方看）
+                deckRandomFollow.removeWhenNotAtArea();
+                info.msg(ownerPlayer().getName() + "正在葬送：" + deckRandomFollow.getName() + "（场上已满，直接送入墓地）");
+                ownerPlayer().addGraveyard(deckRandomFollow);
+            }
+            ownerPlayer().countToGraveyard(2);
         }));
     }
 }

@@ -101,6 +101,9 @@ var keyword_label: RichTextLabel
 var ticker: VBoxContainer
 var log_panel: PanelContainer
 var log_text: RichTextLabel
+var log_preview: CardView      ## 战报里悬停卡名时显示的原始卡面
+var _name_re: RegEx = null     ## 匹配战报里卡名的正则（按卡牌目录生成，目录变化时重建）
+var _name_re_n := -1
 var arrow: Line2D
 var arrow_head: Polygon2D
 var swap_overlay: Control
@@ -279,8 +282,16 @@ func _build() -> void:
 	log_text.add_theme_font_override("normal_font", UI.font())
 	log_text.add_theme_font_size_override("normal_font_size", 14)
 	log_text.add_theme_color_override("default_color", UI.TEXT)
+	log_text.meta_underlined = false
+	log_text.meta_hover_started.connect(_on_log_card_hover)
+	log_text.meta_hover_ended.connect(func(_m): log_preview.visible = false)
 	log_panel.add_child(log_text)
 	layer_ui.add_child(log_panel)
+	log_preview = CardView.new({"name": ""}, false)
+	log_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_preview.visible = false
+	log_preview.z_index = 97
+	layer_ui.add_child(log_preview)
 
 	preview = CardView.new({"name": ""}, false)
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -797,6 +808,7 @@ func on_message(channel: String, data: Variant) -> void:
 			_log(text, false)
 			_maybe_enemy_attack(text)
 			_maybe_enemy_play(text)
+			_maybe_burial(text)
 			_maybe_deck_buff(text)
 		"borderland-invaded":
 			_show_banner("被猎杀者入侵！", Color(1, 0.4, 0.35))
@@ -859,6 +871,7 @@ func reset() -> void:
 
 func _apply_board(new_board: Dictionary) -> void:
 	var old := board
+	var equips_before := _snapshot_equips()
 	board = new_board
 	var me: Dictionary = new_board.get("me", {})
 	var enemy: Dictionary = new_board.get("enemy", {})
@@ -875,6 +888,7 @@ func _apply_board(new_board: Dictionary) -> void:
 			leaving_hand[id] = my_hand_views[id]
 	_sync_area(me.get("area", []), my_area_views, _my_row_y(), false, leaving_hand, old)
 	_sync_area(enemy.get("area", []), enemy_area_views, _enemy_row_y(), true, {}, old)
+	_play_equip_breaks(equips_before, new_board)
 	# 离开手牌但没有上场的：法术、洗回牌库、被弃掉的牌
 	for id in leaving_hand.keys():
 		var v: CardView = leaving_hand[id]
@@ -1884,7 +1898,7 @@ func _process(delta: float) -> void:
 
 
 func _log(text: String, warn: bool) -> void:
-	var t := text.replace("[", "［").replace("]", "］")
+	var t := _link_card_names(text.replace("[", "［").replace("]", "］"))
 	log_text.append_text(("[color=#ff8a7a]" if warn else "") + t + ("[/color]" if warn else "") + "\n")
 	var l := UI.label(text, 13, Color(1, 0.6, 0.55) if warn else Color(0.88, 0.88, 0.92))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1903,6 +1917,162 @@ func _log(text: String, warn: bool) -> void:
 			l.queue_free())
 	if warn:
 		_toast(text)
+
+
+# region 葬送动画
+## 服务端发“玩家名正在葬送：卡名”：被葬送的随从在那一方战场最右边以沉默状态出场，碎裂后落进墓地
+func _maybe_burial(text: String) -> void:
+	var i := text.find("正在葬送：")
+	if i <= 0:
+		return
+	var who := text.substr(0, i)
+	var mine := board.get("me") is Dictionary and str(board["me"].get("name", "")) == who
+	var theirs := board.get("enemy") is Dictionary and str(board["enemy"].get("name", "")) == who
+	if not mine and not theirs:
+		return
+	var card_name := text.substr(i + "正在葬送：".length()).get_slice("（", 0).strip_edges()
+	var card: Dictionary = (Catalog.by_name[card_name] as Dictionary).duplicate() if Catalog.by_name.has(card_name) else {"name": card_name, "TYPE": "FOLLOW"}
+	card["keywords"] = []   # 葬送是沉默状态出场
+	var views: Dictionary = my_area_views if mine else enemy_area_views
+	var row_y := _my_row_y() if mine else _enemy_row_y()
+	var n := views.size() + 1
+	var slot := _area_slot(n - 1, n, row_y)
+	var v := CardView.new(card, true)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.z_index = 85
+	v.pivot_offset = v.size / 2.0
+	v.position = slot
+	v.scale = Vector2(0.2, 0.2)
+	v.modulate = Color(0.75, 0.8, 1.0, 0.0)
+	layer_fx.add_child(v)
+	var leader: LeaderView = my_leader if mine else enemy_leader
+	var grave := leader.grave_anchor()
+	var c := slot + v.size / 2.0
+	var tw := v.create_tween()
+	# 出场
+	tw.set_parallel(true)
+	tw.tween_property(v, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(v, "modulate", Color(0.75, 0.8, 1.0, 1.0), 0.2)
+	tw.set_parallel(false)
+	tw.tween_callback(func(): _burst(c, Color(0.55, 0.75, 1.0), 14))
+	tw.tween_interval(0.35)
+	# 死亡：变灰抖动、碎裂
+	tw.tween_property(v, "modulate", Color(0.45, 0.45, 0.5, 1.0), 0.15)
+	for k in 2:
+		tw.tween_property(v, "rotation_degrees", 5.0 if k == 0 else -5.0, 0.05)
+	tw.tween_property(v, "rotation_degrees", 0.0, 0.04)
+	tw.tween_callback(func(): _burst(c, Color(0.5, 0.35, 0.65), 22))
+	# 落进墓地
+	tw.set_parallel(true)
+	tw.tween_property(v, "position", grave - v.size / 2.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(v, "scale", Vector2(0.15, 0.15), 0.35)
+	tw.tween_property(v, "modulate:a", 0.0, 0.35)
+	tw.set_parallel(false)
+	tw.tween_callback(func():
+		leader.pulse_stats()
+		v.queue_free())
+# endregion
+
+
+# region 装备破坏动画
+## 记下场上每个随从挂的装备名和装备签条的位置（棋盘更新前调用）
+func _snapshot_equips() -> Dictionary:
+	var out := {}
+	for views in [my_area_views, enemy_area_views]:
+		for id in views.keys():
+			var v: CardView = views[id]
+			if not is_instance_valid(v):
+				continue
+			var eq := v.equipment()
+			if eq.is_empty():
+				continue
+			var tag := v.equip_panel()
+			var r := tag.get_global_rect() if tag != null and tag.visible else v.get_global_rect()
+			out[int(id)] = {"name": str(eq.get("name", "装备")), "rect": r}
+	return out
+
+
+## 原来挂着装备、现在没了（被破坏、耐久用完，或随从一起死了）：在原位置碎掉
+func _play_equip_breaks(before: Dictionary, new_board: Dictionary) -> void:
+	if before.is_empty():
+		return
+	var now := {}
+	for side in ["me", "enemy"]:
+		var p = new_board.get(side)
+		if not (p is Dictionary):
+			continue
+		for c in p.get("area", []):
+			if c is Dictionary and c.get("id") != null:
+				var e = c.get("equipmentInfo", c.get("equipment"))
+				now[int(c["id"])] = str(e.get("name", "")) if e is Dictionary else ""
+	for id in before.keys():
+		var b: Dictionary = before[id]
+		if now.get(id, "") == b["name"]:
+			continue
+		_equip_shatter(b["name"], b["rect"])
+
+
+func _equip_shatter(eq_name: String, r: Rect2) -> void:
+	var tag := PanelContainer.new()
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_stylebox_override("panel", UI.box(Color(0.30, 0.22, 0.45, 0.95), 6, Color(0.85, 0.75, 1.0), 2))
+	var l := UI.label(eq_name, 13, Color(1, 0.95, 1.0), true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_child(l)
+	tag.z_index = 92
+	layer_fx.add_child(tag)
+	tag.size = Vector2(maxf(r.size.x, 90), maxf(r.size.y, 24))
+	tag.position = r.get_center() - tag.size / 2.0
+	tag.pivot_offset = tag.size / 2.0
+	var c := r.get_center()
+	var tw := tag.create_tween()
+	# 先抖两下，再裂开放大消散，迸出银色碎片
+	for i in 3:
+		tw.tween_property(tag, "rotation_degrees", 7.0 if i % 2 == 0 else -7.0, 0.05)
+	tw.tween_property(tag, "rotation_degrees", 0.0, 0.04)
+	tw.tween_callback(func():
+		_burst(c, Color(0.85, 0.85, 0.95), 30)
+		_burst(c, Color(0.70, 0.55, 1.0), 14)
+		_float_text(c + Vector2(0, -24), eq_name + " 破碎", Color(0.85, 0.80, 1.0), 18))
+	tw.set_parallel(true)
+	tw.tween_property(tag, "scale", Vector2(1.5, 0.6), 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(tag, "modulate", Color(2, 2, 2, 0), 0.28)
+	tw.chain().tween_callback(tag.queue_free)
+# endregion
+
+
+## 战报里的卡名：黄色下划线链接，悬停看原始卡面
+func _link_card_names(t: String) -> String:
+	if Catalog.by_name.size() != _name_re_n:
+		_name_re_n = Catalog.by_name.size()
+		var names: Array = Catalog.by_name.keys().filter(func(n): return str(n).length() >= 2)
+		names.sort_custom(func(a, b): return str(a).length() > str(b).length())   # 长名优先，“僵尸新娘”不会被拆成“僵尸”
+		var parts := []
+		for n in names:
+			parts.append(_re_escape(str(n)))
+		_name_re = RegEx.create_from_string("(" + "|".join(parts) + ")") if not parts.is_empty() else null
+	if _name_re == null:
+		return t
+	return _name_re.sub(t, "[url=$1][color=#f5c862][u]$1[/u][/color][/url]", true)
+
+
+func _re_escape(s: String) -> String:
+	var out := ""
+	for ch in s:
+		out += ("\\" + ch) if ".*+?()[]{}|^$\\".contains(ch) else ch
+	return out
+
+
+func _on_log_card_hover(meta: Variant) -> void:
+	var n := str(meta)
+	if not Catalog.by_name.has(n):
+		return
+	log_preview.set_card((Catalog.by_name[n] as Dictionary).duplicate())
+	log_preview.set_highlight("")
+	# 放在战报面板左边，和鼠标同高（不超出屏幕）
+	var y := clampf(get_global_mouse_position().y - CardView.FULL_SIZE.y / 2.0, 8.0, _h() - CardView.FULL_SIZE.y - 8.0)
+	log_preview.position = Vector2(log_panel.position.x - CardView.FULL_SIZE.x - 12, y)
+	log_preview.visible = true
 
 
 func _toast(text: String) -> void:

@@ -9,6 +9,8 @@ signal skill_drag(started: bool, global_pos: Vector2)   ## 从技能按钮拖出
 signal effects_hover(on: bool, statuses: Array)   ## 鼠标移到“状态与效果”上：显示来源卡牌
 signal effects_clicked(statuses: Array)   ## 点击“！”：打开大图详情，逐张查看来源卡牌
 
+const BASE_HP_MAX := 30   ## 主战者初始生命上限
+
 var is_enemy := false
 var player: Dictionary = {}
 var leader_id := -1
@@ -31,7 +33,6 @@ var _gems: HBoxContainer
 var _stats: HBoxContainer  ## 牌库 / 墓地 / 手牌：图标 + 数字，悬停看是哪一项
 var _stat_deck: Control
 var _stat_grave: Control
-var _stat_hand: Control
 var _block: BlockShield       ## 血量上方的格挡盾牌（类似炉石护甲），数字是剩余可抵消的伤害
 var block := 0
 var _status: Panel           ## 头像右上角的“！”图标：有状态或效果时出现，悬停显示概览、点击打开大图详情
@@ -161,7 +162,6 @@ func _build() -> void:
 	add_child(_stats)
 	_stat_deck = _make_stat("files")
 	_stat_grave = _make_stat("tombstone")
-	_stat_hand = _make_stat("poker-hand")
 
 	_status = UI.badge(Color(0.95, 0.62, 0.10), 34, "!", 24)
 	_status.position = Vector2(100, 2)
@@ -207,6 +207,19 @@ func set_player(p: Dictionary) -> void:
 	_update_block(p)
 	(_hp.get_node("Text") as Label).text = str(int(p.get("hp", 0)))
 	_hp.tooltip_text = "%d / %d" % [int(p.get("hp", 0)), int(p.get("hpMax", 0))]
+	# 和随从一样上色：没满血红色；满血时上限被加了绿色、被减了黄色（主战者初始上限 30）
+	var hp_now := int(p.get("hp", 0))
+	var hp_max := int(p.get("hpMax", 30))
+	var hp_col := Color.WHITE
+	if hp_now < hp_max:
+		hp_col = CardView.STAT_HURT
+	elif hp_max > BASE_HP_MAX:
+		hp_col = CardView.STAT_BUFF
+	elif hp_max < BASE_HP_MAX:
+		hp_col = CardView.STAT_DEBUFF
+	var hp_l := _hp.get_node("Text") as Label
+	hp_l.add_theme_color_override("font_color", hp_col)
+	hp_l.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02) if hp_col != Color.WHITE else Color(0, 0, 0, 0.85))
 
 	var skill_cost = leader.get("skillCost", 0)
 	var skill_name := str(leader.get("skillName", "技能")) if leader.get("skillName") != null else "技能"
@@ -262,11 +275,9 @@ func set_player(p: Dictionary) -> void:
 		plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_gems.add_child(plus)
 
-	var hand_n := (p.get("hand") as Array).size() if p.get("hand") is Array else 0
 	var over := str(leader.get("overDrawMark", "")) if leader.get("overDrawMark") != null else ""
 	_set_stat(_stat_deck, int(p.get("deckCount", 0)), "牌库 %d 张\n牌库抽空时：%s" % [int(p.get("deckCount", 0)), over if over != "" else "无特殊效果"])
 	_set_stat(_stat_grave, int(p.get("graveyardCount", 0)), "墓地 %d 张" % int(p.get("graveyardCount", 0)))
-	_set_stat(_stat_hand, hand_n, "手牌 %d 张" % hand_n)
 
 	statuses = p.get("leaderStatuses", []) if p.get("leaderStatuses") is Array else []
 	# 有状态或主战者效果时，在头像右上角显示一个“！”图标（类似触发标记），悬停查看是哪些卡牌提供的

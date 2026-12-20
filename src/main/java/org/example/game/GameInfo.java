@@ -1083,6 +1083,10 @@ public class GameInfo implements Serializable {
         msg(turnMsg);// msg() 会同时写入对战日志
         beforeTurn();
         thisPlayer().draw(1);
+        // 回合开始抽牌引发的效果（谷物箱这类“抽到时自动施放”等）马上结算。
+        // 原来要等玩家下一个操作才顺带结算，看起来像没有触发
+        startEffect();
+        if (gameset) return;
 
         ScheduledExecutorService scheduler = roomSchedule.get(getRoom());
         if (scheduler == null) {

@@ -34,10 +34,13 @@ public class RoosterCrow extends SpellCard {
             () -> {
                 Leader leader = ownerLeader();
                 leader.addEffect(new Effect(this,leader,EffectTiming.EnemyEndTurn,3,()->{
+                    // 对手的天灾军团必须由对手创建：原来用自己的 createCard，兵站在对手场上却归属自己，
+                    // 引擎认为它“不在场”，影压等伤害全被跳过
+                    Leader enemyLeader = enemyPlayer().getLeader();
                     List<AreaCard> cards = new ArrayList<>();
-                    cards.add(createCard(SentinelCorps.class));
-                    cards.add(createCard(SentinelCorps.class));
-                    cards.add(createCard(SentinelCorps.class));
+                    cards.add(enemyLeader.createCard(ScourgeCorps.class));
+                    cards.add(enemyLeader.createCard(ScourgeCorps.class));
+                    cards.add(enemyLeader.createCard(ScourgeCorps.class));
                     enemyPlayer().summon(cards);
 
                     cards = new ArrayList<>();
