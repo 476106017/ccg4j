@@ -165,6 +165,8 @@ public class GameInfo implements Serializable {
         oppositePlayer.getAreaAsCard().forEach(f->f.setSubMarkStr(f.getSubMark()));
         thisPlayer.getAreaFollowsAsFollow().forEach(FollowCard::refreshEquipmentInfo);
         oppositePlayer.getAreaFollowsAsFollow().forEach(FollowCard::refreshEquipmentInfo);
+        thisPlayer.getAreaFollowsAsFollow().forEach(FollowCard::refreshAuraMark);
+        oppositePlayer.getAreaFollowsAsFollow().forEach(FollowCard::refreshAuraMark);
         // endregion 加载补充信息
         thisPlayer.getAreaAsCard().forEach(f->f.setSubMarkStr(f.getSubMark()));
         thisPlayer.getAreaFollowsAsFollow().forEach(f->{

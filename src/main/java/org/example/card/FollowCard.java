@@ -19,6 +19,8 @@ public abstract class FollowCard extends AreaCard{
     protected int hp = 0;
 
     /** 原始攻击力/生命上限（卡面印的数字），前端据此把被增益的数字显示成绿色、被削弱的显示成暗黄色 */
+    /** 光环赋予的效果说明（每次推送棋盘时刷新），前端追加在描述后面 */
+    private String auraMark = "";
     private Integer baseAtk = null;
     private Integer baseHp = null;
 
@@ -201,4 +203,37 @@ public abstract class FollowCard extends AreaCard{
         info.pushInfo();
 
     }
+
+    // region 光环
+    /** 自身效果 + 己方在场卡牌提供的光环效果 */
+    @Override
+    public List<org.example.game.Effect> getEffects(EffectTiming timing) {
+        List<org.example.game.Effect> own = super.getEffects(timing);
+        List<org.example.game.Aura> auras = activeAuras();
+        if (auras.isEmpty()) return own;
+        List<org.example.game.Effect> all = new java.util.ArrayList<>(own);
+        for (org.example.game.Aura aura : auras) {
+            if (aura.timing() == timing) all.add(aura.effectFor(this));
+        }
+        return all;
+    }
+
+    /** 当前对此随从生效的光环 */
+    public List<org.example.game.Aura> activeAuras() {
+        if (getInfo() == null || !atArea()) return List.of();
+        List<org.example.game.Aura> out = new java.util.ArrayList<>();
+        for (AreaCard c : ownerPlayer().getArea()) {
+            for (org.example.game.Aura aura : c.getAuras()) {
+                if (aura.appliesTo(this)) out.add(aura);
+            }
+        }
+        return out;
+    }
+
+    public void refreshAuraMark() {
+        auraMark = activeAuras().stream()
+            .map(a -> "【" + a.source().getName() + "】" + a.mark())
+            .collect(java.util.stream.Collectors.joining("\n"));
+    }
+    // endregion 光环
 }

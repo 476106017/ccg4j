@@ -474,7 +474,8 @@ func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
 	# 亡语 / 触发效果图标（只在战场上的紧凑卡显示，和炉石一样）
 	for ch in _mech.get_children():
 		ch.queue_free()
-	var mech: Array = mechanics(str(data.get("mark", ""))) if compact and not is_back else []
+	# 光环赋予的效果（auraMark）也算：例如荆棘之森在场时，全体随从显示触发图标
+	var mech: Array = mechanics(str(data.get("mark", "")) + "\n" + str(_s("auraMark", ""))) if compact and not is_back else []
 	for k in mech:
 		var mi := MechIcon.new()
 		mi.kind = k
@@ -679,6 +680,9 @@ func description_bbcode() -> String:
 	if parts.size() > 0:
 		text += "[color=#f5c862][b]" + " ".join(parts) + "[/b][/color]\n"
 	text += _escape(str(_s("mark", "")).strip_edges())
+	var aura := str(_s("auraMark", "")).strip_edges()
+	if aura != "":
+		text += ("\n" if text.strip_edges() != "" else "") + "[color=#9be38a]" + _escape(aura) + "[/color]"
 	var sub := str(_s("subMarkStr", "")).strip_edges()
 	if sub != "":
 		text += "\n[color=#9fb6ff][i]" + _escape(sub) + "[/i][/color]"

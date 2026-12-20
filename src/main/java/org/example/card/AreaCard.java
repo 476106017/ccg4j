@@ -3,12 +3,16 @@ package org.example.card;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.constant.EffectTiming;
+import org.example.game.Aura;
 import org.example.game.EventType;
 import org.example.game.GameObj;
 import org.example.system.util.Lists;
 import org.springframework.util.CollectionUtils;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 import static org.example.constant.CounterKey.DEATH_PREFIX;
 
@@ -17,6 +21,14 @@ import static org.example.constant.CounterKey.DEATH_PREFIX;
 @Setter
 public abstract class AreaCard extends Card{
     private transient int leaveIndex = -1;// 离场时所在的下标
+    /** 此卡在场时提供给己方随从的光环，见 {@link Aura} */
+    private transient List<Aura> auras = new ArrayList<>();
+
+    /** 若此卡在场上，符合条件的我方随从拥有【timing：action】 */
+    public void addAura(Predicate<FollowCard> target, EffectTiming timing, String mark,
+                        BiConsumer<FollowCard, Object> action) {
+        auras.add(new Aura(this, target, timing, mark, action));
+    }
     public abstract String getType();
     public void fanfare(){
         Integer randChoice = (int) (getPlay().choiceNum()* Math.random()+1);
