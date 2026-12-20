@@ -354,13 +354,14 @@ func set_card(card: Dictionary) -> void:
 		_paint_stat(hp_l, STAT_HURT if hp < max_hp else _stat_color(max_hp, data.get("baseMaxHp")))
 	elif type == "EQUIP":
 		atk_l.text = "+" + str(_num("addAtk"))
+		# 持续时间无限（耐久 < 0）时不显示右下角
 		var cd := _num("countdown")
-		_extra.visible = true
-		(_extra.get_node("Text") as Label).text = str(cd) if cd >= 0 else "∞"
+		_extra.visible = cd >= 0
+		(_extra.get_node("Text") as Label).text = str(cd)
 	elif type == "AMULET":
 		var cd2 := _num("countDown")
-		_extra.visible = true
-		(_extra.get_node("Text") as Label).text = str(cd2) if cd2 > 0 else "∞"
+		_extra.visible = cd2 > 0
+		(_extra.get_node("Text") as Label).text = str(cd2)
 
 	if not compact:
 		var race: Array = _s("race", [])
