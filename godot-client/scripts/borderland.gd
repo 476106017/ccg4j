@@ -214,9 +214,11 @@ func on_show() -> void:
 
 
 func reload() -> void:
+	begin_loading("正在读取卡牌……")
 	var err: String = await Catalog.ensure_loaded()
 	if err != "":
 		toast(err, true)
+	set_loading(0.4, "正在读取签证……")
 	var r: Dictionary = await Net.api("/api/borderland/visa/status")
 	if r.ok and r.data is Dictionary:
 		visa = r.data
@@ -225,8 +227,10 @@ func reload() -> void:
 	else:
 		toast("读取签证失败：" + str(r.message), true)
 		visa = {}
+	set_loading(0.7, "正在读取战况……")
 	_apply_visa()
-	_load_logs()
+	await _load_logs()
+	end_loading()
 
 
 func visa_status() -> String:

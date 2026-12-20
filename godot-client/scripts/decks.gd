@@ -128,15 +128,19 @@ func show_list() -> void:
 	edit_view.visible = false
 	list_view.visible = true
 	header.title.text = "我的卡组"
+	begin_loading("正在读取卡牌……")
 	var err: String = await Catalog.ensure_loaded()
 	if err != "":
 		toast(err, true)
+	set_loading(0.5, "正在读取卡组……")
 	var r: Dictionary = await Net.api("/api/user/deck/list")
 	if not r.ok:
 		toast("读取卡组失败：" + str(r.message), true)
+		end_loading()
 		return
 	decks = r.data if r.data is Array else []
 	_build_deck_tiles()
+	end_loading()
 
 
 func _build_deck_tiles() -> void:

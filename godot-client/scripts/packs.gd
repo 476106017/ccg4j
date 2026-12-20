@@ -87,15 +87,18 @@ func on_show() -> void:
 
 
 func reload() -> void:
+	begin_loading("正在读取卡包……")
 	var r: Dictionary = await Net.api("/api/user/packs")
 	if not r.ok:
 		toast("读取卡包失败：" + str(r.message), true)
+		end_loading()
 		return
 	var d: Dictionary = r.data if r.data is Dictionary else {}
 	tickets = int(d.get("tickets", 0) if d.get("tickets") != null else 0)
 	packs = d.get("packs") if d.get("packs") is Array else []
 	_update_tickets()
 	_build_pack_tiles()
+	end_loading()
 
 
 func _update_tickets() -> void:

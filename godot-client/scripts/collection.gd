@@ -76,18 +76,24 @@ func on_show() -> void:
 
 
 func reload() -> void:
+	begin_loading("正在读取卡牌……")
 	var err: String = await Catalog.ensure_loaded()
 	if err != "":
 		toast(err, true)
+		end_loading()
 		return
+	set_loading(0.5, "正在读取收藏……")
 	browser.fill_jobs(Catalog.jobs)
 	var r: Dictionary = await Net.api("/api/user/collection")
+	set_loading(0.8, "正在排列卡牌……")
 	if not r.ok:
 		toast("读取收藏失败：" + str(r.message), true)
 		browser.counts = {}
 		browser.source = Catalog.cards
+		end_loading()
 		return
 	apply_collection(r.data)
+	end_loading()
 
 
 func apply_collection(data: Variant) -> void:
