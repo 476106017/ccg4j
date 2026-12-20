@@ -49,8 +49,11 @@ func _load_settings() -> void:
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
 	cfg.set_value("net", "server", server_url)
-	cfg.set_value("net", "username", username)
+	# 游客名不记：下次打开登录框仍显示上次登录的账号
+	if not is_guest:
+		cfg.set_value("net", "username", username)
 	cfg.save(SETTINGS_PATH)
 # endregion
 

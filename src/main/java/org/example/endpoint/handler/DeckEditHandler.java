@@ -37,7 +37,35 @@ public class DeckEditHandler {
         Msg.send(client,"myDeck",playerDeck.describe());
     }
 
+    /** 没登录的游客：只能用预设牌组 */
+    public static boolean isGuest(Session client) {
+        return Database.sessionUserIds.get(client) == null;
+    }
+
+    /** 把预设牌组装进玩家卡组；名字不存在返回 false */
+    public static boolean applyPreset(PlayerDeck playerDeck, String name) {
+        List<Class<? extends Card>> deck = DeckPreset.decks.get(name);
+        if (deck == null) return false;
+        Class<? extends Leader> leader = DeckPreset.deckLeader.get(name);
+        List<String> activeDeck = playerDeck.getActiveDeck();
+        activeDeck.clear();
+        deck.stream().map(Class::getName).forEach(activeDeck::add);
+        playerDeck.setLeaderClass(leader == null ? ThePlayer.class : leader);
+        playerDeck.setDeckName(name);
+        return true;
+    }
+
+    /** 随机一副预设牌组的名字（游客上线时默认用） */
+    public static String randomPresetName() {
+        List<String> names = new ArrayList<>(DeckPreset.decks.keySet());
+        return names.get(new Random().nextInt(names.size()));
+    }
+
     public void setdeck(Session client, String data) throws IOException, EncodeException {
+        if (isGuest(client)) {
+            Msg.warn(client, "游客只能使用预设牌组，登录后可以使用自己的卡组");
+            return;
+        }
 
         if (Strings.isBlank(data)) {
             Msg.warn(client, "牌组无效");
@@ -108,6 +136,10 @@ public class DeckEditHandler {
         }
 
         // 检查是否为用户自定义卡组
+        if (data.startsWith("id:") && isGuest(client)) {
+            Msg.warn(client, "游客只能使用预设牌组，登录后可以使用自己的卡组");
+            return;
+        }
         if (data.startsWith("id:")) {
             try {
                 Long deckId = Long.parseLong(data.substring(3));
@@ -133,21 +165,10 @@ public class DeckEditHandler {
             }
         }
 
-        List<Class<? extends Card>> deck = decks.get(data);
-        Class<? extends Leader> leader = DeckPreset.deckLeader.get(data);
-        if (deck == null) {
+        if (!applyPreset(playerDeck, data)) {
             Msg.send(client, "不存在的牌组名字");
             return;
         }
-        if (leader == null) {
-            leader = ThePlayer.class;
-        }
-
-        List<String> activeDeck = playerDeck.getActiveDeck();
-        activeDeck.clear();
-        deck.stream().map(Class::getName).forEach(activeDeck::add);
-        playerDeck.setLeaderClass(leader);
-        playerDeck.setDeckName(data);
 
         Msg.send(client, "成功使用预设牌组：" + data);
         Msg.send(client,"myDeck",playerDeck.describe());

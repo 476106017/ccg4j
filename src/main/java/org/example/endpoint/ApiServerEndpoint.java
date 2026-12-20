@@ -163,12 +163,16 @@ public class ApiServerEndpoint {
             log.info("游客连接 - WebSocketSession: {}, Username: {}", session.getId(), name);
         }
 
-        // region 默认给一副随机 30 张的卡组（之后可用 usedeck/setdeck 换成自己的卡组）
+        // region 默认卡组：游客随机一副预设牌组（游客只能用预设）；登录用户给一副随机 30 张（之后可用 usedeck/setdeck 换）
         PlayerDeck playerDeck = new PlayerDeck();
         playerDeck.setLeaderClass(ThePlayer.class);
-        List<Class<? extends Card>> classes = new ArrayList<>(randomDeckPool());
-        Collections.shuffle(classes);
-        playerDeck.getActiveDeck().addAll(classes.subList(0, Math.min(30, classes.size())).stream().map(Class::getName).toList());
+        if (userId == null) {
+            DeckEditHandler.applyPreset(playerDeck, DeckEditHandler.randomPresetName());
+        } else {
+            List<Class<? extends Card>> classes = new ArrayList<>(randomDeckPool());
+            Collections.shuffle(classes);
+            playerDeck.getActiveDeck().addAll(classes.subList(0, Math.min(30, classes.size())).stream().map(Class::getName).toList());
+        }
         userDecks.put(session, playerDeck);
         // endregion
         Msg.send(session,name + "登录成功！");

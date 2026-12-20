@@ -114,10 +114,11 @@ func do_login(register: bool) -> void:
 
 
 func do_guest() -> void:
+	# 游客总是用“游客xxxxx”这类名字：输入框里预填的是上次登录的账号名，
+	# 拿注册过的名字以游客身份连接会被服务端拒绝（“该用户名已注册，请先登录”）
 	var user := user_edit.text.strip_edges()
-	if user == "":
-		user = "游客%d" % (randi() % 100000)
-		user_edit.text = user
+	if not user.begins_with("游客"):
+		user = "游客%05d" % (randi() % 100000)
 	Net.server_url = server_edit.text.strip_edges()
 	Net.use_guest(user)
 	_busy(true)
