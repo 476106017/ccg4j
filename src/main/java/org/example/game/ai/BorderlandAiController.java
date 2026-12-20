@@ -2,6 +2,7 @@ package org.example.game.ai;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.EquipmentCard;
@@ -31,6 +32,11 @@ public class BorderlandAiController implements AiController {
     private static final String KEYWORD_STORM = "\u75be\u9a70";
     private static final String KEYWORD_GUARD = "\u5b88\u62a4";
     private static final String KEYWORD_IGNORE_GUARD = "\u65e0\u89c6\u5b88\u62a4";
+
+    /** 场上护符最多几张：护符多了占格子又不能攻击，容易把自己卡死 */
+    static final int MAX_AMULETS = 3;
+    /** 0 攻随从的上限最多到几张 */
+    static final int MAX_ZERO_ATK = 3;
 
     private final String aiName;
 
@@ -109,6 +115,9 @@ public class BorderlandAiController implements AiController {
                 && ai.getArea().size() >= ai.getAreaMax()) {
                 continue;
             }
+            if (wouldClogBoard(ai, card)) {
+                continue;
+            }
             Play play = card.getPlay();
             List<GameObj> targets = resolveTargets(play);
             if (targets == null) {
@@ -133,6 +142,37 @@ public class BorderlandAiController implements AiController {
             }
         }
         return false;
+    }
+
+    /**
+     * 防止卡场：护符不超过 {@link #MAX_AMULETS} 张；0 攻随从的数量上限看对方的威胁（{@link #zeroAtkLimit}）。
+     */
+    static boolean wouldClogBoard(PlayerInfo ai, Card card) {
+        if (card instanceof AmuletCard) {
+            long amulets = ai.getArea().stream().filter(c -> c instanceof AmuletCard).count();
+            return amulets >= MAX_AMULETS;
+        }
+        if (card instanceof FollowCard f && f.getAtk() <= 0) {
+            long zeros = ai.getArea().stream().filter(c -> c instanceof FollowCard x && x.getAtk() <= 0).count();
+            PlayerInfo enemy = ai.getEnemy();
+            return zeros >= zeroAtkLimit(enemy == null ? List.of() : enemy.getArea());
+        }
+        return false;
+    }
+
+    /**
+     * 0 攻随从只有在对方有威胁时才值得多放（挡伤害）。威胁 = 对方场上随从攻击力之和；
+     * 对方有守护时只看守护随从的攻击力：守护攻击力低时，其他随从攻击力再高也不算威胁（局面需要的是能打穿守护的随从，不是墙）。
+     * 威胁 0 → 0 张；1~3 → 1 张；4~7 → 2 张；8 以上 → 3 张。
+     */
+    static int zeroAtkLimit(List<? extends AreaCard> enemyArea) {
+        List<FollowCard> follows = enemyArea.stream()
+            .filter(c -> c instanceof FollowCard).map(c -> (FollowCard) c).toList();
+        List<FollowCard> guards = follows.stream().filter(f -> f.hasKeyword(KEYWORD_GUARD)).toList();
+        List<FollowCard> counted = guards.isEmpty() ? follows : guards;
+        int threat = counted.stream().mapToInt(f -> Math.max(0, f.getAtk())).sum();
+        if (threat <= 0) return 0;
+        return Math.min(MAX_ZERO_ATK, 1 + threat / 4);
     }
 
     private List<GameObj> resolveTargets(Play play) {
