@@ -501,6 +501,10 @@ func _apply_shape(type: String, guard: bool, colors: Array, rc: Color) -> void:
 	var silenced := bool(_s("silenced", false))
 	var mech: Array = mechanics(str(data.get("mark", "")) + "\n" + str(_s("auraMark", ""))) if compact and not is_back and not silenced else []
 	_silence.visible = silenced and compact and not is_back
+	# 提供光环的卡（服务端 hasAura）也算场上持续效果，显示闪电
+	if bool(_s("hasAura", false)) and not silenced and compact and not is_back and not mech.has("trigger"):
+		mech = mech.duplicate()
+		mech.append("trigger")
 	# 护符的触发闪电画进六边形徽记中间，不再单独放一行挡住卡面
 	# 只有闪电时画进六边形里；同时有亡语就让图标一起压在六边形上
 	_emblem.bolt = kind == "amulet" and mech.has("trigger") and not mech.has("deathrattle")
