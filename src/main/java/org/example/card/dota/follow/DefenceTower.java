@@ -2,6 +2,7 @@ package org.example.card.dota.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,20 +15,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class DefenceTower extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "防御塔";
-    private Integer cost = 4;
-    private int atk = 0;
-    private int hp = 12;
-    private String job = "dota";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "防御塔",
+    job = "dota",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    atk = 0,
+    hp = 12,
+    mark = """
         回合结束时，随机对敌方场上1个随从造成2点伤害
-        """;
-    public String subMark = "";
-
+        """
+)
+public class DefenceTower extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

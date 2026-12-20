@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.ccg.hunter.BeaststalkerTavishLeader;
 import org.example.constant.EffectTiming;
@@ -14,20 +15,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class HuntsmanAltimor extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "猎手阿尔迪莫";
-    private Integer cost = 7;
-    private int atk = 5;
-    private int hp = 4;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "猎手阿尔迪莫",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 7,
+    atk = 5,
+    hp = 4,
+    mark = """
         战吼：召唤1个动物伙伴；无限注能（4）：再召唤1个；
-        """;
-
-    public String subMark = "注能次数：{}";
+        """,
+    subMark = "注能次数：{}"
+)
+public class HuntsmanAltimor extends FollowCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}",getCount()+"");

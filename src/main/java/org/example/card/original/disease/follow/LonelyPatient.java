@@ -2,6 +2,7 @@ package org.example.card.original.disease.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,20 +15,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class LonelyPatient extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "孤独患者";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "疾病";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "孤独患者",
+    job = "疾病",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 1,
+    hp = 1,
+    mark = """
         战吼：舍弃你的手牌
         每当抽到牌，就舍弃
-        """;
-    private String subMark = "";
+        """
+)
+public class LonelyPatient extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

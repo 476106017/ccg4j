@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -14,19 +15,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "空军指挥官艾克曼",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 9,
+    atk = 5,
+    hp = 4,
+    mark = """
+        战吼：招募1个野兽并拥有【突进】，它在击杀时会重复此效果
+        """
+)
 public class WingCommanderIchman extends FollowCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "空军指挥官艾克曼";
-    private Integer cost = 9;
-    private int atk = 5;
-    private int hp = 4;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
-        战吼：招募1个野兽并拥有【突进】，它在击杀时会重复此效果
-        """;
-    private String subMark = "";
     private transient FunctionN effect = ()->{};
 
     public void init() {

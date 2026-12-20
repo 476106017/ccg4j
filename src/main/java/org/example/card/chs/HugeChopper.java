@@ -2,6 +2,7 @@ package org.example.card.chs;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.CardRarity;
@@ -14,18 +15,19 @@ import java.util.List;
 /** 巨型劈砍魔（r/customhearthstone） */
 @Getter
 @Setter
-public class HugeChopper extends FollowCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    private String name = "巨型劈砍魔";
-    private Integer cost = 4;
-    private int atk = 7;
-    private int hp = 7;
-    private String job = "中立";
-    private List<String> race = Lists.ofStr("恶魔");
-    private String mark = """
+@CardInfo(
+    name = "巨型劈砍魔",
+    job = "中立",
+    race = {"恶魔"},
+    rarity = CardRarity.SILVER,
+    cost = 4,
+    atk = 7,
+    hp = 7,
+    mark = """
         战吼：从你的牌堆中发现2张牌，交给对手
-        """;
-    private String subMark = "";
+        """
+)
+public class HugeChopper extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

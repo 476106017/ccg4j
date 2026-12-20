@@ -2,6 +2,7 @@ package org.example.card.anime.deathnote.equipment;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.EquipmentCard;
@@ -14,23 +15,23 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class DeathNote extends EquipmentCard {
-
-   private CardRarity rarity = CardRarity.LEGENDARY;
-    private int apposition = 3;
-    public Integer cost = 4;
-    public String name = "死亡笔记";
-    public transient int addAtk = 0;
-    public transient int addHp = 0;
-    public String job = "死亡笔记";
-    public String mark = """
+@CardInfo(
+    name = "死亡笔记",
+    job = "死亡笔记",
+    rarity = CardRarity.LEGENDARY,
+    cost = 4,
+    mark = """
         战吼：抉择：
         1. 什么都不做
         2. 支付我方主战者一半生命，曝光对手场上全部随从的真实名字
         回合结束时：如果装备对象未攻击，则破坏敌方所有实名随从，并使战场上的夜神月返回手牌
-        """;
+        """
+)
+public class DeathNote extends EquipmentCard {
 
-    public String subMark = "";
+    private int apposition = 3;
+    public transient int addAtk = 0;
+    public transient int addHp = 0;
 
     public void init() {
         getKeywords().add("游魂");

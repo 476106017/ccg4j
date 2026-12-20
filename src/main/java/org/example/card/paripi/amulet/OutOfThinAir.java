@@ -2,6 +2,7 @@ package org.example.card.paripi.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.Card;
 import org.example.constant.EffectTiming;
@@ -17,24 +18,18 @@ import java.util.List;
 import java.util.Set;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class OutOfThinAir extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-
-    public String name = "无中生有";
-    public String job = "派对咖";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "无中生有",
+    job = "派对咖",
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
         亡语：随机获得3张卡
-        """;
-    public String subMark = "";
-
+        """
+)
+public class OutOfThinAir extends AmuletCard {
 
     public void init() {
         setCountDown(3);

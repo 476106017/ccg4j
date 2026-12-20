@@ -2,6 +2,7 @@ package org.example.card.paripi.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -11,23 +12,21 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class CallingOtaku extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "打Call宅男";
-    private Integer cost = 1;
-    private int atk = 0;
-    private int hp = 1;
-    private String job = "派对咖";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "打Call宅男",
+    job = "派对咖",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 0,
+    hp = 1,
+    mark = """
         战吼：使1名随机友方随从+1/+0
         亡语：回到手牌
-        """;
-    private String subMark = "";
+        """
+)
+public class CallingOtaku extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

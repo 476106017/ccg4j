@@ -2,6 +2,7 @@ package org.example.card.dota.equipment;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.EquipmentCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -13,19 +14,20 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "魔龙之心",
+    job = "dota",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    mark = """
+        战吼：装备对象获得【在己方回合结束时，回复X点生命（X是本回合使用的卡牌数）】
+        """,
+    subMark = "X等于{}"
+)
 public class DragonHeart extends EquipmentCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 4;
-    public String name = "魔龙之心";
     public transient int addAtk = 0;
     public transient int addHp = 6;
-    public String job = "dota";
-    public String mark = """
-        战吼：装备对象获得【在己方回合结束时，回复X点生命（X是本回合使用的卡牌数）】
-        """;
-
-    public String subMark = "X等于{}";
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}", ownerPlayer().getCount(PLAY_NUM)+"");

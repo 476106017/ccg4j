@@ -2,6 +2,7 @@ package org.example.card.ccg.rogue.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -12,22 +13,19 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class PickLock extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "开锁";
-    public String job = "潜行者";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "开锁",
+    job = "潜行者",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         对敌方场上一名随从造成2点伤害
         超杀：除外该随从并抽1张牌
-        """;
-
-    public String subMark = "";
+        """
+)
+public class PickLock extends SpellCard {
 
     public void init() {
         setPlay(new Play(

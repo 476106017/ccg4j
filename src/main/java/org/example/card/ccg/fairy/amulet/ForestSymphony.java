@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -14,23 +15,20 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class ForestSymphony extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-
-    public String name = "森林交响乐";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr("乐谱");
-    public String mark = """
+@CardInfo(
+    name = "森林交响乐",
+    job = "妖精",
+    race = {"乐谱"},
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
         回合结束时：如果场上有4个名字不同的随从，则全部+2/+2
         只有10秒的回合无法打出
-        """;
-    public String subMark = "";
+        """
+)
+public class ForestSymphony extends AmuletCard {
 
     public void init() {
         addEffects((new Effect(this,this, EffectTiming.EndTurn, obj->{

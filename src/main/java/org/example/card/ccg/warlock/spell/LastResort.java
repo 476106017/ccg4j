@@ -1,6 +1,6 @@
 package org.example.card.ccg.warlock.spell;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,21 +15,19 @@ import org.example.constant.CardRarity;
 @HiddenCard("摧毁自己的牌库")
 @Getter
 @Setter
-public class LastResort extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 6;
-    public String name = "终极手段";
-    public String job = "术士";
-    private List<String> race = Lists.ofStr("邪能");
-    public String mark = """
+@CardInfo(
+    name = "终极手段",
+    job = "术士",
+    race = {"邪能"},
+    rarity = CardRarity.BRONZE,
+    cost = 6,
+    mark = """
         摧毁我方牌库
         超抽效果改为：回复与疲劳伤害等量的生命值
         抽1张牌
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class LastResort extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

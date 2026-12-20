@@ -2,6 +2,7 @@ package org.example.card.original.disease.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -16,20 +17,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class DualPersonality extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "双重人格";
-    public String job = "疾病";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "双重人格",
+    job = "疾病",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
         指定一名友方随从，造成1点伤害以创造一个随机的幻象（幻象仅有1点生命值），
         当一名随从离场时，另一名将会消失
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class DualPersonality extends SpellCard {
 
     public void init() {
         setPlay(new Play(

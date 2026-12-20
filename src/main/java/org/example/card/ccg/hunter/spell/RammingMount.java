@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -12,22 +13,18 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class RammingMount extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "山羊坐骑";
-    public String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "山羊坐骑",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         使1个我方随从获得+2/+2、【远程】、和【亡语：召唤1只山羊】
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class RammingMount extends SpellCard {
 
     public void init() {
         setPlay(new Play(
@@ -44,17 +41,8 @@ public class RammingMount extends SpellCard {
 
     @Getter
     @Setter
+    @CardInfo(name = "塔维什的山羊", job = "猎人", race = {"野兽"}, rarity = CardRarity.BRONZE, cost = 2, atk = 2, hp = 2)
     public static class TavishsRam extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "塔维什的山羊";
-        private Integer cost = 2;
-        private int atk = 2;
-        private int hp = 2;
-        private String job = "猎人";
-        private List<String> race = Lists.ofStr("野兽");
-        private String mark = "";
-        private String subMark = "";
 
         public void init() {
             setMaxHp(getHp());

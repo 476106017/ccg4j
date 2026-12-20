@@ -2,6 +2,7 @@ package org.example.card.original.disease.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -17,20 +18,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class BlackDeath extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "黑死病";
-    public String job = "疾病";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "黑死病",
+    job = "疾病",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
         对1名敌方随从造成2点伤害，如果该随从没有死亡，获得【亡语：对相邻随从释放黑死病】
         （该亡语不能叠加）
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class BlackDeath extends SpellCard {
 
     public void init() {
         Play play = new Play(() -> enemyPlayer().getAreaFollowsAsGameObj(), true, target -> {

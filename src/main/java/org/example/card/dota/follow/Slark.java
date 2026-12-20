@@ -2,6 +2,7 @@ package org.example.card.dota.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -16,22 +17,21 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class Slark extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "鱼人夜行者";
-    private Integer cost = 4;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "dota";
-    private List<String> race = Lists.ofStr("天灾军团","英雄");
-    private String mark = """
+@CardInfo(
+    name = "鱼人夜行者",
+    job = "dota",
+    race = {"天灾军团", "英雄"},
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    atk = 1,
+    hp = 1,
+    mark = """
         战吼：获得1张黑暗契约
         攻击时：如果攻击随从，则使其-1/-1并使自己+1/+1
         回合结束时：如果对方场上没有随从，则回满hp
-        """;
-    public String subMark = "";
-
+        """
+)
+public class Slark extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -50,17 +50,17 @@ public class Slark extends FollowCard {
 
     @Getter
     @Setter
-    public static class DarkPact extends SpellCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 0;
-        public String name = "黑暗契约";
-        public String job = "dota";
-        private List<String> race = Lists.ofStr("灵魂绑定");
-        public String mark = """
+    @CardInfo(
+        name = "黑暗契约",
+        job = "dota",
+        race = {"灵魂绑定"},
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        mark = """
         支付1hp，在下个回合开始时移除自身的负面关键字，然后再获得1张黑暗契约
-        """;
-        public String subMark = "";
+        """
+    )
+    public static class DarkPact extends SpellCard {
 
         public void init() {
             setPlay(new Play(()->{

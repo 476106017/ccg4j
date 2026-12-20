@@ -2,6 +2,7 @@ package org.example.card.ccg.shaman.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.game.GameObj;
 import org.example.game.Play;
@@ -13,19 +14,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class SpiritCleanser extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "灵魂净化者";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 1;
-    private String job = "萨满";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "灵魂净化者",
+    job = "萨满",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 1,
+    mark = """
         战吼：将1个随从变身成其自身
-        """;
-    private String subMark = "";
+        """
+)
+public class SpiritCleanser extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

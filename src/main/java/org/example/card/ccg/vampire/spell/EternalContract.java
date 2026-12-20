@@ -2,6 +2,7 @@ package org.example.card.ccg.vampire.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,20 +14,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class EternalContract extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "无尽契约";
-    public String job = "吸血鬼";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "无尽契约",
+    job = "吸血鬼",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         抽取2张卡片。
         本回合结束时，随机舍弃2张自己的手牌。
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class EternalContract extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

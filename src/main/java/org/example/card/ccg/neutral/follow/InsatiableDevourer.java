@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -11,22 +12,21 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class InsatiableDevourer extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "贪食的吞噬者";
-    private Integer cost = 9;
-    private int atk = 4;
-    private int hp = 4;
-    private String job = "中立";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "贪食的吞噬者",
+    job = "中立",
+    rarity = CardRarity.BRONZE,
+    cost = 9,
+    atk = 4,
+    hp = 4,
+    mark = """
         战吼：吞食一个敌方随从并获得其属性值。注能（5）：随后吞食相邻随从。
-        """;
-    public String subMark = "注能次数：{}";
+        """,
+    subMark = "注能次数：{}"
+)
+public class InsatiableDevourer extends FollowCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}",getCount()+"");

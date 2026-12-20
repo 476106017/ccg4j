@@ -2,6 +2,7 @@ package org.example.card.ccg.druid.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,18 +14,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "生物计划",
+    job = "德鲁伊",
+    race = {"自然"},
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
+        每个玩家获得两个法力水晶。
+        """
+)
 public class BiologyProject extends SpellCard {
 
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-    public String name = "生物计划";
-    public String job = "德鲁伊";
-    private List<String> race = Lists.ofStr("自然");
-    public String mark = """
-        每个玩家获得两个法力水晶。
-        """;
-
-    public String subMark = "";
     public void init() {
         setPlay(new Play(()->{
             ownerPlayer().addPpMax(2);

@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card._derivant.Derivant;
 import org.example.constant.EffectTiming;
@@ -13,19 +14,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class BoneFanatic extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "白骨怪客";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "白骨怪客",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 1,
+    hp = 1,
+    mark = """
         亡语：死灵术 1：召唤1个骷髅士兵
-        """;
-    private String subMark = "";
+        """
+)
+public class BoneFanatic extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

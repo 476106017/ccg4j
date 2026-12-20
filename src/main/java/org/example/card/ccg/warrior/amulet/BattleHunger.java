@@ -2,6 +2,7 @@ package org.example.card.ccg.warrior.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -16,18 +17,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class BattleHunger extends AmuletCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "战斗饥渴";
-    public String job = "战士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "战斗饥渴",
+    job = "战士",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         回合结束时：强迫未攻击的随从攻击自己的主战者
-        """;
-
-    public String subMark = "";
+        """
+)
+public class BattleHunger extends AmuletCard {
 
     public void init() {
         addEffects((new Effect(this,this, EffectTiming.EndTurn, obj->

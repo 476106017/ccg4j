@@ -2,6 +2,7 @@ package org.example.card.ccg.shaman.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -19,20 +20,21 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class Shiva extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "湿婆";
-    private Integer cost = 8;
-    private int atk = 5;
-    private int hp = 13;
-    private String job = "萨满";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "湿婆",
+    job = "萨满",
+    rarity = CardRarity.BRONZE,
+    cost = 8,
+    atk = 5,
+    hp = 13,
+    mark = """
         我方洗入牌堆时：随机破坏1个敌方随从，洗入1张湿婆，抽1张牌，重复X次，然后使X+1
         战吼：将1张牌洗入牌堆
-        """;
-    public String subMark = "X等于{}";
+        """,
+    subMark = "X等于{}"
+)
+public class Shiva extends FollowCard {
+
     private transient int lastTriggerTurn = -1;
     public String getSubMark() {
         return subMark.replaceAll("\\{}",getCount()+"");

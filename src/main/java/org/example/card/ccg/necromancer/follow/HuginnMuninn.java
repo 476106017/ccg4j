@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,21 +14,20 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class HuginnMuninn extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "福金与雾尼";
-    private Integer cost = 3;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "福金与雾尼",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    atk = 1,
+    hp = 1,
+    mark = """
         战吼：召唤1个福金与雾尼，
         如果本场对战中发动亡语的卡牌数大于5，场上全部的福金与雾尼获得+1/+0、突进
         亡语：抽1张牌
-        """;
-    private String subMark = "";
+        """
+)
+public class HuginnMuninn extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

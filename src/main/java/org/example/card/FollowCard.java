@@ -11,13 +11,20 @@ import org.example.game.GameObj;
 import java.util.ArrayList;
 import java.util.List;
 
-
 @Getter
 @Setter
 public abstract class FollowCard extends AreaCard{
     public final CardType TYPE = CardType.FOLLOW;
-    private transient int atk = 0;
-    private transient int hp = 0;
+    protected int atk = 0;
+    protected int hp = 0;
+
+    {
+        CardInfo ci = getClass().getAnnotation(CardInfo.class);
+        if (ci != null) {
+            atk = ci.atk();
+            hp = ci.hp();
+        }
+    }
     private int maxHp = 0;
     private boolean canAttack = false;// 前端展示绿色边缘
     private boolean canDash = false;// 前端展示橙色边缘
@@ -173,7 +180,6 @@ public abstract class FollowCard extends AreaCard{
                 getEquipment().useEffectsAndSettle(EffectTiming.WhenAttack,damage);
             }
         }
-
 
         if(damage.checkFollowAtArea() && damage.getTo() instanceof FollowCard)
             useEffectsAndSettle(EffectTiming.WhenBattle,damage);

@@ -2,6 +2,7 @@ package org.example.card.chs;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.CardRarity;
 import org.example.game.Play;
@@ -13,17 +14,17 @@ import java.util.List;
 /** 病态生长（r/customhearthstone） */
 @Getter
 @Setter
-public class SickGrowth extends SpellCard {
-    private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 1;
-    public String name = "病态生长";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "病态生长",
+    job = "中立",
+    rarity = CardRarity.GOLD,
+    cost = 1,
+    mark = """
         抽3张牌，PP上限+3并回复3PP；
         之后你的3个回合中，无法抽牌，回合开始时PP上限也不会增长
-        """;
-    public String subMark = "";
+        """
+)
+public class SickGrowth extends SpellCard {
 
     public void init() {
         setPlay(new Play(() -> {

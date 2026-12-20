@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.*;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -15,21 +16,19 @@ import static org.example.constant.CounterKey.PLAY_NUM;
 import static org.example.constant.CounterKey.TRANSMIGRATION_NUM;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class ForestGenesis extends SpellCard {
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 1;
-    public String name = "森林模式";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr("灾厄");
-    public String mark = """
+@CardInfo(
+    name = "森林模式",
+    job = "妖精",
+    race = {"灾厄"},
+    rarity = CardRarity.GOLD,
+    cost = 1,
+    mark = """
         将1张永恒树苗洗入牌堆。
-        """;
-
-    public String subMark = "";
+        """
+)
+public class ForestGenesis extends SpellCard {
 
     public void init() {
         setPlay(new Play(() -> {
@@ -41,24 +40,22 @@ public class ForestGenesis extends SpellCard {
 
     @Getter
     @Setter
-    public static class EternalSeedling extends FollowCard {
-
-
-        private CardRarity rarity = CardRarity.SILVER;
-        public Integer cost = 0;
-
-        public String name = "永恒树苗";
-        public String job = "妖精";
-        private List<String> race = Lists.ofStr("植物");
-        public String mark = """
+    @CardInfo(
+        name = "永恒树苗",
+        job = "妖精",
+        race = {"植物"},
+        rarity = CardRarity.SILVER,
+        cost = 0,
+        atk = 0,
+        hp = 1,
+        mark = """
         瞬念召唤：回合开始时
         离场时：将1张永恒树苗洗入牌堆；如果墓地中的永恒树苗数量大于3，且场上没有永恒庭园，则召唤1个永恒庭园到场上
         轮回时：将1张永恒之花洗入牌堆
-        """;
-        public String subMark = "墓地中的永恒树苗数量:{count}";
-
-        public int atk = 0;
-        public int hp = 1;
+        """,
+        subMark = "墓地中的永恒树苗数量:{count}"
+    )
+    public static class EternalSeedling extends FollowCard {
 
         public String getSubMark() {
             long count = ownerPlayer().getGraveyard().stream()
@@ -74,7 +71,6 @@ public class ForestGenesis extends SpellCard {
                 ()->true,
                 ()->{}
             )));
-
 
             addEffects((new Effect(this,this, EffectTiming.Leaving,
                 ()->{
@@ -106,25 +102,22 @@ public class ForestGenesis extends SpellCard {
 
     @Getter
     @Setter
-    public static class EternalBloom extends FollowCard {
-
-
-        private CardRarity rarity = CardRarity.GOLD;
-        public Integer cost = 0;
-
-        public String name = "永恒之花";
-        public String job = "妖精";
-        private List<String> race = Lists.ofStr("植物");
-        public String mark = """
+    @CardInfo(
+        name = "永恒之花",
+        job = "妖精",
+        race = {"植物"},
+        rarity = CardRarity.GOLD,
+        cost = 0,
+        atk = 0,
+        hp = 1,
+        mark = """
         瞬念召唤：回合开始时
         离场时：摧毁我方场上所有植物，每摧毁1张，便随机破坏1张对手随从卡，并且抽1张牌
         轮回时：将1张永恒森林洗入牌堆
         突进
-        """;
-        public String subMark = "";
-
-        public int atk = 0;
-        public int hp = 1;
+        """
+    )
+    public static class EternalBloom extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());
@@ -168,24 +161,22 @@ public class ForestGenesis extends SpellCard {
     }
     @Getter
     @Setter
-    public static class EternalGarden extends AmuletCard {
-
-
-        private CardRarity rarity = CardRarity.GOLD;
-        public Integer cost = 5;
-
-        public String name = "永恒庭园";
-        public String job = "妖精";
-        private List<String> race = Lists.ofStr("庭园");
-        public String mark = """
+    @CardInfo(
+        name = "永恒庭园",
+        job = "妖精",
+        race = {"庭园"},
+        rarity = CardRarity.GOLD,
+        cost = 5,
+        mark = """
         回合结束时：回复主战者X点生命，并且轮回X：妖精随从卡（X是本回合使用的卡牌数）
-        """;
-        public String subMark = "X等于{}";
+        """,
+        subMark = "X等于{}"
+    )
+    public static class EternalGarden extends AmuletCard {
 
         public String getSubMark() {
             return subMark.replaceAll("\\{}", ownerPlayer().getCount(PLAY_NUM)+"");
         }
-
 
         public void init() {
             addEffects((new Effect(this,this, EffectTiming.EndTurn, obj->{
@@ -201,21 +192,21 @@ public class ForestGenesis extends SpellCard {
 
     @Getter
     @Setter
-    public static class EternalForest extends SpellCard {
-
-        private CardRarity rarity = CardRarity.LEGENDARY;
-        public Integer cost = 0;
-        public String name = "永恒森林";
-        public String job = "妖精";
-        private List<String> race = Lists.ofStr("终极灾厄");
-        public String mark = """
+    @CardInfo(
+        name = "永恒森林",
+        job = "妖精",
+        race = {"终极灾厄"},
+        rarity = CardRarity.LEGENDARY,
+        cost = 0,
+        mark = """
         揭示:回合开始时
         主战者增加10点血上限。
         如果轮回数小于30个，则将1张永恒森林洗入牌堆；
         如果轮回数大于30个，则赢得胜利；
-        """;
-
-        public String subMark = "轮回数：{count}个";
+        """,
+        subMark = "轮回数：{count}个"
+    )
+    public static class EternalForest extends SpellCard {
 
         public String getSubMark() {
             return subMark.replaceAll("\\{count}",ownerPlayer().getCount(TRANSMIGRATION_NUM)+"");

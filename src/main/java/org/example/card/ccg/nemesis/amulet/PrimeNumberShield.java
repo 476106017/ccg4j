@@ -1,6 +1,6 @@
 package org.example.card.ccg.nemesis.amulet;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,23 +19,21 @@ import org.example.constant.CardRarity;
 @HiddenCard("需要舍弃手牌中的创造物")
 @Getter
 @Setter
-public class PrimeNumberShield extends AmuletCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "质数盾";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "质数盾",
+    job = "复仇者",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         战吼：如果手牌有创造物卡片，则随机舍弃其中1张，进化此卡
         
         只要这张卡片在场上，主战者受到的伤害只能是质数：
         若伤害小于2，则受到2点伤害；
         若伤害大于2且伤害值非质数，则受到与小于伤害值的最大质数等量的伤害
         如果已进化，去除【且伤害值非质数】的限制
-        """;
-
-    public String subMark = "";
+        """
+)
+public class PrimeNumberShield extends AmuletCard {
 
     public void init() {
         setCountDown(3);

@@ -2,6 +2,7 @@ package org.example.card.original.disease.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -17,20 +18,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class DoomsdayVirus extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 4;
-    public String name = "末日病毒";
-    public String job = "疾病";
-    private List<String> race = Lists.ofStr("灾厄");
-    public String mark = """
+@CardInfo(
+    name = "末日病毒",
+    job = "疾病",
+    race = {"灾厄"},
+    rarity = CardRarity.SILVER,
+    cost = 4,
+    mark = """
         一种看不见的病毒正从对手牌堆开始传播
         回合结束时：病毒传染
         对方回合结束时：如果同一随从被感染多次，则获得-1/-1效果
-        """;
-
-    public String subMark = "";
+        """
+)
+public class DoomsdayVirus extends SpellCard {
 
     private Set<FollowCard> infected = new HashSet<>();
     private Set<FollowCard> infectedAgain = new HashSet<>();

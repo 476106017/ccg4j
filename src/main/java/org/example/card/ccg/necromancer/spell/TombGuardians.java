@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.SpellCard;
 import org.example.card._derivant.Derivant;
@@ -14,20 +15,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class TombGuardians extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 4;
-    public String name = "坟墓守卫";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "坟墓守卫",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    mark = """
         召唤2个具有【守护】的僵尸
         死灵术 4：并获得【复生】
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class TombGuardians extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

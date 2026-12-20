@@ -2,6 +2,7 @@ package org.example.card.passive;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -15,19 +16,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class KhadgarsScryingOrb extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "卡德加的占卜宝珠";
-    public String job = "被动";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "卡德加的占卜宝珠",
+    job = "被动",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         你的法术的法力值消耗减少1点。
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class KhadgarsScryingOrb extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

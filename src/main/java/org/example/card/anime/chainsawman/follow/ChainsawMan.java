@@ -2,6 +2,7 @@ package org.example.card.anime.chainsawman.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.EquipmentCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,23 +15,24 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class ChainsawMan extends FollowCard {
-
-    private CardRarity rarity = CardRarity.SILVER;
-    private int slot = 7;
-    private int apposition = 1;
-    private String name = "链锯恶魔";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 3;
-    private String job = "链锯人";
-    private List<String> race = Lists.ofStr("恶魔");
-    private String mark = """
+@CardInfo(
+    name = "链锯恶魔",
+    job = "链锯人",
+    race = {"恶魔"},
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    atk = 1,
+    hp = 3,
+    mark = """
         战吼：增加1张链锯形态到手牌
         击杀时：如果对象是恶魔，则将其沉默并除外；
         超杀:当前装备中的链锯形态可使用次数+1
-        """;
-    private String subMark = "";
+        """
+)
+public class ChainsawMan extends FollowCard {
+
+    private int slot = 7;
+    private int apposition = 1;
 
     public void init() {
         setMaxHp(getHp());
@@ -57,20 +59,12 @@ public class ChainsawMan extends FollowCard {
 
     @Getter
     @Setter
+    @CardInfo(name = "链锯模式", job = "链锯人", race = {"装备", "灵魂绑定"}, rarity = CardRarity.SILVER, cost = 3)
     public static class ChainsawMode extends EquipmentCard {
 
-        private CardRarity rarity = CardRarity.SILVER;
         private int apposition = 0;
-        public Integer cost = 3;
-        public String name = "链锯模式";
         public transient int addAtk = 2;
         public transient int addHp = 2;
-
-        public String job = "链锯人";
-        private List<String> race = Lists.ofStr("灵魂绑定");
-        public String mark = "";
-
-        public String subMark = "";
 
         public void init() {
             setCountdown(1);

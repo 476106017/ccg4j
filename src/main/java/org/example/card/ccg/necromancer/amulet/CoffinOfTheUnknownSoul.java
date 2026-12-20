@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -12,24 +13,19 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class CoffinOfTheUnknownSoul extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-
-    public String name = "幽魂之棺";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "幽魂之棺",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         战吼：如果葬送发动，则抽1张牌，且使该护符倒数增加被葬送卡费用的一半
         亡语：召还葬送的随从
-        """;
-    public String subMark = "";
+        """
+)
+public class CoffinOfTheUnknownSoul extends AmuletCard {
 
     public FollowCard followCard;
 

@@ -2,6 +2,7 @@ package org.example.card.dota.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -17,22 +18,21 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class Nevermore  extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "影魔";
-    private Integer cost = 4;
-    private int atk = 0;
-    private int hp = 1;
-    private String job = "dota";
-    private List<String> race = Lists.ofStr("天灾军团","英雄");
-    private String mark = """
+@CardInfo(
+    name = "影魔",
+    job = "dota",
+    race = {"天灾军团", "英雄"},
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    atk = 0,
+    hp = 1,
+    mark = """
         战吼：获得3张影压
         击杀时：+2/+0
         亡语：对敌方第1个位置造成影魔攻击力一半的伤害
-        """;
-    private String subMark = "";
-
+        """
+)
+public class Nevermore  extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -64,25 +64,25 @@ public class Nevermore  extends FollowCard {
         }));
     }
 
-
     @Getter
     @Setter
     public static abstract class ShadowRaze extends SpellCard {
-        public Integer cost = 0;
-        public String job = "dota";
-        private List<String> race = Lists.ofStr("灵魂绑定");
 
     }
     @Getter
     @Setter
-    public static class ShadowRazeX extends ShadowRaze {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public String name = "影压（X）";
-        public String mark = """
+    @CardInfo(
+        name = "影压（X）",
+        job = "dota",
+        race = {"灵魂绑定"},
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        mark = """
         影魔对敌方第1个位置造成2点伤害
-        """;
-        public String subMark = "敌方的第1个位置是：{}";
+        """,
+        subMark = "敌方的第1个位置是：{}"
+    )
+    public static class ShadowRazeX extends ShadowRaze {
 
         public String getSubMark() {
             List<AreaCard> area = enemyPlayer().getArea();
@@ -109,14 +109,18 @@ public class Nevermore  extends FollowCard {
     }
     @Getter
     @Setter
-    public static class ShadowRazeY extends ShadowRaze {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public String name = "影压（Y）";
-        public String mark = """
+    @CardInfo(
+        name = "影压（Y）",
+        job = "dota",
+        race = {"灵魂绑定"},
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        mark = """
         影魔对敌方第2个位置造成2点伤害
-        """;
-        public String subMark = "敌方的第2个位置是：{}";
+        """,
+        subMark = "敌方的第2个位置是：{}"
+    )
+    public static class ShadowRazeY extends ShadowRaze {
 
         public String getSubMark() {
             List<AreaCard> area = enemyPlayer().getArea();
@@ -143,14 +147,18 @@ public class Nevermore  extends FollowCard {
     }
     @Getter
     @Setter
-    public static class ShadowRazeZ extends ShadowRaze {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public String name = "影压（Z）";
-        public String mark = """
+    @CardInfo(
+        name = "影压（Z）",
+        job = "dota",
+        race = {"灵魂绑定"},
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        mark = """
         影魔对敌方第3个位置造成2点伤害
-        """;
-        public String subMark = "敌方的第2个位置是：{}";
+        """,
+        subMark = "敌方的第2个位置是：{}"
+    )
+    public static class ShadowRazeZ extends ShadowRaze {
 
         public String getSubMark() {
             List<AreaCard> area = enemyPlayer().getArea();

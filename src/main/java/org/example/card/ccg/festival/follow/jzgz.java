@@ -2,6 +2,7 @@ package org.example.card.ccg.festival.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -13,24 +14,21 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
+@CardInfo(
+    name = "举烛观众",
+    job = "中立",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    atk = 3,
+    hp = 3,
+    mark = """
+        使相邻随从获得【圣盾】
+        """
+)
 public class jzgz extends FollowCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 4;
-    public String name = "举烛观众";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
-        使相邻随从获得【圣盾】
-        """;
-    public String subMark = "";
-
-
-    public int atk = 3;
-    public int hp = 3;
     private List<FollowCard> effectedFollow = new ArrayList<>();
 
     public void init() {

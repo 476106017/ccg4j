@@ -1,6 +1,6 @@
 package org.example.card.ccg.nemesis.spell;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,23 +15,22 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @HiddenCard("只对创造物生效")
 @Getter
 @Setter
-public class AugmentationBestowal extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "机械的解放";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "机械的解放",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         直至回合结束，我方主战者获得
         【召唤时：如果召唤的是创造物卡，回复自己的PP 1点，并抽取1张卡片。】
-        """;
+        """
+)
+public class AugmentationBestowal extends SpellCard {
 
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(

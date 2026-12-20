@@ -2,6 +2,7 @@ package org.example.card.ccg.warrior.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -14,22 +15,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class Chew extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "咀嚼";
-    public String job = "战士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "咀嚼",
+    job = "战士",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         破坏场上一名随从
         直至下回合结束前，我方主战者获得【受伤时：由其所有者召还该随从】
-        """;
-
-    public String subMark = "";
+        """
+)
+public class Chew extends SpellCard {
 
     private FollowCard followCard = null;
-
 
     public void init() {
         setPlay(new Play(()->info.getAreaFollowsAsGameObj(),

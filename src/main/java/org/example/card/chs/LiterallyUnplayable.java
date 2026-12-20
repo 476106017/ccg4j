@@ -2,6 +2,7 @@ package org.example.card.chs;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
@@ -17,16 +18,16 @@ import java.util.List;
 /** 真的没法玩（r/customhearthstone，原为奥秘，这里改成护符） */
 @Getter
 @Setter
-public class LiterallyUnplayable extends AmuletCard {
-    private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 2;
-    public String name = "真的没法玩";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "真的没法玩",
+    job = "中立",
+    rarity = CardRarity.GOLD,
+    cost = 2,
+    mark = """
         对手召唤攻击力7以上的随从时：将1张费用为1的王牌猎人加入你的手牌，然后破坏此护符
-        """;
-    public String subMark = "";
+        """
+)
+public class LiterallyUnplayable extends AmuletCard {
 
     public void init() {
         addEffects(new Effect(this, this, EffectTiming.WhenEnemySummon, obj -> {
@@ -45,18 +46,18 @@ public class LiterallyUnplayable extends AmuletCard {
 
     @Getter
     @Setter
-    public static class AceHunter extends FollowCard {
-        private CardRarity rarity = CardRarity.GOLD;
-        private String name = "王牌猎人";
-        private Integer cost = 3;
-        private int atk = 4;
-        private int hp = 2;
-        private String job = "中立";
-        private List<String> race = Lists.ofStr();
-        private String mark = """
+    @CardInfo(
+        name = "王牌猎人",
+        job = "中立",
+        rarity = CardRarity.GOLD,
+        cost = 3,
+        atk = 4,
+        hp = 2,
+        mark = """
             战吼：破坏1个攻击力7以上的随从
-            """;
-        private String subMark = "";
+            """
+    )
+    public static class AceHunter extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());

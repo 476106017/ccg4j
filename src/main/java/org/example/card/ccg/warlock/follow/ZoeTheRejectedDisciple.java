@@ -2,6 +2,7 @@ package org.example.card.ccg.warlock.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.game.Play;
 import org.example.system.util.Lists;
@@ -11,19 +12,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class ZoeTheRejectedDisciple extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "佐伊·被回绝的信徒";
-    private Integer cost = 8;
-    private int atk = 3;
-    private int hp = 5;
-    private String job = "术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "佐伊·被回绝的信徒",
+    job = "术士",
+    rarity = CardRarity.BRONZE,
+    cost = 8,
+    atk = 3,
+    hp = 5,
+    mark = """
         战吼：和你的对手交换疲劳伤害
-        """;
-    private String subMark = "";
+        """
+)
+public class ZoeTheRejectedDisciple extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

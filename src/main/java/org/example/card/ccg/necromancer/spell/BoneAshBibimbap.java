@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.EquipmentCard;
 import org.example.card.FollowCard;
@@ -14,20 +15,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class BoneAshBibimbap extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "骨灰拌饭";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "骨灰拌饭",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         回复3点生命值
         死灵术 6：再从墓地将不同类型卡牌各1张拿到手牌
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class BoneAshBibimbap extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

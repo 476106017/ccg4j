@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -13,19 +14,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class MalignantHorror extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "恶毒恐魔";
-    private Integer cost = 4;
-    private int atk = 2;
-    private int hp = 4;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "恶毒恐魔",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    atk = 2,
+    hp = 4,
+    mark = """
         回合结束时：死灵术 4：召唤1个该随从的复制
-        """;
-    private String subMark = "";
+        """
+)
+public class MalignantHorror extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

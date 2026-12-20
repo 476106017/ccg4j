@@ -1,6 +1,6 @@
 package org.example.card.ccg.warlock.spell;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -14,19 +14,16 @@ import org.example.constant.CardRarity;
 @HiddenCard("摧毁自己的牌库")
 @Getter
 @Setter
-public class DivideByZero extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 0;
-    public String name = "除零错误";
-    public String job = "术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "除零错误",
+    job = "术士",
+    rarity = CardRarity.BRONZE,
+    cost = 0,
+    mark = """
         摧毁所有随从...以及你的牌库
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class DivideByZero extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

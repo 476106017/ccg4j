@@ -2,6 +2,7 @@ package org.example.card.chs;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -15,16 +16,16 @@ import java.util.List;
 /** 黑暗之门（r/customhearthstone，原为地标，这里改成护符） */
 @Getter
 @Setter
-public class DarkPortal extends AmuletCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    public Integer cost = 10;
-    public String name = "黑暗之门";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "黑暗之门",
+    job = "中立",
+    rarity = CardRarity.LEGENDARY,
+    cost = 10,
+    mark = """
         回合开始时：随机召唤总费用为10的【疾驰】随从
-        """;
-    public String subMark = "";
+        """
+)
+public class DarkPortal extends AmuletCard {
 
     public void init() {
         setCountDown(2);

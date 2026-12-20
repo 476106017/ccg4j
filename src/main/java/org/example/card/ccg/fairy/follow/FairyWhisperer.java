@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card._derivant.Derivant;
@@ -12,27 +13,26 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class FairyWhisperer extends FollowCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "妖之轻语者";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr("人类");
-    public String mark = """
+@CardInfo(
+    name = "妖之轻语者",
+    job = "妖精",
+    race = {"人类"},
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    atk = 1,
+    hp = 1,
+    mark = """
         战吼：获得X张妖精（X是当前费用）
-        """;
-    public String subMark = "X等于{score}";
+        """,
+    subMark = "X等于{score}"
+)
+public class FairyWhisperer extends FollowCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{score}",getCost()+"");
     }
-
-    public int atk = 1;
-    public int hp = 1;
 
     public void init() {
         setMaxHp(getHp());

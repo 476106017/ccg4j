@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.card._derivant.Derivant;
@@ -13,21 +14,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class CorralSouls extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "统率灵魂";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "统率灵魂",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         破坏1个自己的随从
         召唤2个怨灵
         抽2张牌
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class CorralSouls extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->ownerPlayer().getAreaFollowsAsGameObj(),

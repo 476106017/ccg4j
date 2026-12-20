@@ -2,6 +2,7 @@ package org.example.card.dota.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -15,22 +16,19 @@ import java.util.List;
 import java.util.Map;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class TeleportToBattleGround extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 0;
-    public String name = "TP进场";
-    public String job = "dota";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "TP进场",
+    job = "dota",
+    rarity = CardRarity.SILVER,
+    cost = 0,
+    mark = """
         本回合下一个英雄费用-1，并在使用时获得【突进】
         如果使用时场上有防御塔，则改为获得【疾驰】
-        """;
-
-    public String subMark = "";
+        """
+)
+public class TeleportToBattleGround extends SpellCard {
 
     public Map<FollowCard,Integer> cutCosts = new HashMap<>();
 

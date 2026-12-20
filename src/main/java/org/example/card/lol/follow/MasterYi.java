@@ -2,6 +2,7 @@ package org.example.card.lol.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -12,19 +13,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class MasterYi extends FollowCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    private String name = "无极剑圣";
-    private Integer cost = 5;
-    private int atk = 4;
-    private int hp = 4;
-    private String job = "英雄联盟";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "无极剑圣",
+    job = "英雄联盟",
+    rarity = CardRarity.SILVER,
+    cost = 5,
+    atk = 4,
+    hp = 4,
+    mark = """
     击杀时：重置攻击次数
-    """;
-    private String subMark = "";
+    """
+)
+public class MasterYi extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

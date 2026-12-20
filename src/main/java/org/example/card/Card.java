@@ -23,6 +23,29 @@ public abstract class Card extends GameObj implements Serializable {
     public static final int APPOSITION = 3;
 
     private transient GameObj parent = null;
+
+    // region 基础属性：初始值来自 @CardInfo，对局中可被修改
+    protected String name = "";
+    protected String job = "";
+    protected List<String> race = new ArrayList<>();
+    protected CardRarity rarity = CardRarity.BRONZE;
+    protected Integer cost = 0;
+    protected String mark = "";
+    protected String subMark = "";
+
+    {
+        CardInfo ci = getClass().getAnnotation(CardInfo.class);
+        if (ci != null) {
+            name = ci.name();
+            job = ci.job();
+            race = new ArrayList<>(List.of(ci.race()));
+            rarity = ci.rarity();
+            cost = ci.cost();
+            mark = ci.mark();
+            subMark = ci.subMark();
+        }
+    }
+    // endregion
     /** 灵魂绑定对象的 id（前端画连线用）；不是灵魂绑定卡时为 null */
     private Integer soulBindId = null;
 
@@ -48,7 +71,6 @@ public abstract class Card extends GameObj implements Serializable {
     private Map<String,Integer> counter = new HashMap<>();
 
     private List<String> keywords = new ArrayList<>();
-
 
     private boolean upgrade = false;
 
@@ -149,19 +171,11 @@ public abstract class Card extends GameObj implements Serializable {
     private Play play = null;
 
     public abstract String getType();
-    public abstract void setCost(Integer cost);
-    public abstract Integer getCost();
-    public abstract CardRarity getRarity();
-    public abstract void setRarity(CardRarity cardRarity);
 
     public void addCost(Integer cost){
         setCost(Math.max(0,getCost() + cost));
         info.msg(getNameWithOwner()+"的费用变成了"+getCost());
     }
-    public abstract String getJob();
-    public abstract List<String> getRace();
-    public abstract String getMark();
-    public abstract String getSubMark();
 
     // 获取攻击力（仅随从卡有值，其他卡返回null需要包装类型）
     public Integer getAtkAsInteger() {
@@ -229,8 +243,6 @@ public abstract class Card extends GameObj implements Serializable {
     public boolean atDeck(){
         return ownerPlayer().getDeck().contains(this);
     }
-
-
 
     public void count(){
         count(DEFAULT,1);
@@ -320,7 +332,6 @@ public abstract class Card extends GameObj implements Serializable {
         }
     }
 
-
     public void play(List<GameObj> targets,int choice){
         if(!ownerPlayer().getHandPlayable().test(this)){
             Msg.warn(ownerPlayer().getSession(), "由于限制，目前无法使用这张卡牌！");
@@ -394,7 +405,6 @@ public abstract class Card extends GameObj implements Serializable {
             }
         }
         // endregion 发动卡牌效果
-
 
         // 触发手牌上全部增幅效果
         String boostCards = ownerPlayer().getHandCopy().stream().map(card -> card.getEffects(EffectTiming.Boost))

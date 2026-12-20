@@ -2,6 +2,7 @@ package org.example.card.ccg.mage.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,20 +14,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class FatesHand extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 5;
-    public String name = "命运的指引";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "命运的指引",
+    job = "法师",
+    rarity = CardRarity.BRONZE,
+    cost = 5,
+    mark = """
         魔力增幅 消费-1
         抽2张牌
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class FatesHand extends SpellCard {
 
     public void init() {
         addEffects((new Effect(this,this,

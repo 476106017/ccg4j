@@ -2,6 +2,7 @@ package org.example.card.other.rule.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
@@ -15,22 +16,20 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class HearthstoneBattleChess  extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-
-    public String name = "酒馆战棋";
-    public String job = "游戏规则";
-    private List<String> race = Lists.ofStr("机械");
-    public String mark = """
+@CardInfo(
+    name = "酒馆战棋",
+    job = "游戏规则",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         若此卡在场上，双方全部随从获得【缴械】【疾驰】
         双方回合结束时，双方未攻击随从轮流发起攻击
-        """;
-    public String subMark = "";
-    List<FollowCard> effectFollows = new ArrayList<>();
+        """
+)
+public class HearthstoneBattleChess  extends AmuletCard {
 
+    List<FollowCard> effectFollows = new ArrayList<>();
 
     public void init() {
         addEffects((new Effect(this,this, EffectTiming.WhenAtArea, obj->{

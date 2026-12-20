@@ -2,6 +2,7 @@ package org.example.card.other.rule.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,19 +14,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class UnoPlus4 extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 4;
-    public String name = "+4";
-    public String job = "游戏规则";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "+4",
+    job = "游戏规则",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    mark = """
         对手获得1张质疑、抽4张牌、并在下个回合只能使用质疑
         （对手可以质疑你手牌有费用小于等于4的牌）
-        """;
+        """
+)
+public class UnoPlus4 extends SpellCard {
 
-    public String subMark = "";
     public int target = 2;
 
     public void init() {
@@ -36,25 +36,23 @@ public class UnoPlus4 extends SpellCard {
         }));
     }
 
-
     @Getter
     @Setter
-    public static class UnoDoubt extends SpellCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 0;
-        public String name = "质疑";
-        public String job = "游戏规则";
-        private List<String> race = Lists.ofStr();
-        public String mark = """
+    @CardInfo(
+        name = "质疑",
+        job = "游戏规则",
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        mark = """
         在手牌上回合结束时：舍弃此卡
         ——
         质疑对手手牌有费用小于等于4的牌：
         若成功，自己可以使用卡牌，对手抽4张牌、并在下个回合无法使用卡牌；
         若失败，再抽2张牌；
-        """;
+        """
+    )
+    public static class UnoDoubt extends SpellCard {
 
-        public String subMark = "";
         public int target = 2;
 
         public void init() {
@@ -73,7 +71,6 @@ public class UnoPlus4 extends SpellCard {
                 }
             }));
         }
-
 
     }
 

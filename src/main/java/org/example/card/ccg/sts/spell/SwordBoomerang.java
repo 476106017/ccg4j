@@ -2,6 +2,7 @@ package org.example.card.ccg.sts.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.game.Damage;
@@ -19,19 +20,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class SwordBoomerang extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "飞剑回旋镖";
-    public String job = "杀戮尖塔";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "飞剑回旋镖",
+    job = "杀戮尖塔",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         随机对敌人造成3点伤害 3(4)次。
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class SwordBoomerang extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

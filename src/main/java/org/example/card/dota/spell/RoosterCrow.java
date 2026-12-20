@@ -2,6 +2,7 @@ package org.example.card.dota.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -15,21 +16,18 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class RoosterCrow extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "出兵的号角";
-    public String job = "dota";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "出兵的号角",
+    job = "dota",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
         敌方回合结束时，双方各召唤3个近卫军团/天灾军团
-        """;
-
-    public String subMark = "";
+        """
+)
+public class RoosterCrow extends SpellCard {
 
     public void init() {
         setPlay(new Play(
@@ -53,19 +51,19 @@ public class RoosterCrow extends SpellCard {
     }
     @Getter
     @Setter
-    public static class SentinelCorps extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "近卫军团";
-        private Integer cost = 1;
-        private int atk = 1;
-        private int hp = 1;
-        private String job = "dota";
-        private List<String> race = Lists.ofStr("精灵");
-        private String mark = """
+    @CardInfo(
+        name = "近卫军团",
+        job = "dota",
+        race = {"精灵"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        atk = 1,
+        hp = 1,
+        mark = """
         守护远古遗迹【生命之树】的忠实士兵
-        """;
-        private String subMark = "";
+        """
+    )
+    public static class SentinelCorps extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());
@@ -74,19 +72,19 @@ public class RoosterCrow extends SpellCard {
 
     @Getter
     @Setter
-    public static class ScourgeCorps extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "天灾军团";
-        private Integer cost = 1;
-        private int atk = 1;
-        private int hp = 1;
-        private String job = "dota";
-        private List<String> race = Lists.ofStr("不死");
-        private String mark = """
+    @CardInfo(
+        name = "天灾军团",
+        job = "dota",
+        race = {"不死"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        atk = 1,
+        hp = 1,
+        mark = """
         守护远古遗迹【冰封王座】的忠实士兵
-        """;
-        private String subMark = "";
+        """
+    )
+    public static class ScourgeCorps extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());

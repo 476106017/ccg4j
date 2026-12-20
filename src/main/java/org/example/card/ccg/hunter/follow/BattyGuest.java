@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -12,19 +13,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class BattyGuest extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "狂蝠来宾";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "狂蝠来宾",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 1,
+    hp = 1,
+    mark = """
         亡语：召唤1只2/1的蝙蝠
-        """;
-    private String subMark = "";
+        """
+)
+public class BattyGuest extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -33,21 +33,20 @@ public class BattyGuest extends FollowCard {
         })));
     }
 
-
     @Getter
     @Setter
+    @CardInfo(
+        name = "饥渴的蝙蝠",
+        job = "猎人",
+        race = {"野兽"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        atk = 2,
+        hp = 1,
+        mark = """
+        """
+    )
     public static class ThirstyBat extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "饥渴的蝙蝠";
-        private Integer cost = 1;
-        private int atk = 2;
-        private int hp = 1;
-        private String job = "猎人";
-        private List<String> race = Lists.ofStr("野兽");
-        private String mark = """
-        """;
-        private String subMark = "";
 
         public void init() {
             setMaxHp(getHp());

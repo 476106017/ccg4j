@@ -2,6 +2,7 @@ package org.example.card.ccg.rogue.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.Card;
@@ -15,23 +16,23 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class TreasureFromBelow extends FollowCard {
-
-   private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "深海的秘藏";
-    private Integer cost = 0;
-    private int atk = 0;
-    private int hp = 2;
-    private String job = "潜行者";
-    private List<String> race = Lists.ofStr("神龛");
-    private String mark = """
+@CardInfo(
+    name = "深海的秘藏",
+    job = "潜行者",
+    race = {"神龛"},
+    rarity = CardRarity.LEGENDARY,
+    cost = 0,
+    atk = 0,
+    hp = 2,
+    mark = """
         瞬念召唤：回合开始时
         回合开始时：从你对手的牌库中偷取1张牌，其法力值消耗减少2点。
-        """;
-    private String subMark = "";
+        """
+)
+public class TreasureFromBelow extends FollowCard {
+
     public void init() {
         setMaxHp(getHp());
 
@@ -47,21 +48,19 @@ public class TreasureFromBelow extends FollowCard {
         )));
     }
 
-
     @Getter
     @Setter
-    public static class TreasureLost extends AmuletCard {
-
-        private CardRarity rarity = CardRarity.LEGENDARY;
-        public Integer cost = 0;
-        public String name = "深海的秘藏（复活中）";
-        public String job = "复仇者";
-        private List<String> race = Lists.ofStr("神龛");
-        public String mark = """
+    @CardInfo(
+        name = "深海的秘藏（复活中）",
+        job = "复仇者",
+        race = {"神龛"},
+        rarity = CardRarity.LEGENDARY,
+        cost = 0,
+        mark = """
         复活中
-        """;
-
-        public String subMark = "";
+        """
+    )
+    public static class TreasureLost extends AmuletCard {
 
         public void init() {
             setCountDown(2);

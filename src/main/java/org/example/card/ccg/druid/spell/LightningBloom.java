@@ -2,6 +2,7 @@ package org.example.card.ccg.druid.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -14,18 +15,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "雷霆绽放",
+    job = "德鲁伊",
+    rarity = CardRarity.SILVER,
+    cost = 0,
+    mark = """
+        使用下回合的两个法力水晶
+        """
+)
 public class LightningBloom extends SpellCard {
 
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 0;
-    public String name = "雷霆绽放";
-    public String job = "德鲁伊";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
-        使用下回合的两个法力水晶
-        """;
-
-    public String subMark = "";
     public void init() {
         setPlay(new Play(()->{
             ownerPlayer().addPp(2);

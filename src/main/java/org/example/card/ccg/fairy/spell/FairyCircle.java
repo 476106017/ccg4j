@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.SpellCard;
 import org.example.card._derivant.Derivant;
@@ -12,21 +13,18 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class FairyCircle extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "妖精的呼朋引伴";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "妖精的呼朋引伴",
+    job = "妖精",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         增加2张妖精卡片到手牌中。
-        """;
-
-    public String subMark = "";
+        """
+)
+public class FairyCircle extends SpellCard {
 
     public void init() {
         setPlay(new Play(() -> {

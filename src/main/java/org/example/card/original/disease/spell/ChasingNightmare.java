@@ -2,6 +2,7 @@ package org.example.card.original.disease.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.game.Play;
 import org.example.system.util.Lists;
@@ -12,19 +13,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class ChasingNightmare extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "追逐噩梦";
-    public String job = "疾病";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "追逐噩梦",
+    job = "疾病",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
         如果是对方回合，且回合剩余时间在2分钟内，则对敌方主战者造成10点伤害
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class ChasingNightmare extends SpellCard {
 
     public void init() {
         getKeywords().add("速攻");

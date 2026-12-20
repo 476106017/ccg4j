@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -13,24 +14,22 @@ import java.util.Comparator;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class QueenOfTheForest extends FollowCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 3;
-    public String name = "森林女王";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr("妖精");
-    public String mark = """
+@CardInfo(
+    name = "森林女王",
+    job = "妖精",
+    race = {"妖精"},
+    rarity = CardRarity.SILVER,
+    cost = 3,
+    atk = 1,
+    hp = 2,
+    mark = """
         战吼：搜索1张费用最低的随从
         亡语：搜索1张费用最高的随从
-        """;
-    public String subMark = "";
-
-    public int atk = 1;
-    public int hp = 2;
+        """
+)
+public class QueenOfTheForest extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

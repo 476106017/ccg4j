@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.card._derivant.Derivant;
@@ -15,24 +16,20 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class WoodOfBrambles extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-
-    public String name = "荆棘之森";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr("自然");
-
-    public String mark = """
+@CardInfo(
+    name = "荆棘之森",
+    job = "妖精",
+    race = {"自然"},
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
         战吼：增加2张妖精到手牌
         若此卡在场上，我方全部随从拥有【交战时：对交战对象造成1点伤害】效果
-        """;
-    public String subMark = "";
+        """
+)
+public class WoodOfBrambles extends AmuletCard {
 
     List<FollowCard> effectFollows = new ArrayList<>();
 

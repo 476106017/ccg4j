@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -15,19 +16,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class StygianDemise extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "冥河的流葬";
-    private Integer cost = 6;
-    private int atk = 4;
-    private int hp = 5;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "冥河的流葬",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 6,
+    atk = 4,
+    hp = 5,
+    mark = """
         战吼：葬送牌堆中消费最高的随从，亡灵召还：10，但在回合结束时死亡
-        """;
-    private String subMark = "";
+        """
+)
+public class StygianDemise extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

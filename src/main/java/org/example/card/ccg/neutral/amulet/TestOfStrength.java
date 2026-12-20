@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
@@ -13,23 +14,18 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class TestOfStrength extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-
-    public String name = "阿秋霸";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "阿秋霸",
+    job = "中立",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         场上全部随从具有【守护】
-        """;
-    public String subMark = "";
+        """
+)
+public class TestOfStrength extends AmuletCard {
 
     List<FollowCard> effectFollows = new ArrayList<>();
 

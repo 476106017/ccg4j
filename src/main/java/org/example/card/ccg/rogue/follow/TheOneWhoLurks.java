@@ -1,6 +1,6 @@
 package org.example.card.ccg.rogue.follow;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,23 +12,21 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @HiddenCard("10费1/1，只能洗给对手")
 @Getter
 @Setter
-public class TheOneWhoLurks extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "潜伏者";
-    private Integer cost = 10;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "潜行者";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "潜伏者",
+    job = "潜行者",
+    rarity = CardRarity.BRONZE,
+    cost = 10,
+    atk = 1,
+    hp = 1,
+    mark = """
         被抽到时：洗入对手牌库并失去该能力
-        """;
-    private String subMark = "";
+        """
+)
+public class TheOneWhoLurks extends FollowCard {
 
     private boolean canEffect = true;
 

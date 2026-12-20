@@ -2,6 +2,7 @@ package org.example.card.chs;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.CardRarity;
@@ -14,19 +15,19 @@ import java.util.List;
 /** 坏透（r/customhearthstone，致敬万智牌同名卡） */
 @Getter
 @Setter
-public class Damnation extends SpellCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    public Integer cost = 4;
-    public String name = "坏透";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "坏透",
+    job = "中立",
+    rarity = CardRarity.LEGENDARY,
+    cost = 4,
+    mark = """
         抉择：
         ①破坏1个随从；
         ②额外消耗4PP，破坏所有随从。
         被本法术破坏的随从失去【复生】
-        """;
-    public String subMark = "";
+        """
+)
+public class Damnation extends SpellCard {
     /** 客户端显示的抉择选项 */
     private List<String> choices = List.of("破坏1个随从", "额外消耗4PP：破坏所有随从");
 

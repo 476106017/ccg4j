@@ -2,6 +2,7 @@ package org.example.card.ccg.vampire.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.SpellCard;
@@ -13,19 +14,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class RoomServiceDemon extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "客房服务的恶魔";
-    public String job = "吸血鬼";
-    private List<String> race = Lists.ofStr("宴乐");
-    public String mark = """
+@CardInfo(
+    name = "客房服务的恶魔",
+    job = "吸血鬼",
+    race = {"宴乐"},
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         舍弃1张自己的手牌。 随机给予1个敌方的从者4点伤害，并给予敌方的主战者2点伤害
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class RoomServiceDemon extends SpellCard {
 
     public void init() {
         setPlay(new Play(

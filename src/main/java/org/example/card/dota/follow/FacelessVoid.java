@@ -2,6 +2,7 @@ package org.example.card.dota.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -15,21 +16,20 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class FacelessVoid extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "虚空假面";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 2;
-    private String job = "dota";
-    private List<String> race = Lists.ofStr("天灾军团","英雄");
-    private String mark = """
+@CardInfo(
+    name = "虚空假面",
+    job = "dota",
+    race = {"天灾军团", "英雄"},
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 2,
+    mark = """
         战吼：获得1张时间结界
         攻击时：有25%的几率重置攻击，如果目标是随从还会给予目标1层【眩晕】
-        """;
-    private String subMark = "";
-
+        """
+)
+public class FacelessVoid extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -51,17 +51,17 @@ public class FacelessVoid extends FollowCard {
 
     @Getter
     @Setter
-    public static class Chronosphere extends SpellCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 4;
-        public String name = "时间结界";
-        public String job = "dota";
-        private List<String> race = Lists.ofStr("灵魂绑定");
-        public String mark = """
+    @CardInfo(
+        name = "时间结界",
+        job = "dota",
+        race = {"灵魂绑定"},
+        rarity = CardRarity.BRONZE,
+        cost = 4,
+        mark = """
         虚空假面获得【疾驰】并且每回合可以攻击2次
-        """;
-        public String subMark = "";
+        """
+    )
+    public static class Chronosphere extends SpellCard {
 
         public void init() {
             setPlay(new Play(()->{

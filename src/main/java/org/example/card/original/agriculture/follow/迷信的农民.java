@@ -2,6 +2,7 @@ package org.example.card.original.agriculture.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.ccg.sts.spell.Angry;
@@ -16,19 +17,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class 迷信的农民 extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "迷信的农民";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 1;
-    private String job = "农业";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "迷信的农民",
+    job = "农业",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 1,
+    mark = """
         战吼：对1名敌方随从造成与【该随从名字长度】等量的伤害，压轴：并获得与【该随从关键词数量】等量攻击力
-        """;
-    private String subMark = "";
+        """
+)
+public class 迷信的农民 extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

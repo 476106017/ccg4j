@@ -1,6 +1,6 @@
 package org.example.card.ccg.necromancer.follow;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,20 +17,19 @@ import org.example.constant.CardRarity;
 @HiddenCard("需要本局亡语发动10次以上")
 @Getter
 @Setter
-public class Thoth extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "托特";
-    private Integer cost = 2;
-    private int atk = 1;
-    private int hp = 2;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "托特",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 1,
+    hp = 2,
+    mark = """
         战吼：如果本场对战中发动亡语的卡牌数大于10，主战者获得唯一效果【召唤时：被召唤的随从获得【亡语：对敌方主战者造成2点伤害】】
         亡语：抽1张牌
-        """;
-    private String subMark = "";
+        """
+)
+public class Thoth extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

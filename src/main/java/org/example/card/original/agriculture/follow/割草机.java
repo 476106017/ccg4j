@@ -2,6 +2,7 @@ package org.example.card.original.agriculture.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,19 +15,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class 割草机 extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "割草机";
-    private Integer cost = 3;
-    private int atk = 4;
-    private int hp = 5;
-    private String job = "农业";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "割草机",
+    job = "农业",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    atk = 4,
+    hp = 5,
+    mark = """
         受伤时：如果主战者生命大于10，则获得【冻结】，否则随机破坏一个敌方随从
-        """;
-    private String subMark = "";
+        """
+)
+public class 割草机 extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

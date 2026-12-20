@@ -2,6 +2,7 @@ package org.example.card.ccg.vampire.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -14,20 +15,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class MurderousApplication extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "涂抹杀意";
-    public String job = "吸血鬼";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "涂抹杀意",
+    job = "吸血鬼",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         被舍弃时：下个自己的回合开始时，抽取1张卡片。
         给予1个自己的吸血鬼从者剧毒效果。
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class MurderousApplication extends SpellCard {
 
     public void init() {
         addEffects((new Effect(this,this, EffectTiming.WhenAbandoned,

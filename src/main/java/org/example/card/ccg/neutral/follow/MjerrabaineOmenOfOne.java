@@ -1,6 +1,6 @@
 package org.example.card.ccg.neutral.follow;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,25 +17,24 @@ import java.util.Comparator;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @HiddenCard("要求牌堆没有重复卡")
 @Getter
 @Setter
-public class MjerrabaineOmenOfOne extends FollowCard {
-
-   private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "唯我绝杰·马塞班恩";
-    private Integer cost = 5;
-    private int atk = 4;
-    private int hp = 4;
-    private String job = "中立";
-    private List<String> race = Lists.ofStr("神");
-    private String mark = """
+@CardInfo(
+    name = "唯我绝杰·马塞班恩",
+    job = "中立",
+    race = {"神"},
+    rarity = CardRarity.LEGENDARY,
+    cost = 5,
+    atk = 4,
+    hp = 4,
+    mark = """
         瞬念召唤：回合开始时牌堆没有重复卡片，返回手牌
         战吼：若牌堆没有重复卡片，则使我方主战者获得
         【回合结束时：如果己方场上仅有1个从者，则会随机给予1个自己的从者+2/+2效果。 随后，随机给予1个敌方的从者2点伤害，并给予敌方的主战者2点伤害】
-        """;
-    private String subMark = "";
+        """
+)
+public class MjerrabaineOmenOfOne extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

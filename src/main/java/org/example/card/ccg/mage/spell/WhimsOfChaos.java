@@ -3,6 +3,7 @@ package org.example.card.ccg.mage.spell;
 import ch.qos.logback.core.testUtil.RandomUtil;
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -18,19 +19,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class WhimsOfChaos extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 5;
-    public String name = "混沌的行仪";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "混沌的行仪",
+    job = "法师",
+    rarity = CardRarity.BRONZE,
+    cost = 5,
+    mark = """
         在双方回合开始时，打乱手牌费用
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class WhimsOfChaos extends SpellCard {
 
     public void init() {
         setPlay(new Play(()-> ownerLeader().addEffect(new Effect(this, ownerLeader(), EffectTiming.BeginTurn,() -> {

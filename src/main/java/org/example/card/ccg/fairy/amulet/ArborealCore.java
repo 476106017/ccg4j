@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.Card;
 import org.example.card._derivant.Derivant;
@@ -13,22 +14,19 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class ArborealCore extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 3;
-
-    public String name = "森林之核";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr("机械");
-    public String mark = """
+@CardInfo(
+    name = "森林之核",
+    job = "妖精",
+    race = {"机械"},
+    rarity = CardRarity.SILVER,
+    cost = 3,
+    mark = """
         我方召唤时：除外此卡，增加2张妖精萤火到手牌中。
-        """;
-    public String subMark = "";
+        """
+)
+public class ArborealCore extends AmuletCard {
 
     public void init() {
         addEffects((new Effect(this,this, EffectTiming.WhenSummon, obj->{

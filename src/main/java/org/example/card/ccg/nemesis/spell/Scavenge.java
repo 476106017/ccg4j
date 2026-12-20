@@ -2,6 +2,7 @@ package org.example.card.ccg.nemesis.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.SpellCard;
 import org.example.card.ccg.nemesis.Yuwan;
@@ -13,21 +14,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
+@CardInfo(
+    name = "废品的拣选",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
+        从墓地搜索费用为1、3、5、7、9的随从，各取1张置入手牌。
+        """
+)
 public class Scavenge extends SpellCard {
 
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "废品的拣选";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
-        从墓地搜索费用为1、3、5、7、9的随从，各取1张置入手牌。
-        """;
-
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(

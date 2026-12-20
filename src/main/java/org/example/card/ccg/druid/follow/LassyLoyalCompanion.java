@@ -2,6 +2,7 @@ package org.example.card.ccg.druid.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -15,20 +16,20 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class LassyLoyalCompanion extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "忠犬拉叙";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "德鲁伊";
-    private List<String> race = Lists.ofStr("野兽");
-    private String mark = """
+@CardInfo(
+    name = "忠犬拉叙",
+    job = "德鲁伊",
+    race = {"野兽"},
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 1,
+    hp = 1,
+    mark = """
         瞬念召唤：回合开始时主战者不是满血状态，
         返回手牌并且主战者获得【受伤前：如果伤害值大于主战者生命值且手牌上有忠犬拉叙，则召唤其中1只到战场并承受本次伤害】
-        """;
-    private String subMark = "";
+        """
+)
+public class LassyLoyalCompanion extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

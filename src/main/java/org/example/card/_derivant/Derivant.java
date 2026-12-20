@@ -2,6 +2,7 @@ package org.example.card._derivant;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -15,24 +16,22 @@ import org.example.constant.CardRarity;
 
 public class Derivant {
 
-
-
    private CardRarity rarity = CardRarity.BRONZE;
     @Getter
     @Setter
-    public static class Ghost extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "怨灵";
-        private Integer cost = 0;
-        private int atk = 1;
-        private int hp = 1;
-        private String job = "死灵术士";
-        private List<String> race = Lists.ofStr("灵体");
-        private String mark = """
+    @CardInfo(
+        name = "怨灵",
+        job = "死灵术士",
+        race = {"灵体"},
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        atk = 1,
+        hp = 1,
+        mark = """
         回合结束时：死亡
-        """;
-        private String subMark = "";
+        """
+    )
+    public static class Ghost extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());
@@ -47,19 +46,19 @@ public class Derivant {
 
     @Getter
     @Setter
+    @CardInfo(
+        name = "僵尸",
+        job = "死灵术士",
+        race = {"不死生物"},
+        rarity = CardRarity.BRONZE,
+        cost = 2,
+        atk = 2,
+        hp = 2,
+        mark = """
+        """
+    )
     public static class Zombie extends FollowCard {
 
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "僵尸";
-        private Integer cost = 2;
-        private int atk = 2;
-        private int hp = 2;
-        private String job = "死灵术士";
-        private List<String> race = Lists.ofStr("不死生物");
-        private String mark = """
-        """;
-        private String subMark = "";
-
         public void init() {
             setMaxHp(getHp());
         }
@@ -67,19 +66,19 @@ public class Derivant {
 
     @Getter
     @Setter
+    @CardInfo(
+        name = "骷髅",
+        job = "死灵术士",
+        race = {"不死生物"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        atk = 1,
+        hp = 1,
+        mark = """
+        """
+    )
     public static class Skeleton extends FollowCard {
 
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "骷髅";
-        private Integer cost = 1;
-        private int atk = 1;
-        private int hp = 1;
-        private String job = "死灵术士";
-        private List<String> race = Lists.ofStr("不死生物");
-        private String mark = """
-        """;
-        private String subMark = "";
-
         public void init() {
             setMaxHp(getHp());
         }
@@ -87,21 +86,19 @@ public class Derivant {
 
     @Getter
     @Setter
-    public static class Fairy extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 1;
-
-        public String name = "妖精";
-        public String job = "妖精";
-        private List<String> race = Lists.ofStr("妖精");
-        public String mark = """
+    @CardInfo(
+        name = "妖精",
+        job = "妖精",
+        race = {"妖精"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        atk = 1,
+        hp = 1,
+        mark = """
         瞬念召唤：回合结束时剩余1pp（不多不少）
-        """;
-        public String subMark = "";
-
-        public int atk = 1;
-        public int hp = 1;
+        """
+    )
+    public static class Fairy extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());
@@ -113,24 +110,24 @@ public class Derivant {
 
     @Getter
     @Setter
-    public static class FairyWisp extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 0;
-        public String name = "妖精萤火";
-        public String job = "妖精";
-        private List<String> race = Lists.ofStr("妖精");
-        public String mark = """
+    @CardInfo(
+        name = "妖精萤火",
+        job = "妖精",
+        race = {"妖精"},
+        rarity = CardRarity.BRONZE,
+        cost = 0,
+        atk = 1,
+        hp = 1,
+        mark = """
         战吼：如果本回合使用的卡牌数大于2,则本随从消失
-        """;
-        public String subMark = "本回合使用的卡牌数等于{}";
+        """,
+        subMark = "本回合使用的卡牌数等于{}"
+    )
+    public static class FairyWisp extends FollowCard {
 
         public String getSubMark() {
             return subMark.replaceAll("\\{}",ownerPlayer().getCount(PLAY_NUM)+"");
         }
-
-        public int atk = 1;
-        public int hp = 1;
 
         public void init() {
             setMaxHp(getHp());

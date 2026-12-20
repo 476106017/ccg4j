@@ -1,6 +1,6 @@
 package org.example.card.ccg.nemesis.spell;
 
-
+import org.example.card.CardInfo;
 import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,26 +16,25 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @HiddenCard("只生成创造物")
 @Getter
 @Setter
-public class Mechanization extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 0;
-    public String name = "自动化";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "自动化",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.BRONZE,
+    cost = 0,
+    mark = """
         ‧解析的创造物
         ‧古老的创造物
         ‧神秘的创造物
         ‧绚烂的创造物
         发现其中2种，各增加2张到牌堆中。
-        """;
+        """
+)
+public class Mechanization extends SpellCard {
 
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(
@@ -50,7 +49,6 @@ public class Mechanization extends SpellCard {
                         addCards.add(prototype.copyBy(ownerPlayer()));
                         addCards.add(prototype.copyBy(ownerPlayer()));
                         ownerPlayer().addDeck(addCards);
-
 
                         final List<Card> prototypeList = new ArrayList<>(List.of(Database.getPrototype(Yuwan.AnalyzingArtifact.class),
                             Database.getPrototype(Yuwan.AncientArtifact.class),

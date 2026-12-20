@@ -2,6 +2,7 @@ package org.example.card.ccg.festival.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -14,21 +15,19 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class tbcz extends SpellCard {
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 5;
-    public String name = "跳吧，虫子！";
-    public String job = "萨满";
-    private List<String> race = Lists.ofStr("火焰");
-    public String mark = """
+@CardInfo(
+    name = "跳吧，虫子！",
+    job = "萨满",
+    race = {"火焰"},
+    rarity = CardRarity.GOLD,
+    cost = 5,
+    mark = """
         使一个随从变成炎魔之王，下回合开始时PP-2
-        """;
-
-    public String subMark = "";
+        """
+)
+public class tbcz extends SpellCard {
 
     public void init() {
         setPlay(new Play(
@@ -56,21 +55,19 @@ public class tbcz extends SpellCard {
 
     @Getter
     @Setter
-    public static class ymzw extends FollowCard {
-
-        private CardRarity rarity = CardRarity.SILVER;
-        public Integer cost = 8;
-        public String name = "炎魔之王拉格纳罗斯";
-        public String job = "中立";
-        private List<String> race = Lists.ofStr("火焰");
-        public String mark = """
+    @CardInfo(
+        name = "炎魔之王拉格纳罗斯",
+        job = "中立",
+        race = {"火焰"},
+        rarity = CardRarity.SILVER,
+        cost = 8,
+        atk = 8,
+        hp = 8,
+        mark = """
             回合结束时：随机对一个敌人造成8点伤害
-            """;
-
-        public String subMark = "";
-
-        public int atk = 8;
-        public int hp = 8;
+            """
+    )
+    public static class ymzw extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());

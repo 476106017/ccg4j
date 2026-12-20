@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -13,7 +14,6 @@ import org.example.system.util.Lists;
 import java.util.List;
 import java.util.function.Consumer;
 import org.example.constant.CardRarity;
-
 
 @Getter
 @Setter
@@ -52,19 +52,17 @@ public class Rexxar extends Leader {
 
     @Getter
     @Setter
-    public static class FoxSpiritWildseed extends AmuletCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 1;
-
-        public String name = "狐灵之种";
-        public String job = "猎人";
-        private List<String> race = Lists.ofStr("灵种");
-
-        public String mark = """
+    @CardInfo(
+        name = "狐灵之种",
+        job = "猎人",
+        race = {"灵种"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        mark = """
         亡语：召唤1个3/1且拥有【突进】的狐灵
-        """;
-        public String subMark = "";
+        """
+    )
+    public static class FoxSpiritWildseed extends AmuletCard {
 
 	    public void init() {
             setCountDown(1);
@@ -75,17 +73,8 @@ public class Rexxar extends Leader {
 
         @Getter
         @Setter
+        @CardInfo(name = "狐灵", job = "猎人", race = {"野兽"}, rarity = CardRarity.BRONZE, cost = 1, atk = 3, hp = 1)
         public static class FoxSpirit extends FollowCard {
-
-            private CardRarity rarity = CardRarity.BRONZE;
-            private String name = "狐灵";
-            private Integer cost = 1;
-            private int atk = 3;
-            private int hp = 1;
-            private String job = "猎人";
-            private List<String> race = Lists.ofStr("野兽");
-            private String mark = "";
-            private String subMark = "";
 
             public void init() {
                 setMaxHp(getHp());
@@ -95,19 +84,17 @@ public class Rexxar extends Leader {
     }
     @Getter
     @Setter
-    public static class BearSpiritWildseed extends AmuletCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 1;
-
-        public String name = "熊灵之种";
-        public String job = "猎人";
-        private List<String> race = Lists.ofStr("灵种");
-
-        public String mark = """
+    @CardInfo(
+        name = "熊灵之种",
+        job = "猎人",
+        race = {"灵种"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        mark = """
         亡语：召唤1个2/4且拥有【守护】的熊灵
-        """;
-        public String subMark = "";
+        """
+    )
+    public static class BearSpiritWildseed extends AmuletCard {
 
         public void init() {
             setCountDown(2);
@@ -118,17 +105,8 @@ public class Rexxar extends Leader {
 
         @Getter
         @Setter
+        @CardInfo(name = "熊灵", job = "猎人", race = {"野兽"}, rarity = CardRarity.BRONZE, cost = 2, atk = 2, hp = 4)
         public static class BearSpirit extends FollowCard {
-
-            private CardRarity rarity = CardRarity.BRONZE;
-            private String name = "熊灵";
-            private Integer cost = 2;
-            private int atk = 2;
-            private int hp = 4;
-            private String job = "猎人";
-            private List<String> race = Lists.ofStr("野兽");
-            private String mark = "";
-            private String subMark = "";
 
             public void init() {
                 setMaxHp(getHp());
@@ -138,19 +116,17 @@ public class Rexxar extends Leader {
     }
     @Getter
     @Setter
-    public static class StagSpiritWildseed extends AmuletCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 1;
-
-        public String name = "鹿灵之种";
-        public String job = "猎人";
-        private List<String> race = Lists.ofStr("灵种");
-
-        public String mark = """
+    @CardInfo(
+        name = "鹿灵之种",
+        job = "猎人",
+        race = {"灵种"},
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        mark = """
         亡语：召唤1个4/3的鹿灵，对敌方主战者造成3点伤害
-        """;
-        public String subMark = "";
+        """
+    )
+    public static class StagSpiritWildseed extends AmuletCard {
 
         public void init() {
             setCountDown(3);
@@ -162,17 +138,8 @@ public class Rexxar extends Leader {
 
         @Getter
         @Setter
+        @CardInfo(name = "鹿灵", job = "猎人", race = {"野兽"}, rarity = CardRarity.BRONZE, cost = 3, atk = 4, hp = 3)
         public static class StagSpirit extends FollowCard {
-
-            private CardRarity rarity = CardRarity.BRONZE;
-            private String name = "鹿灵";
-            private Integer cost = 3;
-            private int atk = 4;
-            private int hp = 3;
-            private String job = "猎人";
-            private List<String> race = Lists.ofStr("野兽");
-            private String mark = "";
-            private String subMark = "";
 
             public void init() {
                 setMaxHp(getHp());

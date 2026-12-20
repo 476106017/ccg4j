@@ -2,6 +2,7 @@ package org.example.card.ccg.festival.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.game.Play;
 import org.example.system.util.Lists;
@@ -9,24 +10,21 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class kyj extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "扩音机";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr("机械");
-    public String mark = """
+@CardInfo(
+    name = "扩音机",
+    job = "中立",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 3,
+    mark = """
         战吼：将你的法力值上限和手牌上限变为11
-        """;
-    public String subMark = "";
-
-    public int atk = 2;
-    public int hp = 3;
-
+        """
+)
+public class kyj extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

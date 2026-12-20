@@ -2,6 +2,7 @@ package org.example.card.chs;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -16,17 +17,17 @@ import java.util.List;
 /** 无意义异变（r/customhearthstone） */
 @Getter
 @Setter
-public class PointlessMutation extends SpellCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-    public String name = "无意义异变";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "无意义异变",
+    job = "中立",
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
         回响（打出后将1张复制加入手牌，复制在回合结束时消失）
         将1个随从变成费用+1的随机随从，再变成费用-1的随机随从
-        """;
-    public String subMark = "";
+        """
+)
+public class PointlessMutation extends SpellCard {
     /** 回响产生的复制：回合结束时还在手牌就消失 */
     private transient boolean echo = false;
 

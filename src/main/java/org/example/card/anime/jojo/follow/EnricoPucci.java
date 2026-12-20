@@ -2,6 +2,7 @@ package org.example.card.anime.jojo.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -14,24 +15,23 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class EnricoPucci extends FollowCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    private String name = "普奇·白蛇";
-    private Integer cost = 3;
-    private int atk = 2;
-    private int hp = 5;
-    private String job = "jojo";
-    private List<String> race = Lists.ofStr("替身使者");
-    private String mark = """
+@CardInfo(
+    name = "普奇·白蛇",
+    job = "jojo",
+    race = {"替身使者"},
+    rarity = CardRarity.SILVER,
+    cost = 3,
+    atk = 2,
+    hp = 5,
+    mark = """
         超杀：将被击杀随从制作成【DISC】
         抽牌时：如果抽到的是乔斯达家族随从卡，则变身成【普奇·新月】
         回合开始时：变身成【普奇·新月】
-        """;
-    private String subMark = "";
+        """
+)
+public class EnricoPucci extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -60,24 +60,23 @@ public class EnricoPucci extends FollowCard {
 
     }
 
-
     @Getter
     @Setter
-    public static class EnricoPucciCMoon extends FollowCard {
-
-        private CardRarity rarity = CardRarity.SILVER;
-        private String name = "普奇·新月";
-        private Integer cost = 3;
-        private int atk = 0;
-        private int hp = 11;
-        private String job = "jojo";
-        private List<String> race = Lists.ofStr("替身使者");
-        private String mark = """
+    @CardInfo(
+        name = "普奇·新月",
+        job = "jojo",
+        race = {"替身使者"},
+        rarity = CardRarity.SILVER,
+        cost = 3,
+        atk = 0,
+        hp = 11,
+        mark = """
             回合结束时：将敌方战场最后排的1张牌洗入牌堆
             抽牌时：如果抽到的是乔斯达家族随从卡，则变身成【普奇·天堂制造】
             回合开始时：变身成【普奇·天堂制造】
-            """;
-        private String subMark = "";
+            """
+    )
+    public static class EnricoPucciCMoon extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());
@@ -109,16 +108,15 @@ public class EnricoPucci extends FollowCard {
     }
     @Getter
     @Setter
-    public static class EnricoPucciMadeInHeaven extends FollowCard {
-
-        private CardRarity rarity = CardRarity.LEGENDARY;
-        private String name = "普奇·天堂制造";
-        private Integer cost = 3;
-        private int atk = 2;
-        private int hp = 13;
-        private String job = "jojo";
-        private List<String> race = Lists.ofStr("替身使者");
-        private String mark = """
+    @CardInfo(
+        name = "普奇·天堂制造",
+        job = "jojo",
+        race = {"替身使者"},
+        rarity = CardRarity.LEGENDARY,
+        cost = 3,
+        atk = 2,
+        hp = 13,
+        mark = """
             受伤前：有17%的几率闪避受到的普攻伤害(包含反击伤害)
             ——
             回合结束时，发动以下全部效果：
@@ -128,8 +126,10 @@ public class EnricoPucci extends FollowCard {
             4.如果此时敌方PP最大值为1，则发动以下全部效果：
             (1)重启游戏并召唤此卡
             (2)失去回合结束时效果并获得【魔法免疫】
-            """;
-        private String subMark = "当前回合可攻击数：{T}\t当前闪避几率：{R}";
+            """,
+        subMark = "当前回合可攻击数：{T}\t当前闪避几率：{R}"
+    )
+    public static class EnricoPucciMadeInHeaven extends FollowCard {
 
         private Integer rate = 17;
         private transient Effect endTurnEffect;

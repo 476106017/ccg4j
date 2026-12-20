@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -18,20 +19,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class PlaguedGrain extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "天灾谷物";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "天灾谷物",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         墓地+3
         将4张谷物箱洗入牌堆
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class PlaguedGrain extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->ownerPlayer().getAreaFollowsAsGameObj(),
@@ -49,20 +47,17 @@ public class PlaguedGrain extends SpellCard {
 
     @Getter
     @Setter
-    public static class Crate extends SpellCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 2;
-        public String name = "谷物箱";
-        public String job = "死灵术士";
-        private List<String> race = Lists.ofStr();
-        public String mark = """
+    @CardInfo(
+        name = "谷物箱",
+        job = "死灵术士",
+        rarity = CardRarity.BRONZE,
+        cost = 2,
+        mark = """
         抽到时自动施放
         召唤1个僵尸，抽1张牌
-        """;
-
-        public String subMark = "";
-
+        """
+    )
+    public static class Crate extends SpellCard {
 
         public void init() {
             setPlay(new Play(()->{

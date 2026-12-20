@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -11,24 +12,19 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class SpringGreenProtection extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-
-    public String name = "新绿的加护";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "新绿的加护",
+    job = "妖精",
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
         回合结束时：随机给予1个自己的从者+1/+0效果。
         离场时：抽1张牌
-        """;
-    public String subMark = "";
+        """
+)
+public class SpringGreenProtection extends AmuletCard {
 
     public void init() {
         setCountDown(3);
