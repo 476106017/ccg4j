@@ -31,6 +31,12 @@ const STYLES := {
 	"无法回复": [Color(0.45, 0.10, 0.10), "cross"],
 	"护甲": [Color(0.40, 0.42, 0.48), "shield"],
 	"虚无": [Color(0.25, 0.20, 0.35), "ring"],
+	"中毒": [Color(0.35, 0.50, 0.10), ""],
+}
+## 没有专门符号时显示的字（默认取首字；首字没有代表性的在这里指定）
+const GLYPH := {
+	"中毒": "毒",
+	"被控制": "控",
 }
 const SKIP := ["守护"]   ## 守护已经用银边和盾牌徽记表示
 
@@ -130,6 +136,6 @@ func _draw() -> void:
 		_:
 			var f := UI.font(true)
 			var fs := int(r * 1.15)
-			var t := keyword.left(1)
+			var t: String = GLYPH.get(keyword, keyword.left(1))
 			var ts := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 			draw_string(f, c + Vector2(-ts.x / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, w)
