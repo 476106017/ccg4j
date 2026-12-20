@@ -71,6 +71,25 @@ import org.example.card.paripi.follow.CallingOtaku;
 import org.example.card.paripi.follow.DiscoZombie;
 import org.example.card.paripi.follow.LowKeyTalentScouts;
 import org.example.card.paripi.follow.OpeningAct;
+import org.example.card.ccg.druid.follow.AvianaDeathshadow;
+import org.example.card.paripi.spell.BorrowingArrows;
+import org.example.card.chs.Damnation;
+import org.example.card.ccg.sts.amulet.DevaForm;
+import org.example.card.paripi.follow.DragonTailMan;
+import org.example.card.paripi.follow.EarthMagicians;
+import org.example.card.ccg.sts.amulet.Envenom;
+import org.example.card.ccg.mage.spell.FatesHand;
+import org.example.card.ccg.mage.spell.IceBarrier;
+import org.example.card.ccg.mage.spell.Insight;
+import org.example.card.paripi.follow.JoangleTheActor;
+import org.example.card.ccg.sts.amulet.MasterReality;
+import org.example.card.paripi.amulet.OutOfThinAir;
+import org.example.card.paripi.follow.PartyServant;
+import org.example.card.paripi.amulet.PeerPressure;
+import org.example.card.ccg.nemesis.amulet.PrimeNumberShield;
+import org.example.card.paripi.amulet.Sekiheihatijin;
+import org.example.card.ccg.sts.amulet.TimeEater;
+import org.example.card.ccg.sts.amulet.不休陀螺;
 import org.example.game.Leader;
 import org.example.system.Database;
 import org.example.system.util.Maps;
@@ -92,7 +111,7 @@ public class DeckPreset {
             Bahamut.class, DarkSnare.class, TestOfStrength.class, AmbitiousGoblinMage.class,Hamsa.class,
             ColdlightOracle.class, MysticRing.class, TravelerGoblin.class, Zelgenea.class, PlanetaryFracture.class,
 
-            MahjongTable.class, LabRecruiter.class, Preparation.class, Shadowstep.class, Yuwan.AnalyzingArtifact.class,
+            MahjongTable.class, LabRecruiter.class, Preparation.class, Shadowstep.class, Damnation.class,
             ImmortalAegis.class, CalamitysGenesis.class, Lawliet.class, YagamiLight.class, DeathNote.class,
 
             ChainsawMan.class, DarkDemon.class, Makima.class, AirboundBarrage.class, ErosiveAnnihilation.class,
@@ -138,26 +157,24 @@ public class DeckPreset {
         ));
         decks.put("死灵术士",List.of(
             CoffinOfTheUnknownSoul.class, CursedCoin.class, DiedParty.class, GloamingTombs.class, HauntedHouse.class,
-            BoneFanatic.class, CorpseBride.class, DarkfallenNeophyte.class, Deathmolder.class, HuginnMuninn.class,
-
-            InnGhosthound.class, MalignantHorror.class, MeatGrinder.class, MinoDaydreamingReaper.class,MinoDaydreamingReaper.class,
-            NerubianSwarmguard.class, RulenyeScreamingSilence.class, SoulStealer.class, Thoth.class, BloodTap.class,
-
-            BoneAshBibimbap.class, CorralSouls.class, DeathlyTyrantsFeast.class, HearseDrift.class, PlaguedGrain.class,
-            SoulConversion.class,TombGuardians.class, TributeSummon.class,Zelgenea.class,MintheOfUnderworld.class
+            BoneFanatic.class, BoneFanatic.class, CorpseBride.class, CorpseBride.class, DarkfallenNeophyte.class,
+            DarkfallenNeophyte.class, Deathmolder.class, HuginnMuninn.class, HuginnMuninn.class, InnGhosthound.class,
+            InnGhosthound.class, MalignantHorror.class, MalignantHorror.class, MeatGrinder.class, MeatGrinder.class,
+            MinoDaydreamingReaper.class, MinoDaydreamingReaper.class, NerubianSwarmguard.class, RulenyeScreamingSilence.class, SoulStealer.class,
+            Thoth.class, BloodTap.class, BoneAshBibimbap.class, CorralSouls.class, CorralSouls.class,
+            DeathlyTyrantsFeast.class, HearseDrift.class, PlaguedGrain.class, SoulConversion.class, TombGuardians.class,
+            TombGuardians.class, TributeSummon.class, Zelgenea.class, MintheOfUnderworld.class, StygianDemise.class
         ));
         deckLeader.put("死灵术士", Luna.class);
         decks.put("无限造物",List.of(
-            Acceleratium.class, Acceleratium.class, Acceleratium.class,
-            ArtifactScan.class, ArtifactScan.class, ArtifactScan.class,
-            ArtifactCall.class, ArtifactCall.class, ArtifactCall.class,
-            AugmentationBestowal.class, AugmentationBestowal.class, AugmentationBestowal.class,
-            Biofabrication.class, Biofabrication.class, Biofabrication.class,
-            Focus.class, Focus.class, Focus.class,
-            Mechanization.class, Mechanization.class, Mechanization.class,
-            Metaproduction.class, Metaproduction.class, Metaproduction.class,
-            Syntonization.class, Syntonization.class, Syntonization.class,
-            Scavenge.class, NilpotentEntity.class, PathToPurgatory.class
+            Acceleratium.class, Acceleratium.class, Acceleratium.class, ArtifactScan.class, ArtifactScan.class,
+            ArtifactScan.class, ArtifactCall.class, ArtifactCall.class, ArtifactCall.class, AugmentationBestowal.class,
+            AugmentationBestowal.class, AugmentationBestowal.class, Biofabrication.class, Biofabrication.class, Biofabrication.class,
+            Focus.class, Mechanization.class, Mechanization.class, Mechanization.class, Metaproduction.class,
+            Metaproduction.class, Metaproduction.class, Syntonization.class, Syntonization.class, Syntonization.class,
+            Scavenge.class, Scavenge.class, NilpotentEntity.class, NilpotentEntity.class, PathToPurgatory.class,
+            PrimeNumberShield.class, PrimeNumberShield.class, CalamitysGenesis.class, CalamitysGenesis.class, ImmortalAegis.class,
+            ImmortalAegis.class, Focus.class, Focus.class, Scavenge.class, NilpotentEntity.class
         ));
         deckLeader.put("无限造物", Yuwan.class);
         decks.put("dota",List.of(
@@ -171,10 +188,14 @@ public class DeckPreset {
             ShadowShaman.class,ShadowShaman.class,ShadowShaman.class,Zelgenea.class,Zelgenea.class
         ));
         decks.put("派对咖",List.of(
-            CallingOtaku.class, CallingOtaku.class, CallingOtaku.class,
-            DiscoZombie.class, DiscoZombie.class,DiscoZombie.class,
-            LowKeyTalentScouts.class, LowKeyTalentScouts.class, LowKeyTalentScouts.class,
-            OpeningAct.class, OpeningAct.class, OpeningAct.class
+            CallingOtaku.class, CallingOtaku.class, CallingOtaku.class, OutOfThinAir.class, OutOfThinAir.class,
+            OpeningAct.class, OpeningAct.class, OpeningAct.class, EarthMagicians.class, EarthMagicians.class,
+            EarthMagicians.class, DragonTailMan.class, DragonTailMan.class, LowKeyTalentScouts.class, LowKeyTalentScouts.class,
+            LowKeyTalentScouts.class, JoangleTheActor.class, JoangleTheActor.class, JoangleTheActor.class, DiscoZombie.class,
+            DiscoZombie.class, DiscoZombie.class, BorrowingArrows.class, BorrowingArrows.class, BorrowingArrows.class,
+            PartyServant.class, PartyServant.class, PartyServant.class, PeerPressure.class, PeerPressure.class,
+            Sekiheihatijin.class, GoblinMage.class, GoblinMage.class, ColdlightOracle.class, ColdlightOracle.class,
+            fzcf.class, fzcf.class, Hamsa.class, ylxs.class, ylxs.class
         ));
         deckLeader.put("派对咖", Kongming.class);
 
@@ -189,36 +210,51 @@ public class DeckPreset {
         ));
         deckLeader.put("野兽猎", Rexxar.class);
 
-        decks.put("凯子德",List.of(TheKeyDraw.class,Barnes.class,KaelthasSunstrider.class,KaelthasSunstrider.class,Focus.class,Focus.class,
-            AquaticForm.class, AquaticForm.class, BiologyProject.class,BiologyProject.class, LightningBloom.class,LightningBloom.class,
-            MiracleGrowth.class, MiracleGrowth.class, MoonlitGuidance.class,MoonlitGuidance.class, Naturalize.class, Naturalize.class,
-            UltimateInfestation.class, UltimateInfestation.class, TheCoin.class,TheCoin.class,AngelicSnipe.class,AngelicSnipe.class,
-            DimensionShift.class, DimensionShift.class, DimensionShift.class, DreamComeTrue.class,DreamComeTrue.class,DreamComeTrue.class
+        decks.put("凯子德",List.of(
+            TheKeyDraw.class, Barnes.class, KaelthasSunstrider.class, KaelthasSunstrider.class, Focus.class,
+            Focus.class, AquaticForm.class, AquaticForm.class, BiologyProject.class, BiologyProject.class,
+            LightningBloom.class, LightningBloom.class, MiracleGrowth.class, MiracleGrowth.class, MoonlitGuidance.class,
+            MoonlitGuidance.class, MoonlitGuidance.class, Naturalize.class, Naturalize.class, Naturalize.class,
+            UltimateInfestation.class, UltimateInfestation.class, TheCoin.class, TheCoin.class, AngelicSnipe.class,
+            AngelicSnipe.class, DimensionShift.class, DimensionShift.class, DreamComeTrue.class, DreamComeTrue.class,
+            DreamComeTrue.class, AvianaDeathshadow.class, MagicTrick.class, MagicTrick.class, Insight.class,
+            Insight.class, FatesHand.class, FatesHand.class, IceBarrier.class, IceBarrier.class
         ));
 
         decks.put("杀戮尖塔",List.of(
-            Strike.class,Strike.class, Strike.class,Strike.class, Strike.class,
-            Defend.class,Defend.class, Defend.class, Defend.class, Defend.class,
-            Barricade.class, DemonForm.class, Inflame.class, Angry.class, Armaments.class, SwordBoomerang.class,
-            DeadlyPoison.class, NoxiousFumes.class
+            Strike.class, Strike.class, Strike.class, Defend.class, Defend.class,
+            Defend.class, Barricade.class, Barricade.class, DemonForm.class, DemonForm.class,
+            Inflame.class, Inflame.class, Angry.class, Angry.class, Angry.class,
+            Armaments.class, Armaments.class, SwordBoomerang.class, SwordBoomerang.class, SwordBoomerang.class,
+            DeadlyPoison.class, DeadlyPoison.class, DeadlyPoison.class, NoxiousFumes.class, NoxiousFumes.class,
+            Catalyst.class, Catalyst.class, Envenom.class, Envenom.class, DevaForm.class,
+            DevaForm.class, 不休陀螺.class, 不休陀螺.class, MasterReality.class, MasterReality.class,
+            TimeEater.class, AngelicSnipe.class, AngelicSnipe.class, MysticRing.class, MysticRing.class
         ));
         deckLeader.put("杀戮尖塔", Intruder.class);
         decks.put("jojo",List.of(
-            EnricoPucci.class, EnricoPucci.class, EnricoPucci.class,
-            JolyneCujoh.class,JolyneCujoh.class,JolyneCujoh.class,
-            KujoJotaro.class,KujoJotaro.class,KujoJotaro.class
+            EnricoPucci.class, EnricoPucci.class, EnricoPucci.class, JolyneCujoh.class, JolyneCujoh.class,
+            JolyneCujoh.class, KujoJotaro.class, KujoJotaro.class, KujoJotaro.class, TravelerGoblin.class,
+            TravelerGoblin.class, Peasant.class, Peasant.class, ccgm.class, ccgm.class,
+            AmbitiousGoblinMage.class, AmbitiousGoblinMage.class, Hamsa.class, Hamsa.class, yyzls.class,
+            yyzls.class, ygjs.class, ygjs.class, ColdlightOracle.class, GoblinMage.class,
+            GoblinMage.class, yyjba.class, yyjba.class, jzgz.class, jzgz.class,
+            Bazzalan.class, zyfn.class, zyfn.class, ylxs.class, ylxs.class,
+            Zelgenea.class, AngelicSnipe.class, AngelicSnipe.class, MysticRing.class, MysticRing.class
         ));
         decks.put("test",List.of(
             SwordBoomerang.class,SwordBoomerang.class, SwordBoomerang.class,SwordBoomerang.class, SwordBoomerang.class,
             SwordBoomerang.class, SwordBoomerang.class, SwordBoomerang.class, SwordBoomerang.class,SwordBoomerang.class
         ));
         decks.put("传奇音乐节",List.of(
-            ccgm.class,ccgm.class,  dbzwtn.class, fzcf.class,fzcf.class,
-            gjdyz.class,jpzr.class, kyj.class, ltstt.class,rcclz.class,
-            jzgz.class, kyj.class, ltstt.class, rcclz.class,sysfze.class,
-            ygjs.class, ylxs.class, yyjba.class, yyzls.class, zyfn.class,
-             yejs.class, zxsh.class, zyfn.class, yejs.class,zxsh.class,
-            ccyyt.class, hsyg.class, tbcz.class
+            ccgm.class, ccgm.class, ccgm.class, dbzwtn.class, fzcf.class,
+            fzcf.class, fzcf.class, gjdyz.class, gjdyz.class, jpzr.class,
+            jpzr.class, kyj.class, kyj.class, ltstt.class, ltstt.class,
+            rcclz.class, rcclz.class, jzgz.class, jzgz.class, sysfze.class,
+            sysfze.class, ygjs.class, ygjs.class, ygjs.class, ylxs.class,
+            ylxs.class, yyjba.class, yyjba.class, yyzls.class, yyzls.class,
+            yyzls.class, zyfn.class, zyfn.class, yejs.class, yejs.class,
+            zxsh.class, zxsh.class, ccyyt.class, hsyg.class, tbcz.class
         ));
     }
     public static List describe(){

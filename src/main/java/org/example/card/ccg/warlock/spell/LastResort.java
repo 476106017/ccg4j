@@ -1,5 +1,7 @@
 package org.example.card.ccg.warlock.spell;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -10,6 +12,7 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("摧毁自己的牌库")
 @Getter
 @Setter
 public class LastResort extends SpellCard {

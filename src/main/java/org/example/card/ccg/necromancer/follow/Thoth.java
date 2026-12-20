@@ -1,5 +1,7 @@
 package org.example.card.ccg.necromancer.follow;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AreaCard;
@@ -12,6 +14,7 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("需要本局亡语发动10次以上")
 @Getter
 @Setter
 public class Thoth extends FollowCard {

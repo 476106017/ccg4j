@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.amulet;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -14,6 +16,7 @@ import org.example.system.util.MyMath;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("需要舍弃手牌中的创造物")
 @Getter
 @Setter
 public class PrimeNumberShield extends AmuletCard {

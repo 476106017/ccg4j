@@ -22,4 +22,5 @@ public class CardSummary {
     Integer countdown;  // 护符卡初始倒数，装备卡耐久度
     Integer addAtk;     // 装备卡攻击力
     CardRarity rarity;
+    Boolean hidden;     // 隐藏卡：不进随机套牌、发现和随机生成的卡池
 }

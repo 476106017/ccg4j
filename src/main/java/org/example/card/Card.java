@@ -282,6 +282,11 @@ public abstract class Card extends GameObj implements Serializable {
         return card;
     }
 
+    /** 隐藏卡：不进随机套牌、发现和随机生成的卡池（见 {@link HiddenCard}） */
+    public boolean isHidden(){
+        return HiddenCards.isHidden(getClass());
+    }
+
     /** 抉择卡：某个选项是否需要目标（例如“破坏所有随从”的选项不用选目标） */
     public boolean choiceNeedsTarget(int choice){
         return true;

@@ -1,5 +1,7 @@
 package org.example.card.ccg.neutral.follow;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -13,6 +15,7 @@ import static org.example.constant.CounterKey.PLAY_NUM_ALL;
 import org.example.constant.CardRarity;
 
 
+@HiddenCard("需要总消耗恰好42")
 @Getter
 @Setter
 public class TheGalaxyGuide extends FollowCard {

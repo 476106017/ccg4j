@@ -4,6 +4,7 @@ extends Node
 ## 用法（Godot 命令行，"--" 之后是用户参数）：
 ##   godot --path godot-client -- --autoplay --server=http://localhost --user=名字 --pass=密码 \
 ##         --mode=practice --games=2 --shots=/tmp/shots --timeout=900
+##   --preset=<预设套牌名> 用服务端预设套牌出战（如 --preset=jojo）
 ##   --mode 可以是 practice / normal / borderland-ai（弥留之国，需要登录账号，没有签证时自动办理）
 ##   --tour 对战前先走一遍收藏、抽卡（开 1 包）、卡组（新建并设为对战卡组）、弥留之国界面并截图（需要登录账号）
 ## 不传 --pass 则以游客身份进入。结束时退出码 0 表示全部对局正常结束。
@@ -27,6 +28,7 @@ var _group_attacks := 0
 var _result_handled := false
 var _tour_done := false
 var _starting := false
+var _preset_sent := false
 
 
 func setup(m: Node) -> void:
@@ -118,6 +120,15 @@ func _process(delta: float) -> void:
 				await _tour()
 				_starting = false
 				main.show_menu()
+				return
+			if opts.has("preset") and not _preset_sent:
+				# 用服务端预设套牌出战（只改本次连接的出战套牌，不动账号保存的套牌）
+				_preset_sent = true
+				_starting = true
+				_log("使用预设套牌：" + str(opts["preset"]))
+				Net.send("usedeck::" + str(opts["preset"]))
+				await get_tree().create_timer(1.0).timeout
+				_starting = false
 				return
 			_log("开始匹配：" + mode)
 			if mode.begins_with("borderland"):

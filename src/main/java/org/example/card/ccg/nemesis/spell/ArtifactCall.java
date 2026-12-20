@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.spell;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -13,6 +15,7 @@ import java.util.List;
 import org.example.constant.CardRarity;
 
 
+@HiddenCard("只抽创造物")
 @Getter
 @Setter
 public class ArtifactCall extends SpellCard {

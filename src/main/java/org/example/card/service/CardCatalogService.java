@@ -80,6 +80,7 @@ public class CardCatalogService {
                 .countdown(countdown)
                 .addAtk(addAtk)
                 .rarity(prototype.getRarity())
+                .hidden(prototype.isHidden())
                 .build();
         } catch (Exception e) {
             return null;

@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.spell;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -9,6 +11,7 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("超抽即输掉游戏")
 @Getter
 @Setter
 public class DesperateRewind extends SpellCard {

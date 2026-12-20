@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.amulet;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -16,6 +18,7 @@ import org.example.system.util.MyMath;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("只对创造物生效")
 @Getter
 @Setter
 public class Acceleratium extends AmuletCard {

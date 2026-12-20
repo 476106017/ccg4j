@@ -1,5 +1,7 @@
 package org.example.card.ccg.rogue.follow;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -11,6 +13,7 @@ import java.util.List;
 import org.example.constant.CardRarity;
 
 
+@HiddenCard("10费1/1，只能洗给对手")
 @Getter
 @Setter
 public class TheOneWhoLurks extends FollowCard {

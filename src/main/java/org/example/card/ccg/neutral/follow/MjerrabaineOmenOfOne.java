@@ -1,5 +1,7 @@
 package org.example.card.ccg.neutral.follow;
 
+
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AreaCard;
@@ -16,6 +18,7 @@ import java.util.List;
 import org.example.constant.CardRarity;
 
 
+@HiddenCard("要求牌堆没有重复卡")
 @Getter
 @Setter
 public class MjerrabaineOmenOfOne extends FollowCard {

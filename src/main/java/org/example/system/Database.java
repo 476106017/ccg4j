@@ -56,7 +56,9 @@ public class Database {
         return prototypeBy.isEmpty()?null:prototypeBy.get(0);
     }
     public static List<Card> getPrototypeBy(Predicate<Card> predicate, int num){
-        final List<Card> list = prototypes.values().stream().filter(predicate).toList();
+        // 发现/随机生成不出隐藏卡；但条件只能匹配到隐藏卡时（专门找某张卡）仍然照旧
+        List<Card> list = prototypes.values().stream().filter(predicate).filter(c -> !c.isHidden()).toList();
+        if (list.isEmpty()) list = prototypes.values().stream().filter(predicate).toList();
         return Lists.randOf(list,num).stream().map(Card::prototype).toList();
     }
 }

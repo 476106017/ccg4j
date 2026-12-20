@@ -24,6 +24,7 @@ var _skill_press := Vector2.ZERO
 var _skill_dragging := false
 var _portrait_icon: TextureRect   ## 头像中间的主战者图标（game-icons）
 var _skill_cost: Label
+var _evo: EvoOrbs        ## 技能是“进化”时，技能栏改成一排进化豆
 var _pp_label: Label
 var _gems: HBoxContainer
 var _stats: Label
@@ -132,6 +133,12 @@ func _build() -> void:
 	_skill_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_skill_cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_skill.add_child(_skill_cost)
+	_evo = EvoOrbs.new()
+	_evo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_evo.position = Vector2.ZERO
+	_evo.size = _skill.size
+	_evo.visible = false
+	_skill.add_child(_evo)
 
 	_pp_label = UI.label("PP 0/0", 16, Color(0.75, 0.88, 1.0), true)
 	_pp_label.position = Vector2(156, 86)
@@ -220,6 +227,7 @@ func set_player(p: Dictionary) -> void:
 	_skill.add_theme_color_override("font_disabled_color", Color(0.55, 0.55, 0.62))
 	_skill.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
 	_skill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_use else Control.CURSOR_ARROW
+	_update_evo(p, skill_name, can_use)
 
 	var pp := int(p.get("ppNum", 0))
 	var pp_max := int(p.get("ppMax", 0))
@@ -316,6 +324,34 @@ func pulse_stats() -> void:
 # endregion
 
 
+## 进化：剩余次数在 counter 里键含“剩余EP数”。总数服务端没下发，取本局见过的最大值（先手 2、后手 3）
+func _update_evo(p: Dictionary, skill_name: String, can_use: bool) -> void:
+	var is_evo := skill_name == "进化"
+	_evo.visible = is_evo
+	_skill_cost.visible = not is_evo
+	if not is_evo:
+		return
+	var left := 0
+	var counter = p.get("counter")
+	if counter is Dictionary:
+		for k in counter:
+			if str(k).contains("剩余EP数"):
+				left = int(counter[k]) if counter[k] != null else 0
+	_evo.total = maxi(_evo.total, left)
+	if left < _evo.left and _evo.left > 0:
+		_evo.pop(left)   # 用掉一颗：那颗闪一下再熄灭
+	_evo.left = left
+	_evo.active = can_use
+	_evo.queue_redraw()
+	# 豆子占满按钮，隐藏文字、图标和底板（只留可点击区域）
+	_skill.text = ""
+	_skill.icon = null
+	var clear := StyleBoxEmpty.new()
+	for k in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_skill.add_theme_stylebox_override(k, clear)
+	_skill.tooltip_text = "进化（剩余 %d / %d）\n" % [left, _evo.total] + _skill.tooltip_text
+
+
 ## 格挡：服务端 counter 里键为“🛡️格挡”的计数（主战者受到伤害时先扣格挡）
 func _update_block(p: Dictionary) -> void:
 	var v := 0
@@ -400,3 +436,53 @@ class BlockShield extends Control:
 		var pos := Vector2(w / 2.0 - ts.x / 2.0, h * 0.42 + fs * 0.36)
 		draw_string_outline(f, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.12, 0.18))
 		draw_string(f, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+
+
+## 影之诗式进化豆：剩余的发黄光，可用时呼吸闪烁，用掉的是暗槽
+class EvoOrbs extends Control:
+	var total := 0
+	var left := 0
+	var active := false
+	var _t := 0.0
+	var _pop_i := -1
+	var _pop := 0.0
+
+	func pop(i: int) -> void:
+		_pop_i = i
+		_pop = 1.0
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_t += delta
+		if _pop > 0.0:
+			_pop = maxf(0.0, _pop - delta * 2.0)
+		if active or _pop > 0.0:
+			queue_redraw()
+
+	func _draw() -> void:
+		var n := maxi(total, left)
+		if n <= 0:
+			return
+		var r := 13.0
+		var gap := 10.0
+		var w := n * r * 2.0 + (n - 1) * gap
+		var x0 := size.x / 2.0 - w / 2.0 + r
+		var cy := size.y / 2.0
+		var breathe := 0.5 + 0.5 * sin(_t * 4.0)
+		for i in range(n):
+			var c := Vector2(x0 + i * (r * 2.0 + gap), cy)
+			if i < left:
+				var glow_a := (0.30 + 0.35 * breathe) if active else 0.12
+				for g in range(5, 0, -1):   # 外发光：几圈渐淡的黄色
+					draw_circle(c, r + g * 2.6, Color(1.0, 0.82, 0.25, glow_a / float(g + 1)))
+				var body := Color(1.0, 0.80, 0.18) if active else Color(0.78, 0.62, 0.22)
+				draw_circle(c, r, Color(0.45, 0.30, 0.02))
+				draw_circle(c, r - 1.5, body)
+				draw_circle(c + Vector2(0, r * 0.25), r * 0.62, body.darkened(0.12))
+				draw_circle(c - Vector2(r * 0.32, r * 0.36), r * 0.32, Color(1, 1, 0.85, 0.85 if active else 0.5))   # 高光
+			else:
+				draw_circle(c, r, Color(0.06, 0.05, 0.04, 0.85))
+				draw_arc(c, r - 1, 0, TAU, 24, Color(0.45, 0.38, 0.22, 0.8), 2.0, true)
+				if i == _pop_i and _pop > 0.0:
+					draw_circle(c, r + (1.0 - _pop) * 14.0, Color(1.0, 0.9, 0.4, _pop * 0.7))

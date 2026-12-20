@@ -63,7 +63,9 @@ public class ApiServerEndpoint {
                     // 移除不符合的卡牌类型
                     subTypesOf.removeIf(aClass ->{
                         int modifiers = aClass.getModifiers();
-                        return Modifier.isAbstract(modifiers) || Modifier.isStatic(modifiers);
+                        return Modifier.isAbstract(modifiers) || Modifier.isStatic(modifiers)
+                            || aClass.getName().contains("._derivant.")   // 衍生物
+                            || org.example.card.HiddenCards.isHidden(aClass);   // 隐藏卡不进随机套牌
                     });
                     randomDeckPool = List.copyOf(subTypesOf);
                 }

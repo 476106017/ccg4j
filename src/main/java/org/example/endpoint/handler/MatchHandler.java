@@ -482,7 +482,9 @@ public class MatchHandler {
     private PlayerDeck buildRandomDeck(int size) {
         PlayerDeck deck = new PlayerDeck();
         deck.setLeaderClass(ThePlayer.class);
-        List<CardSummary> allCards = cardCatalogService.getAllCards();
+        // 隐藏卡不进随机套牌
+        List<CardSummary> allCards = cardCatalogService.getAllCards().stream()
+            .filter(c -> !Boolean.TRUE.equals(c.getHidden())).toList();
         if (allCards.isEmpty()) {
             return deck;
         }

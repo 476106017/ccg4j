@@ -26,7 +26,7 @@ final class ChsUtil {
         for (Card c : Database.prototypes.values()) {
             if (!(c instanceof FollowCard f)) continue;
             Class<? extends Card> cls = c.getClass();
-            if (cls.getName().contains("._derivant.") || cls.getEnclosingClass() != null) continue;
+            if (cls.getName().contains("._derivant.") || cls.getEnclosingClass() != null || c.isHidden()) continue;
             if (p.test(f)) out.add(cls);
         }
         return out;
