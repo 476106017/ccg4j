@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,23 +15,18 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class MinimizeWeaknesses extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 7;
-
-    public String name = "弱点最小化";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "弱点最小化",
+    job = "中立",
+    rarity = CardRarity.GOLD,
+    cost = 7,
+    mark = """
         我方主战者无法被超杀
-        """;
-    public String subMark = "";
+        """
+)
+public class MinimizeWeaknesses extends AmuletCard {
 
     List<FollowCard> effectFollows = new ArrayList<>();
 

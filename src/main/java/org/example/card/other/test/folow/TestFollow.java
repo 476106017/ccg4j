@@ -2,6 +2,7 @@ package org.example.card.other.test.folow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,19 +14,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "测试随从",
+    job = "测试",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 1,
+    hp = 2,
+    mark = """
+        """
+)
 public class TestFollow extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "测试随从";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 2;
-    private String job = "测试";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
-        """;
-    private String subMark = "";
-
 
     public void init() {
         setMaxHp(getHp());

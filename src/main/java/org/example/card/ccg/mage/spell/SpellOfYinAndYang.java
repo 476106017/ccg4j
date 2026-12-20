@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -16,16 +18,16 @@ import java.util.function.Supplier;
 
 @Getter
 @Setter
-public class SpellOfYinAndYang extends SpellCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-    public String name = "阴阳秘法";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "阴阳秘法",
+    job = "法师",
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
             选择1张手牌中的卡牌，使其发动1次“魔力增幅”。
-            """;
-    public String subMark = "";
+            """
+)
+public class SpellOfYinAndYang extends SpellCard {
 
     @Override
     public void init() {

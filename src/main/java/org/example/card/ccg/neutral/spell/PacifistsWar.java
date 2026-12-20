@@ -1,5 +1,7 @@
 package org.example.card.ccg.neutral.spell;
 
+import org.example.card.CardInfo;
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -13,23 +15,22 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("随从攻击就输掉游戏")
 @Getter
 @Setter
-public class PacifistsWar extends SpellCard {
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 1;
-    public String name = "反战之战";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr("任务");
-    public String mark = """
+@CardInfo(
+    name = "反战之战",
+    job = "中立",
+    race = {"任务"},
+    rarity = CardRarity.GOLD,
+    cost = 1,
+    mark = """
         揭示：对战开始时，我方主战者获得【随从攻击时：输掉游戏】
         ——
         使超抽效果变成：赢得游戏胜利
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class PacifistsWar extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

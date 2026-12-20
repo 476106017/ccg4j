@@ -2,6 +2,7 @@ package org.example.card.ccg.nemesis.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -15,23 +16,22 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class Focus extends SpellCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 0;
-    public String name = "全神贯注";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "全神贯注",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.SILVER,
+    cost = 0,
+    mark = """
         给予自己的主战者「自己的回合结束时，如果自己剩余的PP为1以上，则会抽取1张卡片。
         如果为3以上，则会由原本的抽取1张转变为抽取2张，并回复自己的主战者2点生命值。
         自己的回合结束时，失去此能力效果。 （主战者可以重复叠加此效果）
-        """;
+        """
+)
+public class Focus extends SpellCard {
 
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(()->{

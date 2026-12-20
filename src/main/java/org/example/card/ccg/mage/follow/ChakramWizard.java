@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -15,19 +17,19 @@ import java.util.List;
 
 @Getter
 @Setter
-public class ChakramWizard extends FollowCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    private String name = "查克拉巫师";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 2;
-    private String job = "法师";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "查克拉巫师",
+    job = "法师",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    atk = 2,
+    hp = 2,
+    mark = """
             战吼：如果已发动“魔力增幅”5次以上，则对1个敌方随从造成3点伤害。
             激励：使手牌中全部可发动“魔力增幅”的卡牌发动2次“魔力增幅”。
-            """;
-    private String subMark = "";
+            """
+)
+public class ChakramWizard extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

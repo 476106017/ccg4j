@@ -2,6 +2,7 @@ package org.example.card.ccg.nemesis.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -15,23 +16,20 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class ImmortalAegis extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private Integer cost = 6;
-    private String name = "永恒之盾·席翁";
-    private String job = "复仇者";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "永恒之盾·席翁",
+    job = "复仇者",
+    rarity = CardRarity.BRONZE,
+    cost = 6,
+    atk = 4,
+    hp = 8,
+    mark = """
         战吼：增加1张费用为0的水银的断绝到手牌
-        """;
-    private String subMark = "";
-
-    private int atk = 4;
-    private int hp = 8;
+        """
+)
+public class ImmortalAegis extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -49,18 +47,16 @@ public class ImmortalAegis extends FollowCard {
 
     @Getter
     @Setter
-    public static class MercurialMight  extends SpellCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 1;
-        public String name = "水银的断绝";
-        public String job = "复仇者";
-        private List<String> race = Lists.ofStr();
-        public String mark = """
+    @CardInfo(
+        name = "水银的断绝",
+        job = "复仇者",
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        mark = """
         直到下个回合开始，使主战者获得效果伤害免疫
-        """;
-
-        public String subMark = "";
+        """
+    )
+    public static class MercurialMight  extends SpellCard {
 
         public void init() {
 

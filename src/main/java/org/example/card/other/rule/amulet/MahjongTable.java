@@ -2,6 +2,7 @@ package org.example.card.other.rule.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.Card;
@@ -19,24 +20,21 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class MahjongTable extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 7;
-
-    public String name = "自动麻将桌";
-    public String job = "游戏规则";
-    private List<String> race = Lists.ofStr("机械");
-    public String mark = """
+@CardInfo(
+    name = "自动麻将桌",
+    job = "游戏规则",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 7,
+    mark = """
         双方抽牌时：
         如果手牌费用符合门清自摸和，则获得游戏胜利
         ——
         双方使用卡牌时：
         如果使用的是随从或者护符、且场上还有空间，对方以召唤牌的费用为参考，从手牌进行鸣牌并召唤到场上
-        """;
-    public String subMark = "";
-
+        """
+)
+public class MahjongTable extends AmuletCard {
 
     public void init() {
         addEffects((new Effect(this,this, EffectTiming.WhenPlay, areaCard -> checkSummon(enemyPlayer(),(Card)areaCard))));
@@ -108,7 +106,6 @@ public class MahjongTable extends AmuletCard {
         }
         // endregion
     }
-
 
     private void checkWin(PlayerInfo player){
         List<Card> hand = player.getHand();// 仅检查，不需要copy

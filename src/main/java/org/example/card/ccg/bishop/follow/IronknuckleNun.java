@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -14,17 +16,18 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "铁腕女修道士",
+    job = "主教",
+    race = {"机械"},
+    rarity = CardRarity.SILVER,
+    cost = 3,
+    atk = 2,
+    hp = 3,
+    mark = "入场曲：增加1张修复模式卡片到手牌中。\n激励：增加1张修复模式卡片到手牌中，并使其消费转变为0。"
+)
 public class IronknuckleNun extends FollowCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    private String name = "铁腕女修道士";
-    private Integer cost = 3;
-    private int atk = 2;
-    private int hp = 3;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = "入场曲：增加1张修复模式卡片到手牌中。\n激励：增加1张修复模式卡片到手牌中，并使其消费转变为0。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

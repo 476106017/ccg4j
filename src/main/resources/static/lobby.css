@@ -1,0 +1,301 @@
+/*
+ * 大厅（index.html）界面样式
+ * 在 Bootstrap 之后加载，避免被 Bootstrap 默认样式覆盖。
+ * 只作用于 body.lobby，不影响对战棋盘内的卡牌样式。
+ */
+
+body.lobby {
+  --lobby-bg: #f3f4fa;
+  --lobby-surface: #ffffff;
+  --lobby-border: #e6e8f2;
+  --lobby-text-muted: #6b7088;
+  --lobby-primary: #5b6ee1;
+  --lobby-primary-soft: rgba(91, 110, 225, 0.1);
+  --lobby-radius: 16px;
+  --lobby-shadow: 0 6px 24px rgba(30, 36, 80, 0.07);
+
+  background: var(--lobby-bg);
+  min-height: 100vh;
+}
+
+/* ---------- 顶部导航 ---------- */
+body.lobby > .navbar {
+  background: linear-gradient(90deg, #1f2235 0%, #2b2f4a 100%) !important;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+
+body.lobby .navbar-brand {
+  letter-spacing: 0.5px;
+}
+
+body.lobby .navbar-brand .bi {
+  color: #ffd166;
+}
+
+body.lobby .user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+body.lobby .user-chip .bi {
+  font-size: 1.05rem;
+  opacity: 0.8;
+}
+
+/* ---------- 主面板 ---------- */
+body.lobby #user-info-container {
+  background: var(--lobby-surface);
+  border: 1px solid var(--lobby-border);
+  border-radius: var(--lobby-radius);
+  box-shadow: var(--lobby-shadow);
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin-bottom: 2rem;
+  animation: lobbyFadeIn 0.3s ease both;
+}
+
+@keyframes lobbyFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 标签页：分段式 ---------- */
+body.lobby .lobby-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--lobby-bg);
+}
+
+body.lobby .lobby-tabs .nav-item {
+  flex: 1 1 0;
+}
+
+body.lobby .lobby-tabs .nav-link {
+  width: 100%;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 9px;
+  color: var(--lobby-text-muted);
+  font-weight: 500;
+  background: transparent;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+body.lobby .lobby-tabs .nav-link:hover {
+  color: #2b2f4a;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+body.lobby .lobby-tabs .nav-link.active {
+  color: var(--lobby-primary);
+  background: var(--lobby-surface);
+  box-shadow: 0 2px 8px rgba(30, 36, 80, 0.08);
+}
+
+body.lobby .lobby-tabs .nav-link:focus-visible {
+  outline: 2px solid var(--lobby-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- 匹配对战：模式卡片 ---------- */
+body.lobby .mode-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  border-radius: 20px;
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(30, 36, 80, 0.18);
+  position: relative;
+}
+
+body.lobby .mode-card::after {
+  /* 柔和高光 */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.25), transparent 55%);
+  pointer-events: none;
+}
+
+body.lobby .mode-card > .card-body {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  padding: 2rem !important;
+}
+
+body.lobby .mode-card-ladder {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+body.lobby .mode-card-borderland {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+body.lobby .mode-card .card-title {
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+body.lobby .mode-card .btn-light {
+  border-radius: 12px;
+  border: none;
+}
+
+body.lobby .hover-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(30, 36, 80, 0.25) !important;
+}
+
+body.lobby .hover-card:hover .card-body {
+  transform: none;
+}
+
+/* ---------- 收藏：工具栏 ---------- */
+body.lobby .lobby-toolbar {
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #fff8e6 0%, #fff 100%);
+  border: 1px solid #f6e7bd;
+}
+
+body.lobby .lobby-toolbar .rounded-pill {
+  box-shadow: none !important;
+  border: 1px solid #f6e7bd;
+}
+
+body.lobby .collection-filters {
+  flex-wrap: nowrap !important;
+}
+
+body.lobby .collection-filters .input-group {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+body.lobby .collection-filters .input-group-text {
+  background: var(--lobby-surface);
+  color: var(--lobby-text-muted);
+  border-right: none;
+}
+
+body.lobby .collection-filters .input-group .form-control {
+  border-left: none;
+}
+
+body.lobby .collection-filters .form-select {
+  width: auto;
+  min-width: 140px;
+}
+
+body.lobby .collection-filters .form-control:focus,
+body.lobby .collection-filters .form-select:focus {
+  box-shadow: 0 0 0 3px var(--lobby-primary-soft);
+  border-color: var(--lobby-primary);
+}
+
+/* 收藏网格：按宽度自动排列，消除卡牌之间的大空隙 */
+body.lobby #collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+body.lobby #collection-grid > [class*="col-"] {
+  width: auto;
+  max-width: none;
+  padding: 0;
+  margin: 0 !important;
+  display: flex;
+  justify-content: center;
+}
+
+body.lobby #collection-grid > .col-12 {
+  grid-column: 1 / -1;
+}
+
+body.lobby #collection-grid .card {
+  margin: 10px;
+}
+
+/* ---------- 卡包抽奖 ---------- */
+body.lobby #packCarousel {
+  background: linear-gradient(180deg, #f6f7fd 0%, #eef0fb 100%);
+  border: 1px solid var(--lobby-border);
+  box-shadow: none;
+}
+
+body.lobby #packCarousel .carousel-control-prev,
+body.lobby #packCarousel .carousel-control-next {
+  background: rgba(43, 47, 74, 0.55);
+}
+
+body.lobby #packCarousel .pack-visual {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+body.lobby #packCarousel .pack-visual:hover {
+  transform: translateY(-4px) rotate(-1deg);
+  box-shadow: 0 18px 45px rgba(30, 36, 80, 0.35) !important;
+}
+
+/* ---------- 我的卡组 ---------- */
+body.lobby #deck-grid .deck-card {
+  border-radius: 14px;
+}
+
+/* ---------- 弹窗 ---------- */
+body.lobby .modal-content {
+  border: none;
+  border-radius: var(--lobby-radius);
+  box-shadow: 0 20px 60px rgba(20, 24, 60, 0.25);
+}
+
+body.lobby .modal-header,
+body.lobby .modal-footer {
+  border-color: var(--lobby-border);
+}
+
+body.lobby #senjou-modal .modal-content {
+  border-radius: 0;
+}
+
+/* ---------- 小屏适配 ---------- */
+@media (max-width: 768px) {
+  body.lobby #user-info-container {
+    margin-top: 0 !important;
+    padding: 0.75rem;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  body.lobby .lobby-tabs .nav-item {
+    flex-basis: 45%;
+  }
+
+  body.lobby .collection-filters {
+    flex-wrap: wrap !important;
+  }
+
+  body.lobby .collection-filters .form-select {
+    width: 100%;
+  }
+}

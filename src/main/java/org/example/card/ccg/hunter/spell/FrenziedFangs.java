@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.card.ccg.hunter.follow.BattyGuest;
 import org.example.constant.EffectTiming;
@@ -12,22 +13,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class FrenziedFangs extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "狂暴利齿";
-    public String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "狂暴利齿",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         召唤2只2/1的蝙蝠
         注能(3)：使其获得+1/+2
-        """;
-
-    public String subMark = "注能次数：{}";
+        """,
+    subMark = "注能次数：{}"
+)
+public class FrenziedFangs extends SpellCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}",getCount()+"");

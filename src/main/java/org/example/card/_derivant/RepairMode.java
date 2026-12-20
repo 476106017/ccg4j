@@ -1,5 +1,7 @@
 package org.example.card._derivant;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -16,15 +18,9 @@ import java.util.function.Supplier;
 
 @Getter
 @Setter
+@CardInfo(name = "修复模式", job = "主教", race = {"机械"}, rarity = CardRarity.TOKEN, cost = 1, mark = "回复自己的随从或主战者1点生命值。")
 public class RepairMode extends SpellCard {
-    private CardRarity rarity = CardRarity.TOKEN;
-    private String name = "修复模式";
-    private Integer cost = 1;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = "回复自己的随从或主战者1点生命值。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

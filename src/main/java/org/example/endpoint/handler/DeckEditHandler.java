@@ -29,7 +29,12 @@ public class DeckEditHandler {
     private UserDeckService userDeckService;
 
     public void deck(Session client) throws IOException, EncodeException {
-        Msg.send(client, "myDeck", userDecks.get(client).describe());
+        PlayerDeck playerDeck = userDecks.get(client);
+        if (playerDeck == null) {
+            Msg.warn(client, "不存在的用户，请重新登录");
+            return;
+        }
+        Msg.send(client,"myDeck",playerDeck.describe());
     }
 
     public void setdeck(Session client, String data) throws IOException, EncodeException {
@@ -62,6 +67,10 @@ public class DeckEditHandler {
             return;
         }
         final PlayerDeck playerDeck = userDecks.get(client);
+        if (playerDeck == null) {
+            Msg.warn(client, "不存在的用户，请重新登录");
+            return;
+        }
         playerDeck.setActiveDeck(newDeck);
         playerDeck.setDeckName("我的卡组");
         Msg.send(client, "myDeck", playerDeck.describe());
@@ -141,7 +150,7 @@ public class DeckEditHandler {
         playerDeck.setDeckName(data);
 
         Msg.send(client, "成功使用预设牌组：" + data);
-        Msg.send(client, "myDeck", userDecks.get(client).describe());
+        Msg.send(client,"myDeck",playerDeck.describe());
     }
 
 }

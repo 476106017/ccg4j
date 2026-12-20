@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -18,24 +19,24 @@ import java.util.List;
 import java.util.Random;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class DarkSnare extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 4;
-    public String name = "暗黑陷阱";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr("陷阱");
-    public String mark = """
+@CardInfo(
+    name = "暗黑陷阱",
+    job = "中立",
+    race = {"陷阱"},
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    mark = """
         腐蚀：对随机1个敌方随从造成X点伤害
         击杀时：X+1
         ——
         对1个敌方随从或敌方玩家造成X点伤害
-        """;
+        """,
+    subMark = "X等于{damage}"
+)
+public class DarkSnare extends SpellCard {
 
-    public String subMark = "X等于{damage}";
     public int target = 1;
 
     public String getSubMark() {

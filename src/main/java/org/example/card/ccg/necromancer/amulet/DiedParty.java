@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.constant.EffectTiming;
@@ -11,23 +12,18 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class DiedParty extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-
-    public String name = "坟头蹦迪";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "坟头蹦迪",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         其他卡牌召还时：召还墓地里和该卡牌同名的全部随从
-        """;
-    public String subMark = "";
+        """
+)
+public class DiedParty extends AmuletCard {
 
     public void init() {
         setCountDown(3);

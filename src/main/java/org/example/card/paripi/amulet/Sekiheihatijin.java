@@ -2,6 +2,7 @@ package org.example.card.paripi.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Damage;
@@ -11,23 +12,19 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class Sekiheihatijin extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 8;
-
-    public String name = "石兵八阵";
-    public String job = "派对咖";
-    private List<String> race = Lists.ofStr("阵法");
-
-    public String mark = """
+@CardInfo(
+    name = "石兵八阵",
+    job = "派对咖",
+    race = {"阵法"},
+    rarity = CardRarity.GOLD,
+    cost = 8,
+    mark = """
         双方随从攻击时，己方场上每有1个随从便降低15%命中率
-        """;
-    public String subMark = "";
+        """
+)
+public class Sekiheihatijin extends AmuletCard {
 
     public void init() {
 

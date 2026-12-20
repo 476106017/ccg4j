@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.game.Play;
 import org.example.system.util.Lists;
@@ -11,19 +12,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class PetCollector extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "宠物收集者";
-    private Integer cost = 5;
-    private int atk = 4;
-    private int hp = 4;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "宠物收集者",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 5,
+    atk = 4,
+    hp = 4,
+    mark = """
         战吼：招募1只费用5以下的野兽
-        """;
-    private String subMark = "";
+        """
+)
+public class PetCollector extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

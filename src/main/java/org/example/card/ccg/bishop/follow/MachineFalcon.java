@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -11,16 +13,17 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "机械隼",
+    job = "主教",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 1,
+    mark = "入场曲:给予1个自己的机械随从「突进」效果。"
+)
 public class MachineFalcon extends FollowCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "机械隼";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 1;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = "入场曲:给予1个自己的机械随从「突进」效果。";
-    private String subMark = "";
 
     @Override
     public void init() {

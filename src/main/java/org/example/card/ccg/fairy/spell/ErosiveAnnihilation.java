@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -13,22 +14,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class ErosiveAnnihilation extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "绝命的腐蚀";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "绝命的腐蚀",
+    job = "妖精",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         回合结束时，敌方随从全体-1/-1，持续1回合
         腐蚀：持续时间延长1回合
-        """;
-
-    public String subMark = "当前持续{}回合";
+        """,
+    subMark = "当前持续{}回合"
+)
+public class ErosiveAnnihilation extends SpellCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}",getCount()+"");

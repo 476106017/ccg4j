@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -15,19 +17,20 @@ import java.util.List;
 
 @Getter
 @Setter
-public class Limon extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "缺落的圣女·里莫尼姆";
-    private Integer cost = 4;
-    private int atk = 3;
-    private int hp = 4;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = """
+@CardInfo(
+    name = "缺落的圣女·里莫尼姆",
+    job = "主教",
+    race = {"机械"},
+    rarity = CardRarity.LEGENDARY,
+    cost = 4,
+    atk = 3,
+    hp = 4,
+    mark = """
                 入场曲：增加1张欠落的圣女·里莫尼姆的救济到手牌中。
                 激励：给予自己的主战者「每当自己的机械随从被破坏时，增加1张欠落的圣女·里莫尼姆的救济到手牌中」的效果。
-            """;
-    private String subMark = "";
+            """
+)
+public class Limon extends FollowCard {
 
     @Override
     public void init() {
@@ -53,15 +56,9 @@ public class Limon extends FollowCard {
 
     @Getter
     @Setter
+    @CardInfo(name = "欠落的圣女·里莫尼姆的救济", job = "主教", rarity = CardRarity.TOKEN, cost = 1, mark = "使1个自己的随从获得「不被能力破坏」的效果。")
     public static class LimonsSalvation extends SpellCard {
-        private CardRarity rarity = CardRarity.TOKEN;
-        private String name = "欠落的圣女·里莫尼姆的救济";
-        private Integer cost = 1;
-        private String job = "主教";
-        private List<String> race = Lists.ofStr();
-        private String mark = "使1个自己的随从获得「不被能力破坏」的效果。";
 
-        private String subMark = "";
 
         @Override
         public void init() {

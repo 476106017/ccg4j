@@ -24,6 +24,36 @@ public abstract class Card extends GameObj implements Serializable {
 
     private transient GameObj parent = null;
 
+    // region 基础属性：初始值来自 @CardInfo，对局中可被修改
+    protected String name = "";
+    protected String job = "";
+    protected List<String> race = new ArrayList<>();
+    protected CardRarity rarity = CardRarity.BRONZE;
+    protected Integer cost = 0;
+    protected String mark = "";
+    protected String subMark = "";
+
+    {
+        CardInfo ci = getClass().getAnnotation(CardInfo.class);
+        if (ci != null) {
+            name = ci.name();
+            job = ci.job();
+            race = new ArrayList<>(List.of(ci.race()));
+            rarity = ci.rarity();
+            cost = ci.cost();
+            mark = ci.mark();
+            subMark = ci.subMark();
+        }
+    }
+    // endregion
+    /** 灵魂绑定对象的 id（前端画连线用）；不是灵魂绑定卡时为 null */
+    private Integer soulBindId = null;
+
+    /** 种族含“灵魂绑定”时记下创造者 id，供前端在手牌和场上绑定对象之间连线 */
+    public void refreshSoulBind(){
+        soulBindId = (parent != null && getRace() != null && getRace().contains("灵魂绑定")) ? parent.id : null;
+    }
+
     protected void checkInfoBound(String operation) {
         if (getInfo() == null) {
             throw new IllegalStateException(
@@ -35,6 +65,7 @@ public abstract class Card extends GameObj implements Serializable {
     public void changeParent(GameObj obj) {
         info.msg(getNameWithOwner() + "的创造者被变更为：" + obj.getName());
         this.parent = obj;
+        refreshSoulBind();
     }
 
     private Map<String, Integer> counter = new HashMap<>();
@@ -159,14 +190,6 @@ public abstract class Card extends GameObj implements Serializable {
 
     public abstract String getType();
 
-    public abstract void setCost(Integer cost);
-
-    public abstract Integer getCost();
-
-    public abstract CardRarity getRarity();
-
-    public abstract void setRarity(CardRarity cardRarity);
-
     public void addCost(Integer cost) {
         setCost(Math.max(0, getCost() + cost));
         info.msg(getNameWithOwner() + "的费用变成了" + getCost());
@@ -184,14 +207,6 @@ public abstract class Card extends GameObj implements Serializable {
             }
         }
     }
-
-    public abstract String getJob();
-
-    public abstract List<String> getRace();
-
-    public abstract String getMark();
-
-    public abstract String getSubMark();
 
     // 获取攻击力（仅随从卡有值，其他卡返回null需要包装类型）
     public Integer getAtkAsInteger() {
@@ -264,8 +279,8 @@ public abstract class Card extends GameObj implements Serializable {
         return ownerPlayer().getDeck().contains(this);
     }
 
-    public void count() {
-        count(DEFAULT, 1);
+    public void count(){
+        count(DEFAULT,1);
     }
 
     public void count(int time) {
@@ -316,7 +331,10 @@ public abstract class Card extends GameObj implements Serializable {
         // 将新卡牌绑定到指定玩家的上下文
         card.setParent(player.getLeader());
         card.setInfo(player.getInfo());
-        card.setOwner(player.getInfo().getPlayerInfos()[0] == player ? 0 : 1);
+        card.setOwner(player.getInfo().getPlayerInfos()[0]==player?0:1);
+        // 和 createCard 一样要执行 init()：出牌效果、亡语、各种时机效果都是在 init() 里注册的。
+        // 原来漏了这一步，所有“复制”出来的卡（如月光指引发现的复制品）打出后都没有任何效果
+        card.init();
 
         card.setKeywords(new ArrayList<>(getKeywords()));
         if (this instanceof FollowCard followCard && card instanceof FollowCard followCardCopy) {
@@ -329,7 +347,17 @@ public abstract class Card extends GameObj implements Serializable {
         return card;
     }
 
-    public Card prototype() {
+    /** 隐藏卡：不进随机套牌、发现和随机生成的卡池（见 {@link HiddenCard}） */
+    public boolean isHidden(){
+        return HiddenCards.isHidden(getClass());
+    }
+
+    /** 抉择卡：某个选项是否需要目标（例如“破坏所有随从”的选项不用选目标） */
+    public boolean choiceNeedsTarget(int choice){
+        return true;
+    }
+
+    public Card prototype(){
         try {
             return getPrototype(getClass());
         } catch (Exception e) {
@@ -352,8 +380,8 @@ public abstract class Card extends GameObj implements Serializable {
         }
     }
 
-    public void play(List<GameObj> targets, int choice) {
-        if (!ownerPlayer().getHandPlayable().test(this)) {
+    public void play(List<GameObj> targets,int choice){
+        if(!ownerPlayer().getHandPlayable().test(this)){
             Msg.warn(ownerPlayer().getSession(), "由于限制，目前无法使用这张卡牌！");
             return;
         }
@@ -409,14 +437,20 @@ public abstract class Card extends GameObj implements Serializable {
         // region 发动卡牌效果
         if (getPlay() != null) {
             // 没有可选择目标时不发动效果
-            if (getPlay().targetNum() > 0 && targets.isEmpty()) {
+            if(getPlay().targetNum()>0 && targets.isEmpty() && choiceNeedsTarget(choice)){
                 info.msg(getNameWithOwner() + "因为没有目标而无法发动效果！");
-            } else {
-                if (this instanceof AreaCard && ownerPlayer().isCanFanfare()) {
-                    info.msg(getNameWithOwner() + "发动战吼");
-                    getPlay().effect().accept(choice, targets);
+            }else {
+                if (this instanceof AreaCard) {
+                    // 驻场卡的使用效果就是战吼；被封印战吼（如萨贝里安）时不发动。
+                    // 原来两个分支都会执行效果，封印战吼形同虚设
+                    if (ownerPlayer().isCanFanfare()) {
+                        info.msg(getNameWithOwner() + "发动战吼");
+                        getPlay().effect().accept(choice,targets);
+                    } else {
+                        info.msg(getNameWithOwner() + "的战吼被封印，无法发动！");
+                    }
                 } else
-                    getPlay().effect().accept(choice, targets);
+                    getPlay().effect().accept(choice,targets);
             }
         }
         // endregion 发动卡牌效果

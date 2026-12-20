@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -12,17 +14,18 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "滑板佣兵",
+    job = "中立",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 1,
+    hp = 2,
+    mark = "入场曲：随机将1张机械卡片由自己的牌堆抽取到手牌中。"
+)
 public class HoverboardMercenary extends FollowCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "滑板佣兵";
-    private Integer cost = 2;
-    private int atk = 1;
-    private int hp = 2;
-    private String job = "中立";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = "入场曲：随机将1张机械卡片由自己的牌堆抽取到手牌中。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

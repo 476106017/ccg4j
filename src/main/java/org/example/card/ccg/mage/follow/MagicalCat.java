@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -15,22 +17,22 @@ import java.util.List;
 
 @Getter
 @Setter
-public class MagicalCat extends FollowCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "魔法猫";
-    private Integer cost = 4;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "法师";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "魔法猫",
+    job = "法师",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    atk = 1,
+    hp = 1,
+    mark = """
             突进
             每当发动“魔力增幅”效果时：
             如果是奇数次（第1次、第3次...），使消费-1。
             如果是偶数次（第2次、第4次...），获得+1/+0效果。
             攻击时：抽取2张卡牌。
-            """;
-    private String subMark = "";
+            """
+)
+public class MagicalCat extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

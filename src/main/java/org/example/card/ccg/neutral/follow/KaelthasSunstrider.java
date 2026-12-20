@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
@@ -14,24 +15,20 @@ import java.util.List;
 import java.util.Map;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class KaelthasSunstrider extends FollowCard {
-
-   private CardRarity rarity = CardRarity.RAINBOW;
-    public Integer cost = 6;
-    public String name = "凯尔萨斯·逐日者";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "凯尔萨斯·逐日者",
+    job = "中立",
+    rarity = CardRarity.RAINBOW,
+    cost = 6,
+    atk = 4,
+    hp = 7,
+    mark = """
         在每回合中，你每施放3个法术，第3个法术的法力值消耗为0点。
-        """;
-    public String subMark = "";
-
-
-    public int atk = 4;
-    public int hp = 7;
+        """
+)
+public class KaelthasSunstrider extends FollowCard {
 
     public Map<SpellCard,Integer> cutCosts = new HashMap<>();
     public void init() {

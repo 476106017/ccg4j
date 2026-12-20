@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -12,15 +14,9 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(name = "漆黑法典", job = "主教", rarity = CardRarity.BRONZE, cost = 2, mark = "使1个生命值为3以下的敌方随从消失。")
 public class BlackenedScripture extends SpellCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "漆黑法典";
-    private Integer cost = 2;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "使1个生命值为3以下的敌方随从消失。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

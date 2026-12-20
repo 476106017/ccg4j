@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -14,16 +16,16 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "独角兽骑士",
+    job = "主教",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    atk = 2,
+    hp = 2,
+    mark = "入场曲：增加1张独角兽卡片到手牌中。\n激励：使手牌中的1张独角兽卡片的消费-1。"
+)
 public class UnicornKnight extends FollowCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    private String name = "独角兽骑士";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 2;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "入场曲：增加1张独角兽卡片到手牌中。\n激励：使手牌中的1张独角兽卡片的消费-1。";
-    private String subMark = "";
 
     @Override
     public void init() {
@@ -45,16 +47,16 @@ public class UnicornKnight extends FollowCard {
 
     @Getter
     @Setter
+    @CardInfo(
+        name = "独角兽",
+        job = "主教",
+        rarity = CardRarity.TOKEN,
+        cost = 2,
+        atk = 2,
+        hp = 2,
+        mark = "自己的回合开始时，回复自己的主战者2点生命值。"
+    )
     public static class Unicorn extends FollowCard {
-        private CardRarity rarity = CardRarity.TOKEN;
-        private String name = "独角兽";
-        private Integer cost = 2;
-        private int atk = 2;
-        private int hp = 2;
-        private String job = "主教";
-        private List<String> race = Lists.ofStr();
-        private String mark = "自己的回合开始时，回复自己的主战者2点生命值。";
-        private String subMark = "";
 
         @Override
         public void init() {

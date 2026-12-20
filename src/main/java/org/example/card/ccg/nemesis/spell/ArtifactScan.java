@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.spell;
 
+import org.example.card.CardInfo;
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -12,22 +14,22 @@ import java.util.List;
 import java.util.Set;
 import org.example.constant.CardRarity;
 
-
+@HiddenCard("只搜索创造物")
 @Getter
 @Setter
-public class ArtifactScan extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "创造物扫描";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "创造物扫描",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         从墓地搜索2张创造物卡置入手牌
         如果搜索前墓地中创造物卡名称为6种以上，则使这两张卡费用变为0
-        """;
+        """
+)
+public class ArtifactScan extends SpellCard {
 
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(

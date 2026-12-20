@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -13,7 +14,6 @@ import org.example.system.util.Lists;
 import java.util.List;
 import java.util.function.Consumer;
 import org.example.constant.CardRarity;
-
 
 @Getter
 @Setter
@@ -54,20 +54,10 @@ public class BeaststalkerTavishLeader extends Leader {
         }
     }
 
-
     @Getter
     @Setter
+    @CardInfo(name = "米莎", job = "猎人", race = {"野兽"}, rarity = CardRarity.BRONZE, cost = 3, atk = 4, hp = 4)
     public static class Misha extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "米莎";
-        private Integer cost = 3;
-        private int atk = 4;
-        private int hp = 4;
-        private String job = "猎人";
-        private List<String> race = Lists.ofStr("野兽");
-        private String mark = "";
-        private String subMark = "";
 
         public void init() {
             setMaxHp(getHp());
@@ -76,17 +66,8 @@ public class BeaststalkerTavishLeader extends Leader {
     }
     @Getter
     @Setter
+    @CardInfo(name = "霍弗", job = "猎人", race = {"野兽"}, rarity = CardRarity.BRONZE, cost = 3, atk = 4, hp = 2)
     public static class Huffer extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "霍弗";
-        private Integer cost = 3;
-        private int atk = 4;
-        private int hp = 2;
-        private String job = "猎人";
-        private List<String> race = Lists.ofStr("野兽");
-        private String mark = "";
-        private String subMark = "";
 
         public void init() {
             setMaxHp(getHp());
@@ -95,20 +76,20 @@ public class BeaststalkerTavishLeader extends Leader {
     }
     @Getter
     @Setter
-    public static class Leokk extends FollowCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        private String name = "雷欧克";
-        private Integer cost = 3;
-        private int atk = 2;
-        private int hp = 4;
-        private String job = "猎人";
-        private List<String> race = Lists.ofStr("野兽");
-        private String mark = """
+    @CardInfo(
+        name = "雷欧克",
+        job = "猎人",
+        race = {"野兽"},
+        rarity = CardRarity.BRONZE,
+        cost = 3,
+        atk = 2,
+        hp = 4,
+        mark = """
             入场时：我方全体随从+1/+0
             我方召唤时：使其+1/+0
-            """;
-        private String subMark = "";
+            """
+    )
+    public static class Leokk extends FollowCard {
 
         public void init() {
             setMaxHp(getHp());

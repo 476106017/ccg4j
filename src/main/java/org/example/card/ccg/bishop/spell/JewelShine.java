@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -17,17 +19,17 @@ import java.util.List;
  */
 @Getter
 @Setter
+@CardInfo(
+    name = "宝石闪光",
+    job = "主教",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
+            从你的牌堆中随机将1张护符加入手牌
+            """
+)
 public class JewelShine extends SpellCard {
 
-    private CardRarity rarity = CardRarity.BRONZE;
-    private Integer cost = 1;
-    private String name = "宝石闪光";
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
-            从你的牌堆中随机将1张护符加入手牌
-            """;
-    private String subMark = "";
 
     @Override
     public void init() {

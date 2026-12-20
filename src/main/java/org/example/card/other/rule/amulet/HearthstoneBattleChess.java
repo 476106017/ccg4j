@@ -1,7 +1,10 @@
 package org.example.card.other.rule.amulet;
 
+
+import org.example.game.Aura;
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
@@ -9,55 +12,31 @@ import org.example.constant.EffectTiming;
 import org.example.game.Effect;
 import org.example.system.util.Lists;
 
-import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class HearthstoneBattleChess  extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-
-    public String name = "酒馆战棋";
-    public String job = "游戏规则";
-    private List<String> race = Lists.ofStr("机械");
-    public String mark = """
+@CardInfo(
+    name = "酒馆战棋",
+    job = "游戏规则",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         若此卡在场上，双方全部随从获得【缴械】【疾驰】
         双方回合结束时，双方未攻击随从轮流发起攻击
-        """;
-    public String subMark = "";
-    List<FollowCard> effectFollows = new ArrayList<>();
-
+        """
+)
+public class HearthstoneBattleChess  extends AmuletCard {
 
     public void init() {
-        addEffects((new Effect(this,this, EffectTiming.WhenAtArea, obj->{
-            ownerPlayer().getAreaFollowsAsFollow().forEach(this::jx);
-            enemyPlayer().getAreaFollowsAsFollow().forEach(this::jx);
-        })));
-        addEffects((new Effect(this,this,
-            EffectTiming.WhenSummon,areaCard -> jx((List<AreaCard>)areaCard))));
-        addEffects((new Effect(this,this,
-            EffectTiming.WhenEnemySummon,areaCard -> jx((List<AreaCard>)areaCard))));
-        addEffects((new Effect(this,this, EffectTiming.WhenNoLongerAtArea, obj->
-            effectFollows.forEach(((followCard) -> followCard.removeKeyword("缴械")))
-        )));
+        // 光环：在场期间双方场上全部随从（包括之后召唤的）具有【缴械】【疾驰】
+        addKeywordAura(Aura.Side.BOTH, f -> true, "缴械");
+        addKeywordAura(Aura.Side.BOTH, f -> true, "疾驰");
 
         addEffects((new Effect(this,this, EffectTiming.EndTurn, obj->autoBattle())));
         addEffects((new Effect(this,this, EffectTiming.EnemyEndTurn, obj->autoBattle())));
-    }
-
-    private void jx(List<AreaCard> areaCards){
-        areaCards.forEach(this::jx);
-    }
-    private void jx(AreaCard areaCard){
-        if(areaCard instanceof FollowCard followCard){
-            followCard.addKeyword("缴械");
-            followCard.addKeyword("疾驰");
-            effectFollows.add(followCard);
-        }
     }
 
     private void autoBattle() {

@@ -2,6 +2,7 @@ package org.example.card.anime.chainsawman.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.EquipmentCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -15,23 +16,24 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class Makima extends FollowCard {
-
-   private CardRarity rarity = CardRarity.GOLD;
-    private int slot = 7;
-    private int apposition = 1;
-    private String name = "支配恶魔";
-    private Integer cost = 5;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "链锯人";
-    private List<String> race = Lists.ofStr("恶魔");
-    private String mark = """
+@CardInfo(
+    name = "支配恶魔",
+    job = "链锯人",
+    race = {"恶魔"},
+    rarity = CardRarity.GOLD,
+    cost = 5,
+    atk = 1,
+    hp = 1,
+    mark = """
         战吼/回合开始时：找到场上随机一名未装备支配之线的实名随从，装备支配之线
         
         亡语：破坏一个装备支配之线的我方随从，将此卡召还到场上
-        """;
-    private String subMark = "";
+        """
+)
+public class Makima extends FollowCard {
+
+    private int slot = 7;
+    private int apposition = 1;
     public void init() {
         setMaxHp(getHp());
         getKeywords().add("恶魔转生");
@@ -76,7 +78,6 @@ public class Makima extends FollowCard {
             }
         })));
 
-
         addEffects((new Effect(this,this, EffectTiming.DeathRattle, obj -> {
 
             ownerPlayer().getAreaCopy().stream()
@@ -90,23 +91,22 @@ public class Makima extends FollowCard {
         })));
     }
 
-
     @Getter
     @Setter
+    @CardInfo(
+        name = "支配之线",
+        job = "链锯人",
+        rarity = CardRarity.SILVER,
+        cost = 2,
+        mark = """
+        获得随从的控制权
+        """
+    )
     public static class DominatePipe extends EquipmentCard {
 
-       private CardRarity rarity = CardRarity.SILVER;
         private int apposition = 0;
-        public Integer cost = 2;
-        public String name = "支配之线";
         public transient int addAtk = 0;
         public transient int addHp = 0;
-        public String job = "链锯人";
-        public String mark = """
-        获得随从的控制权
-        """;
-
-        public String subMark = "";
 
         public void init() {
             setControl(true);

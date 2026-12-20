@@ -2,6 +2,7 @@ package org.example.card.other.rule.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.SpellCard;
 import org.example.game.Play;
@@ -13,18 +14,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "王车易位",
+    job = "游戏规则",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
+        交换我方场上2个随从位置
+        """
+)
 public class Castling extends SpellCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "王车易位";
-    public String job = "游戏规则";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
-        交换我方场上2个随从位置
-        """;
-
-    public String subMark = "";
     public int target = 2;
 
     public void init() {

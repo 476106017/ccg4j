@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.amulet;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -18,18 +20,18 @@ import java.util.List;
  */
 @Getter
 @Setter
-public class EternalDespair extends AmuletCard {
-
-    private CardRarity rarity = CardRarity.SILVER;
-    private String name = "悠久的绝望";
-    private Integer cost = 3;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "悠久的绝望",
+    job = "主教",
+    rarity = CardRarity.SILVER,
+    cost = 3,
+    mark = """
             倒计时 3
             回合结束时，如果你的场上没有已攻击状态的随从，则为你的主战者恢复2点生命值并抽1张牌
-            """;
-    private String subMark = "";
+            """
+)
+public class EternalDespair extends AmuletCard {
+
 
     @Override
     public void init() {

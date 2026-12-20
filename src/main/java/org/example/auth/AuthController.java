@@ -1,6 +1,8 @@
 package org.example.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.auth.SessionConstants;
@@ -29,8 +31,17 @@ public class AuthController {
 
     private final UserAccountService userAccountService;
 
+    /** BCrypt 哈希密码。原来密码明文入库 */
+    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
+
+    /** BCrypt 哈希以 $2a$/$2b$/$2y$ 开头；不是这种格式的视为历史遗留的明文密码 */
+    private static boolean isBcrypt(String stored) {
+        return stored != null && stored.matches("^\\$2[aby]\\$\\d{2}\\$.{53}$");
+    }
+
     @PostMapping("/register")
-    public AuthResponse register(@Valid @RequestBody AuthRequest request, HttpSession session) {
+    public AuthResponse register(@Valid @RequestBody AuthRequest request, HttpServletRequest httpRequest) {
+        HttpSession session = renewSession(httpRequest);
         userAccountService.findByUsername(request.getUsername())
                 .ifPresent(existing -> {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "用户名已被使用");
@@ -39,7 +50,7 @@ public class AuthController {
         OffsetDateTime now = OffsetDateTime.now();
         UserAccount account = new UserAccount();
         account.setUsername(request.getUsername());
-        account.setPassword(request.getPassword());
+        account.setPassword(PASSWORD_ENCODER.encode(request.getPassword()));
         account.setTickets(NEW_USER_TICKETS);
         account.setCreatedAt(now);
         account.setUpdatedAt(now);
@@ -50,15 +61,31 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody AuthRequest request, HttpSession session) {
+    public AuthResponse login(@Valid @RequestBody AuthRequest request, HttpServletRequest httpRequest) {
         UserAccount user = userAccountService.findByUsername(request.getUsername())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误"));
 
-        if (!user.getPassword().equals(request.getPassword())) {
+        String stored = user.getPassword();
+        boolean ok;
+        if (isBcrypt(stored)) {
+            ok = PASSWORD_ENCODER.matches(request.getPassword(), stored);
+        } else {
+            // 兼容历史明文密码：校验通过后立即升级为哈希
+            ok = stored != null && stored.equals(request.getPassword());
+        }
+        if (!ok) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误");
         }
-        user.setUpdatedAt(OffsetDateTime.now());
-        userAccountService.updateById(user);
+        // 只更新需要的列，避免用旧对象覆盖整行（比如对局刚结算的积分）
+        var update = userAccountService.lambdaUpdate()
+                .eq(UserAccount::getId, user.getId())
+                .set(UserAccount::getUpdatedAt, OffsetDateTime.now());
+        if (!isBcrypt(stored)) {
+            update.set(UserAccount::getPassword, PASSWORD_ENCODER.encode(request.getPassword()));
+        }
+        update.update();
+        // 登录成功后更换会话ID，防止会话固定攻击
+        HttpSession session = renewSession(httpRequest);
         bindSession(session, user);
         return toResponse(user);
     }
@@ -103,6 +130,13 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "未登录");
         }
         return toResponse(user);
+    }
+
+    /** 获取会话并更换会话ID（没有会话时新建） */
+    private HttpSession renewSession(HttpServletRequest request) {
+        HttpSession session = request.getSession(true);
+        request.changeSessionId();
+        return request.getSession(false);
     }
 
     private void bindSession(HttpSession session, UserAccount account) {

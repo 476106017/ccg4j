@@ -2,6 +2,7 @@ package org.example.card.dota.equipment;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.EquipmentCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Damage;
@@ -11,19 +12,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "疯狂面具",
+    job = "dota",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
+        战吼：装备对象受到2倍的伤害
+        """
+)
 public class MaskOfMadness extends EquipmentCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "疯狂面具";
     public transient int addAtk = 0;
     public transient int addHp = 0;
-    public String job = "dota";
-    public String mark = """
-        战吼：装备对象受到2倍的伤害
-        """;
-
-    public String subMark = "";
 
     public void init() {
         getKeywords().add("自愈");

@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -11,22 +12,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class RetracingThePast extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "记忆的轨迹";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "记忆的轨迹",
+    job = "中立",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         场上的2个友方随从获得【亡语：回复主战者1~2点生命】
         抽1张牌
-        """;
+        """
+)
+public class RetracingThePast extends SpellCard {
 
-    public String subMark = "";
     public int target = 1;
 
     public void init() {

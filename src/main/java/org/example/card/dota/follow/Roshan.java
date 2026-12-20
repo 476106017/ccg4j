@@ -2,6 +2,7 @@ package org.example.card.dota.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.EquipmentCard;
 import org.example.card.FollowCard;
@@ -15,20 +16,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class Roshan extends FollowCard {
-
-   private CardRarity rarity = CardRarity.RAINBOW;
-    private String name = "Roshan";
-    private Integer cost = 6;
-    private int atk = 3;
-    private int hp = 9;
-    private String job = "dota";
-    private List<String> race = Lists.ofStr("野怪");
-    private String mark = """
+@CardInfo(
+    name = "Roshan",
+    job = "dota",
+    race = {"野怪"},
+    rarity = CardRarity.RAINBOW,
+    cost = 6,
+    atk = 3,
+    hp = 9,
+    mark = """
         入场时：装备不朽盾
-        """;
-    public String subMark = "";
-
+        """
+)
+public class Roshan extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());
@@ -38,22 +38,22 @@ public class Roshan extends FollowCard {
         ));
     }
 
-
     @Getter
     @Setter
+    @CardInfo(
+        name = "不朽之守护",
+        job = "dota",
+        rarity = CardRarity.GOLD,
+        cost = 2,
+        mark = """
+        战吼:使装备者获得【复生】
+        """,
+        subMark = "信春哥，得永生"
+    )
     public static class ImmortalGuard extends EquipmentCard {
 
-        private CardRarity rarity = CardRarity.GOLD;
-        public Integer cost = 2;
-        public String name = "不朽之守护";
         public transient int addAtk = 0;
         public transient int addHp = 0;
-        public String job = "dota";
-        public String mark = """
-        战吼:使装备者获得【复生】
-        """;
-
-        public String subMark = "信春哥，得永生";
 
         public void init() {
             setRace(Lists.ofStr("圣遗物"));

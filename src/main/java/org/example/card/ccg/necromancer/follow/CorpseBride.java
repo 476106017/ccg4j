@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card._derivant.Derivant;
 import org.example.game.Play;
@@ -12,20 +13,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class CorpseBride extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "僵尸新娘";
-    private Integer cost = 5;
-    private int atk = 4;
-    private int hp = 4;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "僵尸新娘",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 5,
+    atk = 4,
+    hp = 4,
+    mark = """
         战吼：召唤1个怨灵，死灵术 X：这个怨灵获得+X/+X
         （X不大于8）
-        """;
-    private String subMark = "";
+        """
+)
+public class CorpseBride extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

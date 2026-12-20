@@ -2,6 +2,7 @@ package org.example.card.ccg.fairy.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,25 +14,23 @@ import java.util.List;
 import static org.example.constant.CounterKey.PLAY_NUM;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
+@CardInfo(
+    name = "英雄的觉悟",
+    job = "妖精",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
+        回合结束时，抽X张卡牌，我方随从全体+X/+X。（X是本回合使用的卡牌数/4）
+        """,
+    subMark = "X等于{}"
+)
 public class HeroicResolve extends SpellCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "英雄的觉悟";
-    public String job = "妖精";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
-        回合结束时，抽X张卡牌，我方随从全体+X/+X。（X是本回合使用的卡牌数/4）
-        """;
-
-    public String subMark = "X等于{}";
     public String getSubMark() {
         return subMark.replaceAll("\\{}",ownerPlayer().getCount(PLAY_NUM)/ 4+"");
     }
-
 
     public void init() {
         setPlay(new Play(()->

@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AreaCard;
@@ -13,18 +15,18 @@ import java.util.List;
 
 @Getter
 @Setter
-public class InvertWings extends SpellCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 1;
-    public String name = "反转之翼";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "反转之翼",
+    job = "法师",
+    rarity = CardRarity.SILVER,
+    cost = 1,
+    mark = """
             将1个敌方的随从或护符变身为堕天使。
             如果该随从或护符的消费为3以下，则变身为1/1。
             如果为4以上，则变身为5/5。
-            """;
-    public String subMark = "";
+            """
+)
+public class InvertWings extends SpellCard {
 
     public void init() {
         setPlay(new Play(

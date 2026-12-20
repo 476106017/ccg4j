@@ -114,10 +114,8 @@ public abstract class Leader extends GameObj {
         }
     }
 
-    public List<Effect> getEffectsWhen(EffectTiming timing) {
-        return getEffects().stream()
-                .filter(effect -> timing.equals(effect.getTiming()))
-                .toList();
+    public List<Effect> getEffectsWhen(EffectTiming timing){
+        return getEffects(timing);
 
     }
 
@@ -151,31 +149,63 @@ public abstract class Leader extends GameObj {
         }
     }
 
-    public List<Card> snapshotAffectingCards() {
-        return affectingCards.stream()
-                .filter(Objects::nonNull)
-                .map(card -> {
-                    try {
-                        PlayerInfo owner = card.ownerPlayer();
-                        if (owner != null) {
-                            Card copy = card.copyBy(owner);
-                            copy.setInfo(null);
-                            return copy;
-                        }
-                    } catch (Exception e) {
-                        System.err.println("复制影响卡牌失败: " + card.getName() + " - " + e.getMessage());
+    // region 主战者光环
+    /** 自身效果 + 场上卡牌提供的主战者光环 */
+    @Override
+    public List<Effect> getEffects(EffectTiming timing) {
+        List<Effect> own = super.getEffects(timing);
+        List<LeaderAura> auras = activeAuras();
+        if (auras.isEmpty()) return own;
+        List<Effect> all = new ArrayList<>(own);
+        for (LeaderAura aura : auras) {
+            if (aura.timing() == timing) all.add(aura.effectFor(this));
+        }
+        return all;
+    }
+
+    /** 当前对此主战者生效的光环（双方场上的卡都可能提供） */
+    public List<LeaderAura> activeAuras() {
+        if (getInfo() == null) return List.of();
+        List<LeaderAura> out = new ArrayList<>();
+        for (List<org.example.card.AreaCard> area : List.of(ownerPlayer().getArea(), enemyPlayer().getArea())) {
+            for (org.example.card.AreaCard c : area) {
+                for (LeaderAura aura : c.getLeaderAuras()) {
+                    if (aura.appliesTo(this)) out.add(aura);
+                }
+            }
+        }
+        return out;
+    }
+    // endregion 主战者光环
+
+    public List<Card> snapshotAffectingCards(){
+        // 挂在主战者身上的效果来源 + 当前在场的主战者光环来源
+        List<Card> sources = new ArrayList<>(affectingCards);
+        for (LeaderAura aura : activeAuras()) {
+            if (!sources.contains(aura.source())) sources.add(aura.source());
+        }
+        return sources.stream()
+            .filter(Objects::nonNull)
+            .map(card -> {
+                try {
+                    PlayerInfo owner = card.ownerPlayer();
+                    if(owner != null){
+                        Card copy = card.copyBy(owner);
+                        copy.setInfo(null);
+                        return copy;
                     }
-                    try {
-                        Card prototype = card.prototype();
-                        prototype.init(); // 初始化原型卡牌
-                        return prototype;
-                    } catch (Exception e) {
-                        System.err.println("获取卡牌原型失败: " + card.getName() + " - " + e.getMessage());
-                        return card;
-                    }
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                } catch (Exception e) {
+                    System.err.println("复制影响卡牌失败: " + card.getName() + " - " + e.getMessage());
+                }
+                try {
+                    return card.prototype();
+                } catch (Exception e){
+                    System.err.println("获取卡牌原型失败: " + card.getName() + " - " + e.getMessage());
+                    return card;
+                }
+            })
+            .filter(Objects::nonNull)
+            .collect(Collectors.toList());
     }
 
 }

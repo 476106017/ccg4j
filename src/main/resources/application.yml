@@ -1,11 +1,18 @@
 server:
   port: 80
+  error:
+    # 把 ResponseStatusException 的原因（如“抽奖券不足”）返回给客户端；不返回堆栈
+    include-message: always
+    include-stacktrace: never
   max-http-header-size: 1000000
   servlet:
     session:
       timeout: 30m # session超时时间30分钟
 
 spring:
+  config:
+    # 本地私有配置（数据库密码等），不提交到仓库
+    import: optional:file:./application-local.yml
   session:
     store-type: jdbc
     jdbc:
@@ -17,9 +24,11 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://db.paiznwpfgrjegswduyot.supabase.co:5432/postgres
-    username: postgres
-    password: Wk9kf265wch
+    # 连接信息从环境变量读取，也可以写在项目根目录的 application-local.yml（已加入 .gitignore）。
+    # 默认用 Supabase 的 IPv4 连接池（Session Pooler）；直连地址 db.<ref>.supabase.co 只有 IPv6，很多网络连不上。
+    url: ${DB_URL:jdbc:postgresql://aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres}
+    username: ${DB_USERNAME:postgres.paiznwpfgrjegswduyot}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     # HikariCP 连接池配置
     hikari:

@@ -41,6 +41,7 @@ public class MatchHandler {
 
     private static final String BORDERLAND_MODE = "borderland";
     private static final String BORDERLAND_AI_NAME = "弥留AI";
+    private static final String PRACTICE_AI_NAME = "练习AI";
 
     private final BorderlandService borderlandService;
     private final CardCatalogService cardCatalogService;
@@ -75,6 +76,10 @@ public class MatchHandler {
             startBorderlandPvpMatch(client);
             return;
         }
+        if ("practice".equals(normalizedMode)) {
+            startPracticeAI(client);
+            return;
+        }
         if (BORDERLAND_MODE.equals(normalizedMode)) {
             // 兼容旧的调用，默认AI模式
             startBorderlandAIDirectly(client);
@@ -85,12 +90,30 @@ public class MatchHandler {
 
     // 4. Update the normal match logic
     private ScheduledFuture<?> normalMatchTimeoutTask;
+    /** 普通匹配的等待房间（waitRoom/waitUser 是全局静态变量）必须串行访问 */
+    private static final Object NORMAL_MATCH_LOCK = new Object();
 
     private void joinNormalRoom(Session client) throws IOException {
+        synchronized (NORMAL_MATCH_LOCK) {
+            joinNormalRoomLocked(client);
+        }
+    }
+
+    private void joinNormalRoomLocked(Session client) throws IOException {
         String room = userRoom.get(client);
         if (room != null) {
             Msg.warn(client, "请不要重复进入房间！");
             return;
+        }
+        if (aiWaitingPool.containsKey(client)) {
+            Msg.warn(client, "正在搜寻弥留之国AI，请先取消！");
+            return;
+        }
+        // 等待中的玩家已经掉线：丢弃这个等待房间
+        if (!waitRoom.isBlank() && (waitUser == null || !waitUser.isOpen())) {
+            if (waitUser != null) userRoom.remove(waitUser);
+            waitRoom = "";
+            waitUser = null;
         }
 
         if (waitRoom.isBlank()) {
@@ -106,12 +129,14 @@ public class MatchHandler {
                 normalMatchTimeoutTask.cancel(false);
             }
             normalMatchTimeoutTask = matchScheduler.schedule(() -> {
-                // If the user matches self or waits too long
-                if (waitUser == client) {
-                    // Match failed, start AI
-                    leave(client); // Clear waiting status
-                    startNormalAI(client);
+                // 等太久没人来：清掉等待房间，改为和 AI 对战
+                synchronized (NORMAL_MATCH_LOCK) {
+                    if (waitUser != client) return;
+                    userRoom.remove(client);
+                    waitRoom = "";
+                    waitUser = null;
                 }
+                startNormalAI(client);
             }, 5, TimeUnit.SECONDS);
 
         } else {
@@ -129,8 +154,12 @@ public class MatchHandler {
             WebSocketConfig.broadcast("【全体】一场对战已经匹配成功！");
 
             GameInfo info = new GameInfo(waitRoom);
-            info.zeroTurn(waitUser, client);
-            roomGame.put(waitRoom, info);
+            // 先登记房间再发“换牌”消息，并在锁内完成初始化：
+            // 原来是 zeroTurn（会把换牌消息发给玩家）之后才 roomGame.put，玩家秒点换牌就会找不到对局
+            synchronized (info) {
+                roomGame.put(waitRoom, info);
+                info.zeroTurn(waitUser, client);
+            }
 
             waitRoom = "";
             waitUser = null;
@@ -167,44 +196,6 @@ public class MatchHandler {
         log.info("玩家 {} 开始了常规AI对战", sessionUserIds.get(client));
     }
 
-    public void leave(Session session) {
-        // Clear timeout if leaving
-        if (session == waitUser) {
-            if (normalMatchTimeoutTask != null) {
-                normalMatchTimeoutTask.cancel(false);
-                normalMatchTimeoutTask = null;
-            }
-        }
-
-        String room = userRoom.get(session);
-        if (room == null) {
-            Msg.send(session, "你不在任何房间中！");
-            return;
-        }
-
-        GameInfo info = roomGame.get(room);
-        if (info != null) {
-            PlayerInfo player = info.playerBySession(session);
-            PlayerInfo enemy = info.anotherPlayerBySession(session);
-            if (player != null) {
-                info.msg(player.getName() + "已离开房间！");
-                if (enemy != null) {
-                    info.gameset(enemy);
-                }
-            }
-            roomGame.remove(room);
-        }
-
-        userRoom.remove(session);
-        Msg.send(session, "已退出房间：" + room);
-
-        if (room.equals(waitRoom)) {
-            waitRoom = "";
-            waitUser = null;
-            WebSocketConfig.broadcast("【全体】匹配中的玩家已经退出了！");
-        }
-    }
-
     /**
      * 搜寻AI - 进入10秒暴露期，可被猎杀
      */
@@ -219,7 +210,12 @@ public class MatchHandler {
             Msg.warn(client, "请不要重复进入房间！");
             return;
         }
-
+        if (aiWaitingPool.containsKey(client)) {
+            // 原来没检查，重复点击会排两个定时任务，第一个任务开局后第二个会覆盖进等待池
+            Msg.warn(client, "已经在搜寻AI中，请耐心等待！");
+            return;
+        }
+        
         // 详细日志：检查用户认证
         Long userId = sessionUserIds.get(client);
         String username = userNames.get(client);
@@ -256,18 +252,30 @@ public class MatchHandler {
         Msg.send(client, "borderland-ai-waiting", String.valueOf(gameConfig.getAiMatchWaitSeconds()));
         log.info("玩家 {} ({}) 开始搜寻AI，进入{}秒暴露期", username, userId, gameConfig.getAiMatchWaitSeconds());
 
+        PlayerDeckWithTask entry = new PlayerDeckWithTask(playerDeck, null);
+        aiWaitingPool.put(client, entry);// 先入池再排任务，避免等待时间极短时任务先于入池执行
         ScheduledFuture<?> task = matchScheduler.schedule(() -> {
             // 10秒后如果没被猎杀，开始AI战斗
             PlayerDeckWithTask removed = aiWaitingPool.remove(client);
             if (removed != null) {
+                if (!client.isOpen() || userRoom.get(client) != null) {
+                    log.warn("暴露期结束但玩家已离线或已在房间中 - UserId: {}", userId);
+                    return;
+                }
                 log.info("暴露期结束，开始AI战斗 - UserId: {}", userId);
-                startBorderlandAI(client, playerDeck);
+                try {
+                    startBorderlandAI(client, playerDeck);
+                } catch (Exception e) {
+                    // 定时任务里的异常会被线程池静默吞掉，必须自己记录并通知玩家
+                    log.error("开始AI战斗失败 - UserId: {}", userId, e);
+                    Msg.warn(client, "开始AI战斗失败，请重试");
+                }
             } else {
                 log.warn("玩家已被移除等待池 - UserId: {}", userId);
             }
         }, gameConfig.getAiMatchWaitSeconds(), TimeUnit.SECONDS);
 
-        aiWaitingPool.put(client, new PlayerDeckWithTask(playerDeck, task));
+        entry.task = task;
         log.info("玩家已加入等待池 - UserId: {}, 当前等待池大小: {}", userId, aiWaitingPool.size());
     }
 
@@ -277,8 +285,8 @@ public class MatchHandler {
     public void cancelBorderlandAISearch(Session client) {
         PlayerDeckWithTask removed = aiWaitingPool.remove(client);
         if (removed != null) {
-            // 取消AI任务
-            removed.task.cancel(false);
+            // 取消定时任务
+            if (removed.task != null) removed.task.cancel(false);
             Msg.send(client, "borderland-ai-cancelled", "已取消搜寻AI");
             log.info("玩家 {} 取消了搜寻AI", sessionUserIds.get(client));
         } else {
@@ -293,6 +301,10 @@ public class MatchHandler {
         String room = userRoom.get(client);
         if (room != null) {
             Msg.warn(client, "请不要重复进入房间！");
+            return;
+        }
+        if (aiWaitingPool.containsKey(client)) {
+            Msg.warn(client, "正在搜寻AI中，无法同时猎杀其他玩家！");
             return;
         }
         Long userId = sessionUserIds.get(client);
@@ -320,7 +332,7 @@ public class MatchHandler {
                 PlayerDeckWithTask removed = aiWaitingPool.remove(waiting);
                 if (removed != null) {
                     // 取消AI任务
-                    removed.task.cancel(false);
+                    if (removed.task != null) removed.task.cancel(false);
                     target = waiting;
                     targetDeck = removed.deck;
                     log.info("玩家 {} 入侵了正在搜寻AI的玩家 {}", userId, sessionUserIds.get(target));
@@ -348,15 +360,18 @@ public class MatchHandler {
         String borderlandRoom = "borderland-pvp-" + UUID.randomUUID();
         GameInfo info = new GameInfo(borderlandRoom);
 
-        info.zeroTurnWithDecks(
+        // 先登记房间、计时器，再在锁内发牌（发牌会给玩家发换牌消息），避免玩家换牌时找不到对局
+        synchronized (info) {
+            userRoom.put(target, borderlandRoom);
+            userRoom.put(hunter, borderlandRoom);
+            roomGame.put(borderlandRoom, info);
+            // 初始化房间计时器（必须在游戏开始前）
+            roomSchedule.put(borderlandRoom, java.util.concurrent.Executors.newScheduledThreadPool(1));
+            info.zeroTurnWithDecks(
                 target, targetDeck, userNames.get(target),
-                hunter, hunterDeck, userNames.get(hunter));
-
-        userRoom.put(target, borderlandRoom);
-        userRoom.put(hunter, borderlandRoom);
-        roomGame.put(borderlandRoom, info);
-        // 初始化房间计时器（必须在游戏开始前）
-        roomSchedule.put(borderlandRoom, java.util.concurrent.Executors.newScheduledThreadPool(1));
+                hunter, hunterDeck, userNames.get(hunter)
+            );
+        }
 
         if (isInvasion) {
             // 入侵模式：猎人入侵目标
@@ -410,23 +425,27 @@ public class MatchHandler {
 
         String borderlandRoom = "borderland-ai-" + UUID.randomUUID();
         GameInfo info = new GameInfo(borderlandRoom);
-        info.zeroTurnWithDecks(client, playerDeck, userNames.get(client),
+        // 整个初始化在锁内完成：zeroTurn 会给玩家发换牌消息，玩家的换牌指令要等 AI 也设置好(step=0)才能处理，
+        // 否则会出现“玩家换完牌，但 AI 还没就绪 → 一直显示等待对方换牌”的卡死
+        synchronized (info) {
+            // 保存AI的初始卡组代码列表，用于结算时获取（zeroTurn 里据此判断对战模式，所以要先设置）
+            List<String> aiDeckCodes = new java.util.ArrayList<>(aiDeck.getActiveDeck());
+            info.setAiInitialDeckCodes(aiDeckCodes);
+
+            userRoom.put(client, borderlandRoom);
+            roomGame.put(borderlandRoom, info);
+            // 初始化房间计时器（必须在startTurn之前）
+            roomSchedule.put(borderlandRoom, java.util.concurrent.Executors.newScheduledThreadPool(1));
+            AiRegistry.register(info, new BorderlandAiController(BORDERLAND_AI_NAME));
+
+            info.zeroTurnWithDecks(client, playerDeck, userNames.get(client),
                 null, aiDeck, BORDERLAND_AI_NAME);
 
-        PlayerInfo aiPlayer = info.anotherPlayerBySession(client);
-        aiPlayer.setStep(0);
-        aiPlayer.setAiControlled(true);
-        aiPlayer.setName(BORDERLAND_AI_NAME);
-
-        // 保存AI的初始卡组代码列表，用于结算时获取
-        List<String> aiDeckCodes = new java.util.ArrayList<>(aiDeck.getActiveDeck());
-        info.setAiInitialDeckCodes(aiDeckCodes);
-
-        userRoom.put(client, borderlandRoom);
-        roomGame.put(borderlandRoom, info);
-        // 初始化房间计时器（必须在startTurn之前）
-        roomSchedule.put(borderlandRoom, java.util.concurrent.Executors.newScheduledThreadPool(1));
-        AiRegistry.register(info, new BorderlandAiController(BORDERLAND_AI_NAME));
+            PlayerInfo aiPlayer = info.anotherPlayerBySession(client);
+            aiPlayer.setStep(0);
+            aiPlayer.setAiControlled(true);
+            aiPlayer.setName(BORDERLAND_AI_NAME);
+        }
 
         Msg.send(client, "匹配成功！你将与【" + BORDERLAND_AI_NAME + "】对战，请完成换牌。");
 
@@ -443,6 +462,47 @@ public class MatchHandler {
         broadcastBattleLog(matchLog);
 
         log.info("玩家 {} 开始与AI战斗", sessionUserIds.get(client));
+    }
+
+    /**
+     * 练习模式：用玩家当前卡组和随机卡组的 AI 对战。
+     * 不需要签证，不结算天梯积分（AI 没有账号，gameset 普通分支里 loserId/winnerId 为空自然跳过），
+     * 也不进入弥留之国的结算流程（房间名不以 borderland- 开头）。主要给独立客户端（Godot）和新手练习用。
+     */
+    private void startPracticeAI(Session client) {
+        if (userRoom.get(client) != null) {
+            Msg.warn(client, "请不要重复进入房间！");
+            return;
+        }
+        if (aiWaitingPool.containsKey(client)) {
+            Msg.warn(client, "正在搜寻弥留之国AI，请先取消！");
+            return;
+        }
+        PlayerDeck playerDeck = userDecks.get(client);
+        if (playerDeck == null || playerDeck.getActiveDeck().isEmpty()) {
+            Msg.warn(client, "当前卡组为空，无法开始练习。");
+            return;
+        }
+        PlayerDeck aiDeck = buildRandomDeck(40);
+        if (aiDeck.getActiveDeck().isEmpty()) {
+            Msg.warn(client, "卡池暂不可用，无法生成AI卡组。");
+            return;
+        }
+        String room = "practice-ai-" + UUID.randomUUID();
+        GameInfo info = new GameInfo(room);
+        synchronized (info) {
+            userRoom.put(client, room);
+            roomGame.put(room, info);
+            roomSchedule.put(room, Executors.newScheduledThreadPool(1));
+            AiRegistry.register(info, new BorderlandAiController(PRACTICE_AI_NAME));
+            info.zeroTurnWithDecks(client, playerDeck, userNames.get(client),
+                null, aiDeck, PRACTICE_AI_NAME);
+            PlayerInfo aiPlayer = info.anotherPlayerBySession(client);
+            aiPlayer.setStep(0);
+            aiPlayer.setAiControlled(true);
+            aiPlayer.setName(PRACTICE_AI_NAME);
+        }
+        Msg.send(client, "练习开始！你将与【" + PRACTICE_AI_NAME + "】对战，请完成换牌。");
     }
 
     private PlayerDeck buildDeckFromVisa(BorderlandVisa visa) {
@@ -466,7 +526,9 @@ public class MatchHandler {
     private PlayerDeck buildRandomDeck(int size) {
         PlayerDeck deck = new PlayerDeck();
         deck.setLeaderClass(ThePlayer.class);
-        List<CardSummary> allCards = cardCatalogService.getAllCards();
+        // 隐藏卡不进随机套牌
+        List<CardSummary> allCards = cardCatalogService.getAllCards().stream()
+            .filter(c -> !Boolean.TRUE.equals(c.getHidden())).toList();
         if (allCards.isEmpty()) {
             deck.setDeckName("随机卡组");
             return deck;
@@ -539,4 +601,66 @@ public class MatchHandler {
         Msg.send(client, "等待对手加入...");
     }
 
+
+    public void leave(Session client) throws IOException {
+        synchronized (NORMAL_MATCH_LOCK) {
+            if (client == waitUser && normalMatchTimeoutTask != null) {
+                normalMatchTimeoutTask.cancel(false);
+                normalMatchTimeoutTask = null;
+            }
+        }
+        String room = userRoom.get(client);
+        if(room==null){
+            PlayerDeckWithTask removed = aiWaitingPool.remove(client);
+            if (removed != null) {
+                if (removed.task != null) removed.task.cancel(false);
+                Msg.send(client, "borderland-ai-cancelled", "已取消搜寻AI");
+                return;
+            }
+            Msg.send(client,"你不在任何房间中");
+            return;
+        }
+        GameInfo info = roomGame.get(room);
+        if(info!=null){
+            // 主动离开 = 认输。在对局锁内结算，避免与对手操作/计时器交错
+            synchronized (info) {
+                if (info.isGameset()) return;
+                PlayerInfo player = info.playerBySession(client);
+                PlayerInfo enemy = info.anotherPlayerBySession(client);
+                info.msg(player.getName() + "离开了游戏！");
+                info.setEndReason("surrender");
+                try {
+                    info.gameset(enemy);
+                } catch (RuntimeException e) {
+                    if (!"Game Set".equals(e.getMessage())) throw e;
+                }
+            }
+            return;
+        }
+        userRoom.remove(client);
+        Msg.send(client,"离开房间成功");
+        // release resources
+        roomGame.remove(room);
+        clearWaitingIfMatches(client, room);
+    }
+
+    /** 如果该玩家正在普通匹配的等待房间里，清空等待房间 */
+    public void clearWaitingIfMatches(Session client, String room) {
+        synchronized (NORMAL_MATCH_LOCK) {
+            if(client.equals(waitUser) || (room != null && room.equals(waitRoom))){
+                waitRoom = "";
+                waitUser = null;
+                WebSocketConfig.broadcast("【全体】匹配中的玩家已经退出了！");
+            }
+        }
+    }
+
+    /** 连接断开：从弥留之国 AI 搜寻等待池中移除，并取消其定时开局任务 */
+    public void onDisconnect(Session client) {
+        PlayerDeckWithTask removed = aiWaitingPool.remove(client);
+        if (removed != null && removed.task != null) {
+            removed.task.cancel(false);
+            log.info("玩家断线，已移出AI等待池 - Session: {}", client.getId());
+        }
+    }
 }

@@ -166,6 +166,9 @@ public abstract class GameObj {
             followCard.setAtk(atk);
             followCard.setMaxHp(hp);
             followCard.setHp(hp);
+            // 指定攻防创建的衍生物，以创建时的数值作为原始值
+            followCard.setBaseAtk(atk);
+            followCard.setBaseMaxHp(hp);
         }
         return card;
     }
@@ -181,8 +184,9 @@ public abstract class GameObj {
             card.setOwner(getOwner());
             card.setInfo(getInfo());
             card.init();
-            info.useAreaCardEffectBatch(ownerPlayer().getAreaCopy(), EffectTiming.WhenCreateCard, card);
-            ownerLeader().useEffects(EffectTiming.WhenCreateCard, card);
+            card.refreshSoulBind();
+            info.useAreaCardEffectBatch(ownerPlayer().getAreaCopy(),EffectTiming.WhenCreateCard,card);
+            ownerLeader().useEffects(EffectTiming.WhenCreateCard,card);
             return card;
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -212,10 +216,11 @@ public abstract class GameObj {
     }
 
     public void destroy(AreaCard card) {
+        if (card == null) return;
         destroy(List.of(card));
     }
 
-    public int destroy(List<AreaCard> cards) {
+    public int destroy(List<AreaCard> cards){
         List<AreaCard> cardsCopy = new ArrayList<>(cards);
         return (int) cardsCopy.stream().filter(card -> card.destroyedBy(this)).count();
     }

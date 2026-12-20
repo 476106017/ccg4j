@@ -30,7 +30,8 @@ public class CardPackage {
         // 移除不符合的卡牌类型
         subTypesOf.removeIf(aClass ->{
             int modifiers = aClass.getModifiers();
-            return Modifier.isAbstract(modifiers) || Modifier.isStatic(modifiers);
+            return Modifier.isAbstract(modifiers) || Modifier.isStatic(modifiers)
+                || org.example.card.HiddenCards.isHidden(aClass);
         });
 
         if(subTypesOf.isEmpty())return new ArrayList<>();

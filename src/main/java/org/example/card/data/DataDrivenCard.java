@@ -1,5 +1,7 @@
 package org.example.card.data;
 
+import org.example.card.CardInfo;
+
 import org.example.card.*;
 import org.example.constant.CardRarity;
 import org.example.constant.CardType;
@@ -44,15 +46,9 @@ public class DataDrivenCard {
     /**
      * 数据驱动的随从卡
      */
+    @CardInfo(name = "", job = "", rarity = CardRarity.BRONZE, cost = 0)
     public static class DataFollowCard extends FollowCard {
         private final CardData data;
-        public String name = "";
-        public Integer cost = 0;
-        public CardRarity rarity = CardRarity.BRONZE;
-        public String job = "";
-        public List<String> race = new ArrayList<>();
-        public String mark = "";
-        public String subMark = "";
 
         public DataFollowCard(CardData data) {
             this.data = data;
@@ -149,15 +145,9 @@ public class DataDrivenCard {
     /**
      * 数据驱动的法术卡
      */
+    @CardInfo(name = "", job = "", rarity = CardRarity.BRONZE, cost = 0)
     public static class DataSpellCard extends SpellCard {
         private final CardData data;
-        public String name = "";
-        public Integer cost = 0;
-        public CardRarity rarity = CardRarity.BRONZE;
-        public String job = "";
-        public List<String> race = new ArrayList<>();
-        public String mark = "";
-        public String subMark = "";
 
         public DataSpellCard(CardData data) {
             this.data = data;
@@ -250,15 +240,9 @@ public class DataDrivenCard {
     /**
      * 数据驱动的护符卡
      */
+    @CardInfo(name = "", job = "", rarity = CardRarity.BRONZE, cost = 0)
     public static class DataAmuletCard extends AmuletCard {
         private final CardData data;
-        public String name = "";
-        public Integer cost = 0;
-        public CardRarity rarity = CardRarity.BRONZE;
-        public String job = "";
-        public List<String> race = new ArrayList<>();
-        public String mark = "";
-        public String subMark = "";
 
         public DataAmuletCard(CardData data) {
             this.data = data;
@@ -352,14 +336,9 @@ public class DataDrivenCard {
     /**
      * 数据驱动的装备卡
      */
+    @CardInfo(name = "", job = "", rarity = CardRarity.BRONZE, cost = 0)
     public static class DataEquipmentCard extends EquipmentCard {
         private final CardData data;
-        public String name = "";
-        public Integer cost = 0;
-        public CardRarity rarity = CardRarity.BRONZE;
-        public String job = "";
-        public String mark = "";
-        public String subMark = "";
 
         public DataEquipmentCard(CardData data) {
             this.data = data;

@@ -2,6 +2,7 @@ package org.example.card.ccg.festival.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.SpellCard;
 import org.example.card._derivant.Derivant;
 import org.example.game.GameObj;
@@ -14,21 +15,20 @@ import java.util.List;
 import static org.example.constant.CounterKey.NECROMANCY_NUM;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
+@CardInfo(
+    name = "通灵最强音",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 10,
+    mark = """
+        造成5点伤害，召唤2个X/X的僵尸（X是你本局比赛消耗墓地数总和）
+        """,
+    subMark = "X等于{}"
+)
 public class tlzqy extends SpellCard {
 
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 10;
-    public String name = "通灵最强音";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
-        造成5点伤害，召唤2个X/X的僵尸（X是你本局比赛消耗墓地数总和）
-        """;
-
-    public String subMark = "X等于{}";
     public String getSubMark() {
         return subMark.replaceAll("\\{}",ownerPlayer().getCount(NECROMANCY_NUM)+"");
     }

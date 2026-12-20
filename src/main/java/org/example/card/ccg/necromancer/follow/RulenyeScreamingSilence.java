@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -18,21 +19,21 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class RulenyeScreamingSilence extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "绝叫沉默·鲁鲁纳伊";
-    private Integer cost = 3;
-    private int atk = 2;
-    private int hp = 1;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "绝叫沉默·鲁鲁纳伊",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    atk = 2,
+    hp = 1,
+    mark = """
         战吼：+X/+0，如果X大于10，则对敌方主战者造成3点伤害，并且使这个随从和随机1名敌方随从除外
         亡语：获得1张【绝叫的扩散】
         （X是【绝叫沉默·鲁鲁纳伊】的死亡数量）
-        """;
-    public String subMark = "X等于{}";
+        """,
+    subMark = "X等于{}"
+)
+public class RulenyeScreamingSilence extends FollowCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}", ownerPlayer().getCount(DEATH_PREFIX+getName())+"");
@@ -58,25 +59,23 @@ public class RulenyeScreamingSilence extends FollowCard {
 
     @Getter
     @Setter
-    public static class ScreamDiffusion extends SpellCard {
-
-        private CardRarity rarity = CardRarity.BRONZE;
-        public Integer cost = 1;
-        public String name = "绝叫的扩散";
-        public String job = "死灵术士";
-        private List<String> race = Lists.ofStr();
-        public String mark = """
+    @CardInfo(
+        name = "绝叫的扩散",
+        job = "死灵术士",
+        rarity = CardRarity.BRONZE,
+        cost = 1,
+        mark = """
         创造X个【绝叫沉默·鲁鲁纳伊】，使他们的费用变成1并移除亡语，召唤他们
         死灵术 3：获得1张【绝叫沉默·鲁鲁纳伊】
         （X是【绝叫沉默·鲁鲁纳伊】的死亡数量）
-        """;
-
-        public String subMark = "X等于{}";
+        """,
+        subMark = "X等于{}"
+    )
+    public static class ScreamDiffusion extends SpellCard {
 
         public String getSubMark() {
             return subMark.replaceAll("\\{}", ownerPlayer().getCount(DEATH_PREFIX+getName())+"");
         }
-
 
         public void init() {
             setPlay(new Play(

@@ -41,6 +41,9 @@ dependencies {
     implementation 'org.springframework.session:spring-session-jdbc'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
     
+    // 密码哈希（只用 crypto 模块，不引入整个 Spring Security）
+    implementation 'org.springframework.security:spring-security-crypto'
+
     // Lombok
     implementation 'org.projectlombok:lombok:1.18.30'
     annotationProcessor 'org.projectlombok:lombok:1.18.30'
@@ -50,4 +53,8 @@ dependencies {
     implementation 'org.reflections:reflections:0.10.2'
     
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
 }

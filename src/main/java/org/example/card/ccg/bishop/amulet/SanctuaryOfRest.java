@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.amulet;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -20,20 +22,20 @@ import java.util.List;
  */
 @Getter
 @Setter
-public class SanctuaryOfRest extends AmuletCard {
-
-    private CardRarity rarity = CardRarity.SILVER;
-    private String name = "安息的领域";
-    private Integer cost = 2;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "安息的领域",
+    job = "主教",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
             倒计时 3
             回合结束时，如果你的场上没有已攻击状态的随从，则到你的下个回合开始时，获得以下效果：
             - 对你的主战者的4点以上伤害变为3点
             - 你的所有主教随从获得【魔法免疫】
-            """;
-    private String subMark = "";
+            """
+)
+public class SanctuaryOfRest extends AmuletCard {
+
 
     @Override
     public void init() {

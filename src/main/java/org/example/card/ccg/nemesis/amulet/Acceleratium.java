@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.amulet;
 
+import org.example.card.CardInfo;
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -16,21 +18,20 @@ import org.example.system.util.MyMath;
 import java.util.List;
 import org.example.constant.CardRarity;
 
+@HiddenCard("只对创造物生效")
 @Getter
 @Setter
-public class Acceleratium extends AmuletCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "加速装置";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "加速装置",
+    job = "复仇者",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         召唤时，创造物随从：使其获得【突进】。
         使用卡牌时，创造物卡：回复自己的PP 1点。
-        """;
-
-    public String subMark = "";
+        """
+)
+public class Acceleratium extends AmuletCard {
 
     public void init() {
         setCountDown(3);

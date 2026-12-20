@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.amulet;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -20,19 +22,19 @@ import java.util.List;
  */
 @Getter
 @Setter
-public class OrchidTrialGround extends AmuletCard {
-
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "兰花的试炼场";
-    private Integer cost = 1;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "兰花的试炼场",
+    job = "主教",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
             倒计时 1
             入场时：为你的主战者恢复1点生命值
             离场时：为你的主战者恢复1点生命值
-            """;
-    private String subMark = "";
+            """
+)
+public class OrchidTrialGround extends AmuletCard {
+
 
     @Override
     public void init() {

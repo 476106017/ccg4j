@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -15,20 +17,20 @@ import java.util.List;
 
 @Getter
 @Setter
-public class Meltha extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "万能的奇迹·梅尔缇娜";
-    private Integer cost = 4;
-    private int atk = 4;
-    private int hp = 4;
-    private String job = "法师";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "万能的奇迹·梅尔缇娜",
+    job = "法师",
+    rarity = CardRarity.LEGENDARY,
+    cost = 4,
+    atk = 4,
+    hp = 4,
+    mark = """
             魔力增幅：消费-1
             战吼：如果已发动“魔力增幅”10次以上，则对所有敌方随从造成4点伤害。
             激励：抽取2张卡牌；如果已发动“魔力增幅”10次以上，则将1张“万能的奇迹·梅尔缇娜”加入手牌，并使其消费变为0。
-            """;
-    private String subMark = "";
+            """
+)
+public class Meltha extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -14,29 +15,28 @@ import java.util.Comparator;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class Zelgenea extends FollowCard {
-
-   private CardRarity rarity = CardRarity.RAINBOW;
-    public Integer cost = 5;
-    public int atk = 5;
-    public int hp = 5;
-    public String name = "《世界》捷尔加内亚";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr("神");
-    public String mark = """
+@CardInfo(
+    name = "《世界》捷尔加内亚",
+    job = "中立",
+    race = {"神"},
+    rarity = CardRarity.RAINBOW,
+    cost = 5,
+    atk = 5,
+    hp = 5,
+    mark = """
         瞬念召唤：第10回合开始时，获得+5/+5、突进、攻击时：主战者获得唯一效果【回合结束时，对双方主战者和所有随从造成4点伤害】
         ——
         战吼：回复主战者5点生命。如果回复前血量在15以下，则抽2张牌、破坏对手场上攻击力最高的1张牌。
-        """;
-    public String subMark = "当前是第{}回合";
+        """,
+    subMark = "当前是第{}回合"
+)
+public class Zelgenea extends FollowCard {
 
     public String getSubMark() {
         return subMark.replaceAll("\\{}",info.getTurn()+"");
     }
-
 
     public void init() {
         setMaxHp(getHp());

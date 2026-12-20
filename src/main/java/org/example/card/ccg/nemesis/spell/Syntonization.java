@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.spell;
 
+import org.example.card.CardInfo;
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -13,25 +15,25 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
+@HiddenCard("只发现创造物")
 @Getter
 @Setter
-public class Syntonization extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "创造物的同步";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "创造物的同步",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         ‧解析的创造物
         ‧增殖的创造物
         ‧绚烂的创造物
         ‧典范转移
         发现其中一张牌。
-        """;
+        """
+)
+public class Syntonization extends SpellCard {
 
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(

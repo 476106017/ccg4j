@@ -2,6 +2,7 @@ package org.example.card.other.rule.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -13,20 +14,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class KillAllClan extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 9;
-    public String name = "诛连九族";
-    public String job = "游戏规则";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "诛连九族",
+    job = "游戏规则",
+    rarity = CardRarity.BRONZE,
+    cost = 9,
+    mark = """
         破坏敌方场上全部随从，
         破坏创造他们的全部随从；破坏他们创造的全部随从；
         （如果在场上则破坏、在手牌则舍弃、在牌堆则移至墓地）
-        """;
+        """
+)
+public class KillAllClan extends SpellCard {
 
-    public String subMark = "";
     public int target = 2;
 
     public void init() {

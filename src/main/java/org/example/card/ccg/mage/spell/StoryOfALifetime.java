@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -12,17 +14,18 @@ import java.util.List;
 
 @Getter
 @Setter
-public class StoryOfALifetime extends SpellCard {
-    private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 2;
-    public String name = "一世的探究";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr("宴乐");
-    public String mark = """
+@CardInfo(
+    name = "一世的探究",
+    job = "法师",
+    race = {"宴乐"},
+    rarity = CardRarity.GOLD,
+    cost = 2,
+    mark = """
             舍弃1张手牌。抽取2张卡牌。
             如果当前回合数大于或等于5，则额外抽取2张卡牌。
-            """;
-    public String subMark = "";
+            """
+)
+public class StoryOfALifetime extends SpellCard {
 
     @Override
     public void init() {

@@ -94,7 +94,7 @@ public class Effect {
         private Object param;
 
         public EffectInstance(Effect effect, Object param) {
-            assert param == null || effect.getTiming().getParamClass() == param.getClass();
+            assert param==null || effect.getTiming().getParamClass()==null || effect.getTiming().getParamClass().isInstance(param);
             this.effect = effect;
             this.param = param;
         }

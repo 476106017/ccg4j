@@ -2,6 +2,7 @@ package org.example.card.ccg.mage.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -21,20 +22,17 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class RimefireBolt extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "霜火击";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "霜火击",
+    job = "法师",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         对敌方场上一名随从造成3点伤害
         超杀：随机获得一张法师法术牌
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class RimefireBolt extends SpellCard {
 
     public void init() {
         setPlay(new Play(

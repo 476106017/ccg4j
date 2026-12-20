@@ -2,6 +2,7 @@ package org.example.card.passive;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -16,19 +17,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class ScepterOfSummoning extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 3;
-    public String name = "召唤权杖";
-    public String job = "被动";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "召唤权杖",
+    job = "被动",
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    mark = """
         牌组中法力值消耗大于或等于5点的随从的法力值消耗变为5点。
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class ScepterOfSummoning extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

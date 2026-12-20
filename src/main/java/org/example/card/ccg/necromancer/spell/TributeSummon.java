@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.game.Play;
@@ -12,21 +13,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class TributeSummon extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "祭品召唤";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr("邪能");
-    public String mark = """
+@CardInfo(
+    name = "祭品召唤",
+    job = "死灵术士",
+    race = {"邪能"},
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
         指定我方场上1名费用小于5的随从
         指定手牌1名费用大于等于5的随从
         破坏前者，后者费用减少X（X是前者费用）
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class TributeSummon extends SpellCard {
 
     public void init() {
 

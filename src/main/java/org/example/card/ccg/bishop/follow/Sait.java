@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -12,17 +14,17 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "赛特",
+    job = "主教",
+    rarity = CardRarity.GOLD,
+    cost = 8,
+    atk = 5,
+    hp = 5,
+    mark = "剧毒 守护 不可被能力选中\n回合结束时：回复自己的主战者3点生命值。"
+)
 public class Sait extends FollowCard {
-    private CardRarity rarity = CardRarity.GOLD;
-    private String name = "赛特";
-    private Integer cost = 8;
-    private int atk = 5;
-    private int hp = 5;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "剧毒 守护 不可被能力选中\n回合结束时：回复自己的主战者3点生命值。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

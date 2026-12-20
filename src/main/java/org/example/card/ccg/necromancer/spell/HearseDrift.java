@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -14,19 +15,16 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class HearseDrift extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 4;
-    public String name = "灵车漂移";
-    public String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "灵车漂移",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 4,
+    mark = """
         死灵术 4：召还1名随从，重复此效果直到满场。
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class HearseDrift extends SpellCard {
 
     public void init() {
         setPlay(new Play(()->{

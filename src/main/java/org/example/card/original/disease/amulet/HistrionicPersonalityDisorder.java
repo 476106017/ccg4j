@@ -2,6 +2,7 @@ package org.example.card.original.disease.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
@@ -12,25 +13,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class HistrionicPersonalityDisorder extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 2;
-
-    public String name = "戏剧化人格障碍";
-    public String job = "疾病";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "戏剧化人格障碍",
+    job = "疾病",
+    rarity = CardRarity.GOLD,
+    cost = 2,
+    mark = """
         使用法术时，我方场上所有随从获得+1/-1
         使用随从时，我方场上所有随从获得-1/+1
         亡语：破坏我方场上所有随从
-        """;
-    public String subMark = "";
+        """
+)
+public class HistrionicPersonalityDisorder extends AmuletCard {
 
     public void init() {
         setCountDown(3);

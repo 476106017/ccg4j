@@ -2,6 +2,7 @@ package org.example.card.ccg.necromancer.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.game.Play;
 import org.example.system.util.Lists;
@@ -11,19 +12,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class InnGhosthound extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "旅馆的幽灵犬";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "死灵术士";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "旅馆的幽灵犬",
+    job = "死灵术士",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    atk = 1,
+    hp = 1,
+    mark = """
         战吼：如果葬送发动，则抽一张卡
-        """;
-    private String subMark = "";
+        """
+)
+public class InnGhosthound extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

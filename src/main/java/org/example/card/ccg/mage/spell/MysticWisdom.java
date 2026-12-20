@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -15,17 +17,17 @@ import static org.example.constant.CounterKey.PLAY_NUM;
 
 @Getter
 @Setter
-public class MysticWisdom extends SpellCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 1;
-    public String name = "阴阳的秘法";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "阴阳的秘法",
+    job = "法师",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
             使1张手牌中的卡牌发动1次“魔力增幅”。
             如果本回合已使用的卡牌数为2张以上（不包含本卡牌），则改为发动2次。
-            """;
-    public String subMark = "";
+            """
+)
+public class MysticWisdom extends SpellCard {
 
     public void init() {
         setPlay(new Play(

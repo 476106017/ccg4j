@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.ccg.hunter.Rexxar;
 import org.example.game.Play;
@@ -12,19 +13,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class SpiritPoacher extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "灵体偷猎者";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 2;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "灵体偷猎者",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 2,
+    mark = """
         战吼：随机召唤1个灵种
-        """;
-    private String subMark = "";
+        """
+)
+public class SpiritPoacher extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

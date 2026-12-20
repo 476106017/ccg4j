@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -11,17 +13,17 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "圣骑士·赫克托",
+    job = "主教",
+    rarity = CardRarity.LEGENDARY,
+    cost = 7,
+    atk = 5,
+    hp = 6,
+    mark = "入场曲：如果自己手牌中的机械卡片张数为3张以上，则会获得「突进」与「守护」效果。给予其他自己的随从全体+X/+X效果。X为「自己已使用的机械卡片张数」。"
+)
 public class Hector extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "圣骑士·赫克托";
-    private Integer cost = 7;
-    private int atk = 5;
-    private int hp = 6;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "入场曲：如果自己手牌中的机械卡片张数为3张以上，则会获得「突进」与「守护」效果。给予其他自己的随从全体+X/+X效果。X为「自己已使用的机械卡片张数」。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

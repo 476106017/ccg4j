@@ -2,6 +2,7 @@ package org.example.card.paripi.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.game.Play;
 import org.example.system.util.Lists;
@@ -9,22 +10,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class OpeningAct extends FollowCard {
-
-   private CardRarity rarity = CardRarity.SILVER;
-    private String name = "开幕式表演者";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 2;
-    private String job = "派对咖";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "开幕式表演者",
+    job = "派对咖",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    atk = 2,
+    hp = 2,
+    mark = """
         战吼：搜索1张费用等于当前PP数的卡牌
-        """;
-    private String subMark = "";
+        """
+)
+public class OpeningAct extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

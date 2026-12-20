@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -17,18 +19,18 @@ import java.util.List;
  */
 @Getter
 @Setter
-public class HolyStigma extends SpellCard {
-
-    private CardRarity rarity = CardRarity.BRONZE;
-    private Integer cost = 1;
-    private String name = "圣痕的发动";
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "圣痕的发动",
+    job = "主教",
+    rarity = CardRarity.BRONZE,
+    cost = 1,
+    mark = """
             为你的主战者恢复1点生命值
             对随机1个敌方随从造成X点伤害（X = 本回合你的主战者恢复的次数）
-            """;
-    private String subMark = "";
+            """
+)
+public class HolyStigma extends SpellCard {
+
 
     @Override
     public void init() {

@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.card.SpellCard;
 import org.example.game.Play;
@@ -10,23 +11,20 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class DoggieBiscuit extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "狗狗饼干";
-    public String job = "猎人";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "狗狗饼干",
+    job = "猎人",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         选择自己1个场上随从，抉择：
         1. 获得+2/+3；
         2. 获得【突进】，随后主战者+1PP并将1张狗狗饼干洗入牌堆
-        """;
-
-    public String subMark = "";
+        """
+)
+public class DoggieBiscuit extends SpellCard {
 
     public void init() {
         setPlay(new Play(

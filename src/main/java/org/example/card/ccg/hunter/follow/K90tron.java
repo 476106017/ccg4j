@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.game.Play;
@@ -12,19 +13,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class K90tron extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "K9-0型机械狗";
-    private Integer cost = 2;
-    private int atk = 2;
-    private int hp = 3;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = """
+@CardInfo(
+    name = "K9-0型机械狗",
+    job = "猎人",
+    race = {"机械"},
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    atk = 2,
+    hp = 3,
+    mark = """
         战吼：如果底牌是费用为1的随从，则召唤它
-        """;
-    private String subMark = "";
+        """
+)
+public class K90tron extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

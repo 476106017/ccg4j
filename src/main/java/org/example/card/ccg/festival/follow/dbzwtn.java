@@ -2,6 +2,7 @@ package org.example.card.ccg.festival.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,23 +15,21 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class dbzwtn extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 5;
-    public String name = "盗版之王托尼";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr("海盗");
-    public String mark = """
+@CardInfo(
+    name = "盗版之王托尼",
+    job = "中立",
+    race = {"海盗"},
+    rarity = CardRarity.BRONZE,
+    cost = 5,
+    atk = 4,
+    hp = 6,
+    mark = """
         交换双方牌库 压轴：抽1张牌
-        """;
-    public String subMark = "";
-
-    public int atk = 4;
-    public int hp = 6;
+        """
+)
+public class dbzwtn extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -15,19 +17,20 @@ import java.util.List;
 
 @Getter
 @Setter
-public class Meltina extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "万能的奇迹·梅尔缇娜";
-    private Integer cost = 3;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "法师";
-    private List<String> race = Lists.ofStr();
-    private String mark = """
+@CardInfo(
+    name = "万能的奇迹·梅尔缇娜",
+    job = "法师",
+    rarity = CardRarity.LEGENDARY,
+    cost = 3,
+    atk = 1,
+    hp = 1,
+    mark = """
             战吼：抽取2张卡牌，并使手牌中全部可发动“魔力增幅”的卡牌发动1次“魔力增幅”。
             如果已发动“魔力增幅”5次以上，则对1个随机敌方随从造成3点伤害，并回复自己的PP 2点。
-            """;
-    private String subMark = "激励：使1个敌方随从消失。增加1张“万能的奇迹·梅尔缇娜”到手牌中，并使其发动2次“魔力增幅”。使这个随从消失。";
+            """,
+    subMark = "激励：使1个敌方随从消失。增加1张“万能的奇迹·梅尔缇娜”到手牌中，并使其发动2次“魔力增幅”。使这个随从消失。"
+)
+public class Meltina extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

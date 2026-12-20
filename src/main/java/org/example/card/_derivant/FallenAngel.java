@@ -1,5 +1,7 @@
 package org.example.card._derivant;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -10,16 +12,8 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(name = "堕天使", job = "中立", rarity = CardRarity.BRONZE, cost = 1, atk = 1, hp = 1)
 public class FallenAngel extends FollowCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "堕天使";
-    private Integer cost = 1;
-    private int atk = 1;
-    private int hp = 1;
-    private String job = "中立";
-    private List<String> race = Lists.ofStr();
-    private String mark = "";
-    private String subMark = "";
 
     public FallenAngel() {
     }

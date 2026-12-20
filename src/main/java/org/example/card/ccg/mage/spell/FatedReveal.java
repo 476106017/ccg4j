@@ -1,5 +1,7 @@
 package org.example.card.ccg.mage.spell;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -14,17 +16,17 @@ import java.util.List;
 
 @Getter
 @Setter
-public class FatedReveal extends SpellCard {
-    private CardRarity rarity = CardRarity.SILVER;
-    public Integer cost = 2;
-    public String name = "一世的探究";
-    public String job = "法师";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "一世的探究",
+    job = "法师",
+    rarity = CardRarity.SILVER,
+    cost = 2,
+    mark = """
             舍弃1张手牌。抽取2张卡牌。
             魔力增幅 (5次以上)：将抽到的卡牌发动2次“魔力增幅”。
-            """;
-    public String subMark = "";
+            """
+)
+public class FatedReveal extends SpellCard {
 
     public void init() {
         // 追踪增幅次数

@@ -31,8 +31,15 @@ public class GameHandler {
         if (room == null)
             return;
         GameInfo info = roomGame.get(room);
+        if(info==null)return;
         PlayerInfo player = info.playerBySession(client);
         // endregion
+
+        // 换牌只能做一次。原来这个检查放在解析参数之后，先校验能让重复/非法请求更早被拒绝
+        if(player.getStep() > -1){
+            Msg.warn(client,"已经过了换牌步骤!");
+            return;
+        }
 
         // region 交换
         Set<Integer> indexs = new HashSet<>();
@@ -51,16 +58,16 @@ public class GameHandler {
             }
             indexs.add(indexI - 1);// 这里转成下标
         }
-        if (player.getStep() > -1) {
-            Msg.warn(client, "已经过了换牌步骤!");
-            return;
-        }
-        if (indexs.isEmpty()) {
-            info.msg(name + "交换了0张卡牌");
-        } else {
+        if(indexs.isEmpty()){
+            info.msg(name +"交换了0张卡牌");
+        }else{
             List<Card> hand = player.getHand();
             List<Card> back = new ArrayList<>();
             for (Integer index : indexs) {
+                if(index >= hand.size()){
+                    Msg.warn(client,"输入序号错误:"+(index+1));
+                    return;
+                }
                 back.add(hand.get(index));
             }
             player.draw(back.size());
@@ -70,16 +77,23 @@ public class GameHandler {
         // endregion
 
         player.setStep(0);
-        if (info.anotherPlayerBySession(client).getStep() == 0) {
-            String turnPlayerName = info.getPlayerInfos()[info.getTurnPlayer()].getName();
-            // 两名玩家都换完了，开始游戏
-            info.msg("双方均交换完成，游戏开始！由【" + turnPlayerName + "】先攻。");
-            info.beginGame();
-            roomSchedule.put(room, Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory()));// 房间里面使用虚拟线程调度器
-            info.startTurn();
-        } else {
-            Msg.send(client, "请等待对方换牌");
+        // 调用方（ApiServerEndpoint）已持有 info 的锁，双方同时换牌也只会有一个线程走到这里开局
+        if(!info.startIfBothSwapped()){
+            Msg.send(client,"请等待对方换牌");
         }
+    }
+
+    /**
+     * 换牌阶段（任一方 step == -1）还没真正开局，此时不允许出牌/攻击/结束回合等操作。
+     * 原来只检查了 step > 0（发现中），换牌阶段就能打出 0 费卡或结束回合。
+     */
+    private boolean notStarted(Session client, GameInfo info){
+        PlayerInfo[] ps = info.getPlayerInfos();
+        if(ps[0].getStep() < 0 || ps[1].getStep() < 0){
+            Msg.warn(client,"双方换牌完成后才能行动！");
+            return true;
+        }
+        return false;
     }
 
     /* 回合结束 */
@@ -94,15 +108,13 @@ public class GameHandler {
         PlayerInfo player = info.thisPlayer();
         // endregion
 
-        if (!client.equals(player.getSession())) {
-            if ("f".equals(msg)) {
-                Msg.send(client, "强制结束对手回合！");
-                info.endTurnOfCommand();
-            } else {
-                Msg.warn(client, "当前不是你的回合！");
-            }
+        // 只有当前回合玩家能结束回合。
+        // 原来非回合玩家发送 "end::f" 可以强制结束对手的回合（调试后门），已移除
+        if(!client.equals(player.getSession())){
+            Msg.warn(client,"当前不是你的回合！");
             return;
         }
+        if(notStarted(client, info))return;
 
         info.endTurnOfCommand();
     }
@@ -118,6 +130,7 @@ public class GameHandler {
         PlayerInfo player = info.thisPlayer();
         // endregion
 
+        if(notStarted(client, info))return;
         boolean myTurn = client.equals(player.getSession());
         if (!myTurn) {
             player = info.oppositePlayer();
@@ -170,6 +183,7 @@ public class GameHandler {
         // region 获取选择目标
         int choice = 1;
         List<GameObj> targets = new ArrayList<>();
+        int targetIdx = 0;// 第几个目标（抉择 s<n> 和空串不算），原来直接用 i-1，抉择写在目标前面时会错位
         for (int i = 0; i < split.length; i++) {
             String targetS = split[i];
             if (targetS.startsWith("s")) {
@@ -198,8 +212,8 @@ public class GameHandler {
                 targetId = Integer.valueOf(targetS);
                 // 获取选择对象
                 Optional<GameObj> target = play.canTargets().get()
-                        .get(i - 1).stream().filter(gameObj -> gameObj.id == targetId).findFirst();
-                if (target.isPresent()) {
+                    .get(targetIdx++).stream().filter(gameObj -> gameObj.id==targetId).findFirst();
+                if(target.isPresent()){
                     GameObj resolvedTarget = target.get();
                     if (targets.contains(resolvedTarget)) {
                         Msg.warn(client, "输入了重复的目标");
@@ -214,11 +228,11 @@ public class GameHandler {
         // endregion 获取选择目标
 
         // 不指定目标
-        if (targets.size() == 0) {
-            if (play.targetNum() == 0)
-                // 不需要指定目标
-                card.play(new ArrayList<>(), choice);// 不指定目标
-            else {
+        if(targets.size() == 0){
+            if(play.targetNum()==0 || !card.choiceNeedsTarget(choice))
+                // 不需要指定目标（或选的抉择不需要目标）
+                card.play(new ArrayList<>(),choice);// 不指定目标
+            else{
                 // 可以指定目标
                 final List<List<GameObj>> targetLists = play.canTargets().get();
                 if (targetLists.stream().noneMatch(List::isEmpty)) {
@@ -264,8 +278,9 @@ public class GameHandler {
             return;
         }
 
-        if (player.getStep() > 0) {
-            Msg.warn(client, "请先发现卡牌！（输入discover <序号>）");
+        if(notStarted(client, info))return;
+        if(player.getStep() > 0){
+            Msg.warn(client,"请先发现卡牌！（输入discover <序号>）");
             return;
         }
 
@@ -400,8 +415,9 @@ public class GameHandler {
             Msg.warn(client, "当前不是你的回合！");
             return;
         }
-        if (player.getStep() > 0) {
-            Msg.warn(client, "请先发现卡牌！（输入discover <序号>）");
+        if(notStarted(client, info))return;
+        if(player.getStep() > 0){
+            Msg.warn(client,"请先发现卡牌！（输入discover <序号>）");
             return;
         }
 
@@ -447,7 +463,13 @@ public class GameHandler {
         if (room == null)
             return;
         GameInfo info = roomGame.get(room);
+        if(info==null)return;
         PlayerInfo player = info.thisPlayer();
+        // 原来任何人都能让“当前回合玩家”自动出牌（包括对手），限制为只能自己用
+        if(!client.equals(player.getSession())){
+            Msg.warn(client,"当前不是你的回合！");
+            return;
+        }
 
         player.getHand().stream().filter(card -> {
             if (card.getCost() > player.getPpNum())

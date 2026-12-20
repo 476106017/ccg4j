@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.amulet;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AmuletCard;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -14,23 +15,18 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class PathToPurgatory extends AmuletCard {
-
-
-   private CardRarity rarity = CardRarity.GOLD;
-    public Integer cost = 4;
-
-    public String name = "冥府之路";
-    public String job = "中立";
-    private List<String> race = Lists.ofStr();
-
-    public String mark = """
+@CardInfo(
+    name = "冥府之路",
+    job = "中立",
+    rarity = CardRarity.GOLD,
+    cost = 4,
+    mark = """
         回合结束时，墓地为30以上：给予敌方的主战者与敌方的从者全体6点伤害。
-        """;
-    public String subMark = "";
+        """
+)
+public class PathToPurgatory extends AmuletCard {
 
     List<FollowCard> effectFollows = new ArrayList<>();
 

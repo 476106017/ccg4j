@@ -2,6 +2,7 @@ package org.example.card.ccg.warlock.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
 import org.example.game.Effect;
@@ -13,19 +14,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class MistressOfDeath extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "死亡侍女";
-    private Integer cost = 3;
-    private int atk = 5;
-    private int hp = 3;
-    private String job = "术士";
-    private List<String> race = Lists.ofStr("恶魔");
-    private String mark = """
+@CardInfo(
+    name = "死亡侍女",
+    job = "术士",
+    race = {"恶魔"},
+    rarity = CardRarity.BRONZE,
+    cost = 3,
+    atk = 5,
+    hp = 3,
+    mark = """
         战吼、亡语：我方主战者受到疲劳伤害
-        """;
-    private String subMark = "";
+        """
+)
+public class MistressOfDeath extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

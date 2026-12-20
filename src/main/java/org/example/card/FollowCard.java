@@ -15,11 +15,28 @@ import java.util.List;
 @Setter
 public abstract class FollowCard extends AreaCard {
     public final CardType TYPE = CardType.FOLLOW;
-    private transient int atk = 0;
-    private transient int hp = 0;
-    private int maxHp = 0;
+    protected int atk = 0;
+    protected int hp = 0;
+
+    /** 光环赋予的效果说明（每次推送棋盘时刷新），前端追加在描述后面 */
+    private String auraMark = "";
+    /** 光环赋予的关键词（每次推送棋盘时刷新），前端并入关键词显示 */
+    private List<String> auraKeywords = new ArrayList<>();
+    /** 原始攻击力/生命上限（卡面印的数字），前端据此把被增益的数字显示成绿色、被削弱的显示成暗黄色。
+     *  有 @CardInfo 时构造即确定；数据驱动卡等没有注解的，第一次改攻防时由 captureBaseStats 记录 */
     private Integer baseAtk = null;
     private Integer baseMaxHp = null;
+
+    {
+        CardInfo ci = getClass().getAnnotation(CardInfo.class);
+        if (ci != null) {
+            atk = ci.atk();
+            hp = ci.hp();
+            baseAtk = ci.atk();
+            baseMaxHp = ci.hp();
+        }
+    }
+    private int maxHp = hp;
     private boolean canAttack = false;// 前端展示绿色边缘
     private boolean canDash = false;// 前端展示橙色边缘
     private transient boolean needSettle = false; // 是否需要结算
@@ -27,6 +44,29 @@ public abstract class FollowCard extends AreaCard {
     private transient int turnAttackMax = 1;
     private transient int turnAttack = 0;
     private transient EquipmentCard equipment;
+    // equipment 是 transient（避免循环引用），Gson 不会下发；推送棋盘前在 GameInfo.pushInfo 里填这份摘要给前端显示
+    private java.util.Map<String, Object> equipmentInfo = null;
+
+    public void refreshEquipmentInfo(){
+        EquipmentCard e = getEquipment();
+        if(e == null){
+            equipmentInfo = null;
+            return;
+        }
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("name", e.getName());
+        m.put("TYPE", e.TYPE.name());// 和卡牌对象下发的 TYPE 一致（EQUIP）
+        m.put("cost", e.getCost());
+        m.put("mark", e.getMark());
+        m.put("job", e.getJob());
+        m.put("rarity", e.getRarity());
+        m.put("race", e.getRace());
+        m.put("keywords", e.getKeywords());
+        m.put("addAtk", e.getAddAtk());
+        m.put("addHp", e.getAddHp());
+        m.put("countdown", e.getCountdown());
+        equipmentInfo = m;
+    }
     private transient Damage incommingDamage = null;
 
     public void setIncommingDamage(Damage incommingDamage) {
@@ -193,4 +233,54 @@ public abstract class FollowCard extends AreaCard {
         info.pushInfo();
 
     }
+
+    // region 光环
+    /** 自身效果 + 场上卡牌提供的效果光环 */
+    @Override
+    public List<Effect> getEffects(EffectTiming timing) {
+        List<Effect> own = super.getEffects(timing);
+        List<org.example.game.Aura> auras = activeAuras();
+        if (auras.isEmpty()) return own;
+        List<Effect> all = new ArrayList<>(own);
+        for (org.example.game.Aura aura : auras) {
+            if (!aura.isKeyword() && aura.timing() == timing) all.add(aura.effectFor(this));
+        }
+        return all;
+    }
+
+    /** 自身关键词 + 场上卡牌提供的关键词光环 */
+    @Override
+    public boolean hasKeyword(String k) {
+        return super.hasKeyword(k) || activeAuras().stream().anyMatch(a -> k.equals(a.keyword()));
+    }
+
+    @Override
+    public int countKeyword(String k) {
+        return super.countKeyword(k) + (int) activeAuras().stream().filter(a -> k.equals(a.keyword())).count();
+    }
+
+    /** 当前对此随从生效的光环（双方场上的卡都可能提供） */
+    public List<org.example.game.Aura> activeAuras() {
+        if (getInfo() == null || !atArea()) return List.of();
+        List<org.example.game.Aura> out = new ArrayList<>();
+        for (List<AreaCard> area : List.of(ownerPlayer().getArea(), enemyPlayer().getArea())) {
+            for (AreaCard c : area) {
+                for (org.example.game.Aura aura : c.getAuras()) {
+                    if (aura.appliesTo(this)) out.add(aura);
+                }
+            }
+        }
+        return out;
+    }
+
+    public void refreshAuraMark() {
+        List<org.example.game.Aura> auras = activeAuras();
+        auraMark = auras.stream().filter(a -> !a.isKeyword())
+            .map(a -> "【" + a.source().getName() + "】" + a.mark())
+            .collect(java.util.stream.Collectors.joining("\n"));
+        auraKeywords = auras.stream().filter(org.example.game.Aura::isKeyword)
+            .map(org.example.game.Aura::keyword).distinct()
+            .filter(k -> !super.hasKeyword(k)).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
+    // endregion 光环
 }

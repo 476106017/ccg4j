@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.spell;
 
+import org.example.card.CardInfo;
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.SpellCard;
@@ -12,23 +14,23 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
+@HiddenCard("只抽创造物")
 @Getter
 @Setter
-public class ArtifactCall extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "创造物的呼唤";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "创造物的呼唤",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         抽1张创造物卡。
         如果共鸣状态已发动，则变为抽2张。
         如果共鸣状态已发动，且手牌为空，则变为抽3张
-        """;
+        """
+)
+public class ArtifactCall extends SpellCard {
 
-    public String subMark = "";
     public void init() {
 
         setPlay(new Play(

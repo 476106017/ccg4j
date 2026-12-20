@@ -2,6 +2,7 @@ package org.example.card.ccg.hunter.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.AreaCard;
 import org.example.card.Card;
 import org.example.card.FollowCard;
@@ -14,19 +15,19 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class TheRatKing extends FollowCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "鼠王";
-    private Integer cost = 5;
-    private int atk = 5;
-    private int hp = 5;
-    private String job = "猎人";
-    private List<String> race = Lists.ofStr("野兽");
-    private String mark = """
+@CardInfo(
+    name = "鼠王",
+    job = "猎人",
+    race = {"野兽"},
+    rarity = CardRarity.BRONZE,
+    cost = 5,
+    atk = 5,
+    hp = 5,
+    mark = """
         亡语：主战者获得唯一效果【注能(5)：召还鼠王，并失去该效果】
-        """;
-    private String subMark = "";
+        """
+)
+public class TheRatKing extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

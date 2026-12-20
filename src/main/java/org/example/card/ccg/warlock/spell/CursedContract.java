@@ -2,6 +2,7 @@ package org.example.card.ccg.warlock.spell;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.SpellCard;
 import org.example.game.Play;
@@ -12,21 +13,18 @@ import org.example.constant.CardRarity;
 
 @Getter
 @Setter
-public class CursedContract extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 2;
-    public String name = "被诅咒的契约";
-    public String job = "术士";
-    private List<String> race = Lists.ofStr();
-    public String mark = """
+@CardInfo(
+    name = "被诅咒的契约",
+    job = "术士",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = """
         1. 抽1张牌
         2. 对己方主战者造成3点伤害，抽1张牌
         3. 如果抽到费用更高的牌，重复第2步
-        """;
-
-    public String subMark = "";
-
+        """
+)
+public class CursedContract extends SpellCard {
 
     public void init() {
         setPlay(new Play(() -> {

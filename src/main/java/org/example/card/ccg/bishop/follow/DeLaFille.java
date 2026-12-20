@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -14,17 +16,17 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "七宝石公主·雷·菲耶",
+    job = "主教",
+    rarity = CardRarity.LEGENDARY,
+    cost = 6,
+    atk = 5,
+    hp = 5,
+    mark = "入场曲：给予自己的主战者「自己的回合结束时，回复自己的主战者和所有随从1点生命值」的效果。"
+)
 public class DeLaFille extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "七宝石公主·雷·菲耶";
-    private Integer cost = 6;
-    private int atk = 5;
-    private int hp = 5;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "入场曲：给予自己的主战者「自己的回合结束时，回复自己的主战者和所有随从1点生命值」的效果。";
 
-    private String subMark = "";
 
     @Override
     public void init() {

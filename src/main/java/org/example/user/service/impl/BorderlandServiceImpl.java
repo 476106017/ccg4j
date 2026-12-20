@@ -61,7 +61,7 @@ public class BorderlandServiceImpl implements BorderlandService {
         if (currentVisa != null && "PUNISHED".equals(currentVisa.getStatus())) {
             if (currentVisa.getPunishmentEndTime() != null && 
                 OffsetDateTime.now().isBefore(currentVisa.getPunishmentEndTime())) {
-                throw new RuntimeException("还在惩罚期内，无法办理新签证");
+                throw new IllegalStateException("还在惩罚期内，无法办理新签证");
             }
         }
         
@@ -265,7 +265,9 @@ public class BorderlandServiceImpl implements BorderlandService {
      * 生成随机卡组
      */
     private String generateRandomDeck(int count) {
-        List<CardSummary> allCards = cardCatalogService.getAllCards();
+        // 隐藏卡不进随机套牌
+        List<CardSummary> allCards = cardCatalogService.getAllCards().stream()
+            .filter(c -> !Boolean.TRUE.equals(c.getHidden())).toList();
         
         if (allCards.isEmpty()) {
             throw new RuntimeException("卡池为空");

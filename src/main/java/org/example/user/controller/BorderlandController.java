@@ -48,6 +48,11 @@ public class BorderlandController {
             UserAccount user = requireUser(session);
             BorderlandVisa visa = borderlandService.applyVisa(user.getId());
             return ResponseEntity.ok(visa);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            // 业务规则拒绝（如仍在惩罚期），不是程序错误
+            log.warn("办理签证被拒绝: {}", e.getMessage());
+            return ResponseEntity.badRequest()
+                .body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
             log.error("办理签证失败", e);
             return ResponseEntity.badRequest()

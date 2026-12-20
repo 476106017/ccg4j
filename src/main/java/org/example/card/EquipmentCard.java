@@ -17,7 +17,10 @@ public abstract class EquipmentCard extends AreaCard{
         return TYPE.getName();
     }
 
-    private List<String> race = Lists.ofStr("装备");
+    {
+        // 没写种族的装备默认是“装备”
+        if (race.isEmpty()) race.add("装备");
+    }
 
     private transient FollowCard target;
 

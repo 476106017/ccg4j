@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -13,16 +15,16 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "圣弓使·库尔特",
+    job = "主教",
+    rarity = CardRarity.LEGENDARY,
+    cost = 4,
+    atk = 4,
+    hp = 3,
+    mark = "入场曲：给予自己的主战者「每当自己的主战者回复生命值时，对敌方所有随从造成1点伤害」的效果。"
+)
 public class Kurt extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "圣弓使·库尔特";
-    private Integer cost = 4;
-    private int atk = 4;
-    private int hp = 3;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "入场曲：给予自己的主战者「每当自己的主战者回复生命值时，对敌方所有随从造成1点伤害」的效果。";
-    private String subMark = "";
 
     @Override
     public void init() {

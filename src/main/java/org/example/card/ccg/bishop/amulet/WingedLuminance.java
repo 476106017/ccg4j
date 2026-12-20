@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.amulet;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.AmuletCard;
@@ -13,14 +15,14 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "有翼的光明",
+    job = "主教",
+    rarity = CardRarity.BRONZE,
+    cost = 2,
+    mark = "倒计时 2\n入场曲：如果自己的场上有其他的有翼的光明，则会破坏这个护符，并抽取1张卡片。\n谢幕曲：抽取1张卡片。"
+)
 public class WingedLuminance extends AmuletCard {
-    private CardRarity rarity = CardRarity.BRONZE;
-    private String name = "有翼的光明";
-    private Integer cost = 2;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "倒计时 2\n入场曲：如果自己的场上有其他的有翼的光明，则会破坏这个护符，并抽取1张卡片。\n谢幕曲：抽取1张卡片。";
-    private String subMark = "";
 
     @Override
     public void init() {

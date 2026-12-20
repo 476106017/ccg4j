@@ -2,6 +2,7 @@ package org.example.card.ccg.neutral.follow;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.example.card.CardInfo;
 import org.example.card.Card;
 import org.example.card.FollowCard;
 import org.example.constant.EffectTiming;
@@ -12,23 +13,22 @@ import org.example.system.util.Lists;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
 @Getter
 @Setter
-public class Than0S extends FollowCard {
-
-   private CardRarity rarity = CardRarity.RAINBOW;
-    private String name = "灭霸-0S";
-    private Integer cost = 12;
-    private int atk = 8;
-    private int hp = 8;
-    private String job = "中立";
-    private List<String> race = Lists.ofStr("机械");
-    private String mark = """
+@CardInfo(
+    name = "灭霸-0S",
+    job = "中立",
+    race = {"机械"},
+    rarity = CardRarity.RAINBOW,
+    cost = 12,
+    atk = 8,
+    hp = 8,
+    mark = """
         在手牌上回合开始时：如果敌方剩余PP>0，则费用-3
         战吼：打个响指，双方舍弃一半的手牌，从牌堆移除一半的卡牌到墓地
-        """;
-    private String subMark = "";
+        """
+)
+public class Than0S extends FollowCard {
 
     public void init() {
         setMaxHp(getHp());

@@ -103,8 +103,10 @@ public class Database {
         List<Card> allCards = new ArrayList<>();
         allCards.addAll(prototypes.values());
         allCards.addAll(CardDataLoader.getAllDataCardPrototypes().values());
-        
-        final List<Card> list = allCards.stream().filter(predicate).toList();
+
+        // 发现/随机生成不出隐藏卡；但条件只能匹配到隐藏卡时（专门找某张卡）仍然照旧
+        List<Card> list = allCards.stream().filter(predicate).filter(c -> !c.isHidden()).toList();
+        if (list.isEmpty()) list = allCards.stream().filter(predicate).toList();
         return Lists.randOf(list,num).stream().map(Card::prototype).toList();
     }
 }

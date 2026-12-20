@@ -1,5 +1,7 @@
 package org.example.card.ccg.nemesis.spell;
 
+import org.example.card.CardInfo;
+import org.example.card.HiddenCard;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.Card;
@@ -15,22 +17,21 @@ import java.util.ArrayList;
 import java.util.List;
 import org.example.constant.CardRarity;
 
-
+@HiddenCard("只对创造物卡生效")
 @Getter
 @Setter
-public class Biofabrication extends SpellCard {
-
-   private CardRarity rarity = CardRarity.BRONZE;
-    public Integer cost = 0;
-    public String name = "生命量产";
-    public String job = "复仇者";
-    private List<String> race = Lists.ofStr("");
-    public String mark = """
+@CardInfo(
+    name = "生命量产",
+    job = "复仇者",
+    race = {""},
+    rarity = CardRarity.BRONZE,
+    cost = 0,
+    mark = """
         使1张手牌中的创造物卡消费-1。
         增加3张与该创造物卡同名的卡片到牌堆中。
-        """;
-
-    public String subMark = "";
+        """
+)
+public class Biofabrication extends SpellCard {
 
     public void init() {
 

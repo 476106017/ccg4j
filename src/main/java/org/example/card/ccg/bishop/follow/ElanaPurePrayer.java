@@ -1,5 +1,7 @@
 package org.example.card.ccg.bishop.follow;
 
+import org.example.card.CardInfo;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.example.card.FollowCard;
@@ -14,17 +16,17 @@ import java.util.List;
 
 @Getter
 @Setter
+@CardInfo(
+    name = "清纯的祈祷·艾拉",
+    job = "主教",
+    rarity = CardRarity.LEGENDARY,
+    cost = 4,
+    atk = 3,
+    hp = 4,
+    mark = "入场曲：召唤1个清纯的祈祷·艾拉的祈祷到战场上。\n激励：+2/+2。"
+)
 public class ElanaPurePrayer extends FollowCard {
-    private CardRarity rarity = CardRarity.LEGENDARY;
-    private String name = "清纯的祈祷·艾拉";
-    private Integer cost = 4;
-    private int atk = 3;
-    private int hp = 4;
-    private String job = "主教";
-    private List<String> race = Lists.ofStr();
-    private String mark = "入场曲：召唤1个清纯的祈祷·艾拉的祈祷到战场上。\n激励：+2/+2。";
 
-    private String subMark = "";
 
     @Override
     public void init() {
@@ -40,15 +42,9 @@ public class ElanaPurePrayer extends FollowCard {
 
     @Getter
     @Setter
+    @CardInfo(name = "清纯的祈祷·艾拉的祈祷", job = "主教", rarity = CardRarity.TOKEN, cost = 3, mark = "每当自己的主战者回复生命值时，使自己的所有随从+1/+1。")
     public static class ElanasPrayer extends AmuletCard {
-        private CardRarity rarity = CardRarity.TOKEN;
-        private String name = "清纯的祈祷·艾拉的祈祷";
-        private Integer cost = 3;
-        private String job = "主教";
-        private List<String> race = Lists.ofStr();
-        private String mark = "每当自己的主战者回复生命值时，使自己的所有随从+1/+1。";
 
-        private String subMark = "";
 
         public void init() {
             addEffects(new Effect(this, this, EffectTiming.WhenAtArea, card -> {

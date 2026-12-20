@@ -1,4 +1,3 @@
-/gradle/wrapper/*.jar
 build/
 bin/
 target/
@@ -8,3 +7,7 @@ target/
 .history
 .yml
 .log
+# 本地私有配置（数据库密码等）
+application-local.yml
+# 本地测试账号
+*.local
