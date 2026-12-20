@@ -469,20 +469,21 @@ func _build_effects_detail() -> void:
 	_fx_big.pivot_offset = Vector2.ZERO
 	_fx_big.scale = Vector2(1.6, 1.6)
 	big_holder.add_child(_fx_big)
-	# 右：完整描述，按内容撑高，不用滚轮
+	# 右：完整描述，和大图等高，超出时用滚轮滚动（鼠标在详情任意位置都可以滚）
 	var text_panel := PanelContainer.new()
 	text_panel.add_theme_stylebox_override("panel", _panel_box())
-	text_panel.custom_minimum_size = Vector2(380, 0)
+	text_panel.custom_minimum_size = Vector2(380, CardView.FULL_SIZE.y * 1.6)
 	text_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(text_panel)
 	_fx_text = RichTextLabel.new()
 	_fx_text.bbcode_enabled = true
-	_fx_text.fit_content = true
-	_fx_text.scroll_active = false
-	_fx_text.custom_minimum_size = Vector2(380, 0)
+	_fx_text.fit_content = false
+	_fx_text.scroll_active = true
+	_fx_text.custom_minimum_size = Vector2(380, CardView.FULL_SIZE.y * 1.6 - 24)
 	_fx_text.add_theme_font_size_override("normal_font_size", 17)
 	_fx_text.add_theme_font_size_override("bold_font_size", 17)
 	text_panel.add_child(_fx_text)
+	effects_overlay.gui_input.connect(_on_fx_wheel)
 	var close := UI.button("关闭", false, 18)
 	close.pressed.connect(func(): effects_overlay.visible = false)
 	close.custom_minimum_size = Vector2(180, 0)
@@ -539,6 +540,17 @@ func _open_effects_detail(statuses: Array, enemy: bool) -> void:
 	effects_overlay.visible = true
 
 
+## 详情里的滚轮：滚动右侧完整描述（左侧缩略图列表自己会滚，不经过这里）
+func _on_fx_wheel(event: InputEvent) -> void:
+	var d := CardView.wheel_dir(event)
+	if d == 0 or not _fx_text.is_visible_in_tree():
+		return
+	var vs := _fx_text.get_v_scroll_bar()
+	vs.value = clampf(vs.value + d * 40.0, 0.0, maxf(0.0, vs.max_value - vs.page))
+	_fx_big.scroll_desc(d)
+	effects_overlay.accept_event()
+
+
 func _select_effect_card(i: int) -> void:
 	if i < 0 or i >= _fx_thumb_views.size():
 		return
@@ -548,6 +560,7 @@ func _select_effect_card(i: int) -> void:
 	_fx_big.set_card(card)
 	_fx_big.set_highlight("")
 	_fx_text.text = "[b][color=#f5c862]%s[/color][/b]\n%s" % [str(card.get("name", "")), _fx_big.description_bbcode()]
+	_fx_text.scroll_to_line(0)
 
 
 func _build_choice() -> void:
