@@ -56,6 +56,14 @@ class SoulBindTest {
     }
 
     @Test
+    void tokenCreatedWithStatsUsesThemAsBase() {
+        GameInfo info = newGame();
+        org.example.card.FollowCard t = info.getPlayerInfos()[0].getLeader().createCard(Shiva.class, 5, 6);
+        assertEquals(5, t.getBaseAtk());
+        assertEquals(6, t.getBaseHp());
+    }
+
+    @Test
     void ordinaryCardHasNoSoulBind() {
         GameInfo info = newGame();
         Card c = info.getPlayerInfos()[0].getLeader().createCard(Shiva.class);

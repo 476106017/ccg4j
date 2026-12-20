@@ -53,6 +53,16 @@ class CardInfoTest {
         man.setCost(5);   // 运行时改费只改字段
         assertEquals(1, ChainsawMan.class.getAnnotation(CardInfo.class).cost());
 
+        assertEquals(1, man.getBaseAtk());
+        assertEquals(3, man.getBaseHp());
+        assertEquals(3, man.getMaxHp(), "maxHp 在构造时就等于注解生命");
+
+        // 直接 new 出来召唤（不走 init）也有正确的 1/1
+        FollowCard recruit = new org.example.card.ccg.neutral.leader.Reinforcements.SilverHandRecruit();
+        assertEquals(1, recruit.getAtk());
+        assertEquals(1, recruit.getHp());
+        assertEquals(1, recruit.getMaxHp());
+
         EquipmentCard mode = new ChainsawMan.ChainsawMode();
         assertEquals(List.of("装备", "灵魂绑定"), mode.getRace());
     }

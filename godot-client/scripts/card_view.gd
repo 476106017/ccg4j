@@ -251,6 +251,30 @@ func _num(key: String) -> int:
 
 
 ## 用服务端的卡牌数据刷新显示（同一张卡在对局中会反复刷新：攻防、关键词、可攻击状态都会变）
+const STAT_BUFF := Color(0.45, 1.0, 0.42)     ## 被增益：绿色
+const STAT_DEBUFF := Color(0.98, 0.80, 0.24)   ## 被削弱：暗黄色（配深色粗描边，金色攻击徽章上也看得清）
+const STAT_HURT := Color(1, 0.62, 0.58)        ## 受伤：红色
+
+
+func _stat_color(value: int, base) -> Color:
+	if base == null:
+		return Color.WHITE
+	var b := int(base)
+	if value > b:
+		return STAT_BUFF
+	if value < b:
+		return STAT_DEBUFF
+	return Color.WHITE
+
+
+## 变色的数字加深色粗描边，避免和徽章底色混在一起
+func _paint_stat(l: Label, c: Color) -> void:
+	l.add_theme_color_override("font_color", c)
+	var colored := c != Color.WHITE
+	l.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02) if colored else Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 7 if colored else 4)
+
+
 func set_card(card: Dictionary) -> void:
 	data = card
 	is_back = false
@@ -295,15 +319,19 @@ func set_card(card: Dictionary) -> void:
 	_atk.visible = is_follow or type == "EQUIP"
 	_hp.visible = is_follow
 	_extra.visible = false
+	var atk_l: Label = _atk.get_node("Text")
+	_paint_stat(atk_l, Color.WHITE)
 	if is_follow:
-		(_atk.get_node("Text") as Label).text = str(_num("atk"))
+		atk_l.text = str(_num("atk"))
 		var hp_l: Label = _hp.get_node("Text")
 		hp_l.text = str(_num("hp"))
 		var hp := _num("hp")
 		var max_hp := _num("maxHp")
-		hp_l.add_theme_color_override("font_color", Color(1, 0.62, 0.58) if hp < max_hp else Color.WHITE)
+		# 和原始数值比较：被增益绿色（炉石），被削弱暗黄色（影之诗）；受伤的生命值始终红色
+		_paint_stat(atk_l, _stat_color(_num("atk"), data.get("baseAtk")))
+		_paint_stat(hp_l, STAT_HURT if hp < max_hp else _stat_color(max_hp, data.get("baseHp")))
 	elif type == "EQUIP":
-		(_atk.get_node("Text") as Label).text = "+" + str(_num("addAtk"))
+		atk_l.text = "+" + str(_num("addAtk"))
 		var cd := _num("countdown")
 		_extra.visible = true
 		(_extra.get_node("Text") as Label).text = str(cd) if cd >= 0 else "∞"

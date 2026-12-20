@@ -18,14 +18,20 @@ public abstract class FollowCard extends AreaCard{
     protected int atk = 0;
     protected int hp = 0;
 
+    /** 原始攻击力/生命上限（卡面印的数字），前端据此把被增益的数字显示成绿色、被削弱的显示成暗黄色 */
+    private Integer baseAtk = null;
+    private Integer baseHp = null;
+
     {
         CardInfo ci = getClass().getAnnotation(CardInfo.class);
         if (ci != null) {
             atk = ci.atk();
             hp = ci.hp();
+            baseAtk = ci.atk();
+            baseHp = ci.hp();
         }
     }
-    private int maxHp = 0;
+    private int maxHp = hp;
     private boolean canAttack = false;// 前端展示绿色边缘
     private boolean canDash = false;// 前端展示橙色边缘
     private transient boolean needSettle = false; // 是否需要结算

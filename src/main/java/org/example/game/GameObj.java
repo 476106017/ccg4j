@@ -146,6 +146,9 @@ public abstract class GameObj {
             followCard.setAtk(atk);
             followCard.setMaxHp(hp);
             followCard.setHp(hp);
+            // 指定攻防创建的衍生物，以创建时的数值作为原始值
+            followCard.setBaseAtk(atk);
+            followCard.setBaseHp(hp);
         }
         return card;
     }

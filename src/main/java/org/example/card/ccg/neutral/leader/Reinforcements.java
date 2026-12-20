@@ -68,7 +68,7 @@ public class Reinforcements extends Leader {
      */
     @Getter
     @Setter
-    @CardInfo(name = "白银之手新兵", job = "中立", rarity = CardRarity.BRONZE, cost = 1, mark = "基础的1/1随从")
+    @CardInfo(name = "白银之手新兵", job = "中立", rarity = CardRarity.BRONZE, cost = 1, atk = 1, hp = 1, mark = "基础的1/1随从")
     public static class SilverHandRecruit extends FollowCard {
         
         // keywords 字段已在 Card 基类中定义，不需要重复声明
@@ -80,10 +80,7 @@ public class Reinforcements extends Leader {
         
         @Override
         public void init() {
-            // 设置初始属性（使用继承的字段）
-            setAtk(1);
-            setHp(1);
-            setMaxHp(1);
+            setMaxHp(getHp());
         }
     }
 }
